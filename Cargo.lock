@@ -568,7 +568,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bellcraft"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "arboard",
  "bellcraft-collab-net",
@@ -616,7 +616,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-agent"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-color",
@@ -638,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-cli"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-collab-net",
  "bellcraft-doc",
@@ -660,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-collab"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-color",
@@ -678,7 +678,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-collab-net"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-collab",
@@ -704,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-color"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "kurbo",
  "moxcms",
@@ -714,7 +714,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-doc"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-color",
  "bellcraft-geom",
@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-engine"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-collab",
@@ -777,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-figma-plugin"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "boa_engine",
  "serde",
@@ -786,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-format"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-doc",
  "bellcraft-layout",
@@ -820,7 +820,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-geom"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "kurbo",
  "serde",
@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-layout"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-doc",
  "bellcraft-geom",
@@ -836,7 +836,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-mcp"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-collab-net",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-pathops"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-doc",
  "bellcraft-geom",
@@ -864,7 +864,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-pdf"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-color",
  "bellcraft-doc",
@@ -882,7 +882,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-plugin"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-color",
  "serde",
@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-render"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-color",
  "bellcraft-doc",
@@ -916,7 +916,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-server"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-collab",
  "bellcraft-collab-net",
@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-svg"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-color",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-text"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-doc",
  "bellcraft-geom",
@@ -979,7 +979,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-ui-egui"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-agent",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-vectordrawable"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "bellcraft-color",
  "bellcraft-doc",
@@ -1035,7 +1035,7 @@ dependencies = [
 
 [[package]]
 name = "bellcraft-web"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-collab-net",
@@ -10285,7 +10285,7 @@ checksum = "0637d3a5566a82fa5214bae89087bc8c9fb94cd8e8a3c07feb691bb8d9c632db"
 
 [[package]]
 name = "xtask"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "base64 0.22.1",
  "bellcraft-engine",
