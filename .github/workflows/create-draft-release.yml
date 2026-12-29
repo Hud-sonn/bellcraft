@@ -1,0 +1,44 @@
+name: Create draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build run ID to upload
+        required: true
+        default: "52553585427"
+      tag:
+        description: Release tag
+        required: true
+        default: "v0.22.0"
+      target:
+        description: Commit SHA for the release
+        required: true
+        default: "f24f2785484e852952158a3a7c017ac5d798110d"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D dist
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          mapfile -d '' files < <(find dist -type f -print0)
+          gh release create "$TAG" "${files[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$TARGET" \
+            --title "BellCraft $TAG" \
+            --notes "Linux and Windows builds from workflow run $RUN_ID. These artifacts are unsigned."
