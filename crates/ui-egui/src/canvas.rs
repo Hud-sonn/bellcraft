@@ -3,10 +3,10 @@
 use std::sync::{Arc, Weak};
 
 use egui::{Align2, Color32, CornerRadius, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId, NodeKind};
-use figcraft_engine::Preedit;
-use figcraft_engine::tools::{PointerEvent, PointerKind, ToolId, selection_box, selection_frame};
-use figcraft_geom::Point;
+use bellcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_engine::Preedit;
+use bellcraft_engine::tools::{PointerEvent, PointerKind, ToolId, selection_box, selection_frame};
+use bellcraft_geom::Point;
 use serde_json::json;
 
 use crate::FigApp;
@@ -82,17 +82,17 @@ pub struct CanvasState {
     /// The window's content rect at the last pass: a canvas that changes inside the same window
     /// changed with the panels around it.
     window: Rect,
-    /// The file ([`figcraft_engine::DocState::uid`]) and page drawn at the last pass.
+    /// The file ([`bellcraft_engine::DocState::uid`]) and page drawn at the last pass.
     shown: Option<(u64, NodeId)>,
     texture: Option<egui::TextureHandle>,
     tex_pixels: Option<Arc<egui::ColorImage>>,
-    tex_view: Option<figcraft_render::View>,
+    tex_view: Option<bellcraft_render::View>,
     /// Geometry of the layers in the displayed texture.
     tex_doc: Option<Arc<Document>>,
     /// The just-committed rotation, until its pixels arrive. Any subsequent edit supersedes it.
     pending_rotation: Weak<Document>,
-    tex_scale: Option<figcraft_engine::tools::ScaleHint>,
-    /// The file ([`figcraft_engine::DocState::uid`]) and page the texture shows: it is drawn only
+    tex_scale: Option<bellcraft_engine::tools::ScaleHint>,
+    /// The file ([`bellcraft_engine::DocState::uid`]) and page the texture shows: it is drawn only
     /// on them.
     tex_of: Option<(u64, NodeId)>,
     /// The texture is a coarse preview (see [`crate::render_worker`]).
@@ -123,13 +123,13 @@ pub struct CanvasState {
     /// The dragged layers drawn from a texture of their own while the base render stays put
     /// ([`drag_sprite`]), and the gesture (its start document, held weakly) that can't have one.
     sprite: Option<drag_sprite::Sprite>,
-    sprite_declined: Option<std::sync::Weak<figcraft_doc::Document>>,
+    sprite_declined: Option<std::sync::Weak<bellcraft_doc::Document>>,
     /// Children of an auto layout frame a drag rearranges, drawn gliding to their new places ([`reflow`]).
     pub(crate) reflow: reflow::Reflow,
     /// The view of the last render asked for.
-    want_view: Option<figcraft_render::View>,
+    want_view: Option<bellcraft_render::View>,
     /// What the last canvas render had to do (shown by `ui.inspect`).
-    pub render_work: Option<figcraft_render::Work>,
+    pub render_work: Option<bellcraft_render::Work>,
     /// From asking for a render to its preview, and its refined image, handed to egui as the
     /// canvas texture (ms; the texture is uploaded when that frame is painted).
     pub preview_latency_ms: Option<f64>,
@@ -179,7 +179,7 @@ pub struct CanvasState {
     pen_force: Option<f32>,
     /// The latest scroll came from a mouse wheel rather than a trackpad (Scroll wheel zoom).
     wheel_is_mouse: bool,
-    /// Release time of a click waiting for a double-click ([`figcraft_engine::Session::click_pending`]).
+    /// Release time of a click waiting for a double-click ([`bellcraft_engine::Session::click_pending`]).
     pub(crate) click_pending_since: Option<f64>,
 }
 
@@ -300,23 +300,23 @@ const KEPT: usize = 4;
 /// A refined canvas image retained across a zoom or page switch.
 struct Kept {
     doc: Arc<Document>,
-    scale: Option<figcraft_engine::tools::ScaleHint>,
+    scale: Option<bellcraft_engine::tools::ScaleHint>,
     texture: egui::TextureHandle,
-    view: figcraft_render::View,
+    view: bellcraft_render::View,
     of: (u64, NodeId),
     seq: u64,
 }
 
 struct SurroundTexture {
     texture: egui::TextureHandle,
-    view: figcraft_render::View,
+    view: bellcraft_render::View,
     of: (u64, NodeId),
     doc: Weak<Document>,
 }
 
 struct HighlighterTexture {
     texture: egui::TextureHandle,
-    view: figcraft_render::View,
+    view: bellcraft_render::View,
     of: (u64, NodeId),
     generation: u64,
     coarse: bool,
@@ -361,7 +361,7 @@ impl CanvasState {
         self.highlighter.as_ref().filter(|preview| Some(preview.generation) == self.requested_highlighter())
     }
 
-    fn shown_texture(&self, shown: Option<(u64, NodeId)>) -> Option<(&egui::TextureHandle, &figcraft_render::View)> {
+    fn shown_texture(&self, shown: Option<(u64, NodeId)>) -> Option<(&egui::TextureHandle, &bellcraft_render::View)> {
         let shown = shown?;
         if let Some(preview) = self.shown_highlighter().filter(|preview| preview.of == shown) {
             return Some((&preview.texture, &preview.view));
@@ -432,7 +432,7 @@ impl CanvasState {
             s.texture.set(image, egui::TextureOptions::LINEAR);
             (s.view, s.of, s.doc) = (around.view, of, doc);
         } else {
-            let texture = ctx.load_texture("figcraft-canvas-surround", image, egui::TextureOptions::LINEAR);
+            let texture = ctx.load_texture("bellcraft-canvas-surround", image, egui::TextureOptions::LINEAR);
             self.surround = Some(SurroundTexture { texture, view: around.view, of, doc });
         }
     }
@@ -462,7 +462,7 @@ impl CanvasState {
     }
 
     /// The refined image to draw over the coarse preview shown, when it is sharper than that.
-    fn sharper(&self) -> Option<(&egui::TextureHandle, &figcraft_render::View)> {
+    fn sharper(&self) -> Option<(&egui::TextureHandle, &bellcraft_render::View)> {
         let preview = self.tex_view.as_ref().filter(|_| self.tex_coarse)?;
         let sharp = self.sharp.as_ref()?;
         (sharp.view.scale > preview.scale && Arc::ptr_eq(&sharp.doc, self.tex_doc.as_ref()?)).then_some((&sharp.texture, &sharp.view))
@@ -476,7 +476,7 @@ impl CanvasState {
                 let image = Arc::new(image);
                 match &mut self.texture {
                     Some(t) => t.set(Arc::clone(&image), filter),
-                    None => self.texture = Some(ctx.load_texture("figcraft-canvas", Arc::clone(&image), filter)),
+                    None => self.texture = Some(ctx.load_texture("bellcraft-canvas", Arc::clone(&image), filter)),
                 }
                 self.tex_pixels = Some(image);
             }
@@ -542,7 +542,7 @@ impl FigApp {
             return;
         }
         self.canvas.preedit = self.preedit_key().and_then(|key| {
-            let (doc, range, cursor) = figcraft_engine::textedit::preedit_doc(&self.session)?;
+            let (doc, range, cursor) = bellcraft_engine::textedit::preedit_doc(&self.session)?;
             Some(PreeditView { key, doc: Arc::new(doc), range, cursor })
         });
     }
@@ -561,7 +561,7 @@ impl FigApp {
             return;
         }
         let key = self.session.ds().ok().and_then(|ds| Some((ds.doc.clone(), ds.text_edit.as_ref()?.id)));
-        self.canvas.placeholder = key.and_then(|(doc, id)| Some((doc, id, Arc::new(figcraft_engine::textedit::placeholder_doc(&self.session)?))));
+        self.canvas.placeholder = key.and_then(|(doc, id)| Some((doc, id, Arc::new(bellcraft_engine::textedit::placeholder_doc(&self.session)?))));
     }
 
     /// The view of the empty widget field being edited, when it matches the current state.
@@ -572,7 +572,7 @@ impl FigApp {
         (Arc::ptr_eq(doc, &ds.doc) && *id == te.id && te.preedit.is_none()).then(|| shown.clone())
     }
 
-    pub(crate) fn canvas_document(&self, ds: &figcraft_engine::DocState) -> (Arc<Document>, Option<u64>) {
+    pub(crate) fn canvas_document(&self, ds: &bellcraft_engine::DocState) -> (Arc<Document>, Option<u64>) {
         if let Some(preedit) = self.preedit_view() {
             (preedit.doc.clone(), None)
         } else if let Some(doc) = self.placeholder_view() {
@@ -598,7 +598,7 @@ impl FigApp {
         let reason = self
             .session
             .active_read_only()
-            .or_else(|| self.session.ds().is_ok_and(|ds| ds.preview.is_some()).then_some(figcraft_engine::PREVIEW_READ_ONLY));
+            .or_else(|| self.session.ds().is_ok_and(|ds| ds.preview.is_some()).then_some(bellcraft_engine::PREVIEW_READ_ONLY));
         if let Some(why) = reason {
             self.toast_reason(why);
         }
@@ -628,9 +628,9 @@ impl FigApp {
         self.ui.motion.preview = None;
         self.canvas.simplify = None;
         let mut shown = (*base).clone();
-        figcraft_engine::cmd::structure::simplify_vectors(&mut shown, &ds.selection, crate::dialogs::simplify_tolerance(amount)).ok()?;
+        bellcraft_engine::cmd::structure::simplify_vectors(&mut shown, &ds.selection, crate::dialogs::simplify_tolerance(amount)).ok()?;
         // As after Accept: instances follow their main components, groups and auto layout re-fit.
-        figcraft_engine::normalize(&mut shown, &base);
+        bellcraft_engine::normalize(&mut shown, &base);
         let shown = Arc::new(shown);
         self.canvas.simplify = Some(SimplifyPreview { base, selection: ds.selection.clone(), amount, shown: shown.clone() });
         Some(shown)
@@ -719,7 +719,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui, worker: &mut Worker) {
     let same_window = std::mem::replace(&mut app.canvas.window, ctx.content_rect()) == ctx.content_rect();
     let ppp = ctx.pixels_per_point();
     let resp = ui.interact(rect, ui.scope_id().with("canvas"), Sense::click_and_drag());
-    // Tab is the focused canvas's (next layer, pick select) only while FigCraft's regions run; over
+    // Tab is the focused canvas's (next layer, pick select) only while BellCraft's regions run; over
     // a dialog, the palette or the presenter it moves the focus.
     crate::framework::host_canvas(&ctx, resp.id, !crate::a11y::blocked(app));
     // A press on the canvas takes the keyboard from panel fields; Tab is then its own. Real presses
@@ -778,13 +778,13 @@ pub fn show(app: &mut FigApp, ui: &mut Ui, worker: &mut Worker) {
     // its objects in reading order, at the view as just sized and corrected.
     if crate::a11y::active(&ctx)
         && let Ok(ds) = app.session.ds()
-        && figcraft_engine::board::is_board(&ds.doc)
+        && bellcraft_engine::board::is_board(&ds.doc)
     {
         let at = |x, y| {
             let (sx, sy) = ds.view.page_to_screen(x, y);
             pos2(rect.min.x + sx as f32, rect.min.y + sy as f32)
         };
-        let place = |b: figcraft_geom::Rect| Rect::from_min_max(at(b.x0, b.y0), at(b.x1, b.y1));
+        let place = |b: bellcraft_geom::Rect| Rect::from_min_max(at(b.x0, b.y0), at(b.x1, b.y1));
         crate::a11y::image_alts(ui, &ds.doc, ds.page, rect, place);
         crate::a11y::board_objects(ui, &ds.doc, ds.page, &ds.selection, place);
     }
@@ -977,7 +977,7 @@ fn accept_render(app: &mut FigApp, ctx: &egui::Context, done: Done, shown: Optio
                 texture.set(image, filter);
                 texture
             }
-            _ => ctx.load_texture("figcraft-highlighter-preview", image, filter),
+            _ => ctx.load_texture("bellcraft-highlighter-preview", image, filter),
         };
         app.canvas.highlighter =
             Some(HighlighterTexture { texture, view: done.view, of: (done.uid, done.page), generation, coarse: done.coarse, seq: done.seq });
@@ -990,7 +990,7 @@ fn accept_render(app: &mut FigApp, ctx: &egui::Context, done: Done, shown: Optio
 
 /// The image's screen rect; align native-density renders to device pixels to avoid linear filtering
 /// blending neighbouring texels. Stale and pixel-preview renders retain their original projection.
-pub(super) fn presented_image_rect(tl: Pos2, view: &figcraft_render::View, zoom: f64, ppp: f32, pixel_preview: bool) -> Rect {
+pub(super) fn presented_image_rect(tl: Pos2, view: &bellcraft_render::View, zoom: f64, ppp: f32, pixel_preview: bool) -> Rect {
     let w = (f64::from(view.width) / view.scale * zoom) as f32;
     let h = (f64::from(view.height) / view.scale * zoom) as f32;
     let native_density = !pixel_preview
@@ -1006,7 +1006,7 @@ pub(super) fn presented_image_rect(tl: Pos2, view: &figcraft_render::View, zoom:
 
 /// What the canvas says to screen readers: the selected layer ("Rectangle 1, Rectangle, 120 by 80,
 /// selected"), how many are selected, or the page with nothing selected.
-pub fn describe(s: &figcraft_engine::Session) -> String {
+pub fn describe(s: &bellcraft_engine::Session) -> String {
     let Ok(ds) = s.ds() else { return String::new() };
     match ds.selection.as_slice() {
         [] => trf("{page}, nothing selected", &[("page", &ds.doc.node(ds.page).map(|p| p.name.as_str()).unwrap_or(tr("Page")))]),

@@ -4,10 +4,10 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Id, Key, Modifiers, Pos2, Rect, pos2};
-use figcraft_color::Color;
-use figcraft_doc::NodeId;
-use figcraft_doc::proto::{Action, OverlayPosition};
-use figcraft_engine::Session;
+use bellcraft_color::Color;
+use bellcraft_doc::NodeId;
+use bellcraft_doc::proto::{Action, OverlayPosition};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;
@@ -100,7 +100,7 @@ fn key(key: Key, modifiers: Modifiers) -> Vec<Event> {
 
 /// Cmd on macOS, Ctrl elsewhere, as egui reports it.
 fn cmd() -> Modifiers {
-    if crate::shortcuts::platform() == figcraft_engine::keymap::Platform::Mac {
+    if crate::shortcuts::platform() == bellcraft_engine::keymap::Platform::Mac {
         Modifiers::MAC_CMD | Modifiers::COMMAND
     } else {
         Modifiers::CTRL | Modifiers::COMMAND
@@ -123,7 +123,7 @@ fn background(u: &Ui, btn: NodeId) -> Option<Color> {
 }
 
 /// The background the button's Open overlay action has in `doc`.
-fn background_in(doc: &figcraft_doc::Document, btn: NodeId) -> Option<Color> {
+fn background_in(doc: &bellcraft_doc::Document, btn: NodeId) -> Option<Color> {
     match doc.node(btn).unwrap().interactions[0].actions.first() {
         Some(Action::OpenOverlay { background, .. }) => *background,
         other => panic!("not an Open overlay action: {other:?}"),

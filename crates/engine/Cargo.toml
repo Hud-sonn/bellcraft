@@ -1,9 +1,9 @@
 [package]
-name = "figcraft-engine"
+name = "bellcraft-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "FigCraft engine: sessions, undo history, the command registry every surface (UI, CLI, control channel, MCP) dispatches through, pointer tools, components and the Figma menu catalog"
+description = "BellCraft engine: sessions, undo history, the command registry every surface (UI, CLI, control channel, MCP) dispatches through, pointer tools, components and the Figma menu catalog"
 
 [lints]
 workspace = true
@@ -13,22 +13,23 @@ workspace = true
 test-support = []
 
 [dependencies]
-figcraft-geom = { workspace = true }
-figcraft-color = { workspace = true }
-figcraft-doc = { workspace = true }
-figcraft-collab = { workspace = true }
-figcraft-layout = { workspace = true }
-figcraft-text = { workspace = true }
-figcraft-pathops = { workspace = true }
-figcraft-render = { workspace = true }
-figcraft-format = { workspace = true }
-figcraft-svg = { workspace = true }
-figcraft-pdf = { workspace = true }
-figcraft-vectordrawable = { workspace = true }
+bellcraft-geom = { workspace = true }
+bellcraft-color = { workspace = true }
+bellcraft-doc = { workspace = true }
+bellcraft-collab = { workspace = true }
+bellcraft-layout = { workspace = true }
+bellcraft-text = { workspace = true }
+bellcraft-pathops = { workspace = true }
+bellcraft-render = { workspace = true }
+bellcraft-format = { workspace = true }
+bellcraft-svg = { workspace = true }
+bellcraft-pdf = { workspace = true }
+bellcraft-vectordrawable = { workspace = true }
 craft-docpath = { workspace = true }
 # The agent settings of Preferences (`Prefs::agents`, `pref.agents`), shared by every Craft app.
 craft-control = { workspace = true }
-figcraft-plugin = { workspace = true }
+bellcraft-plugin = { workspace = true }
+bellcraft-figma-plugin = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # `clock`: the local UTC offset handed to plugins (craft-i18n already enables it, wasmbind too).
@@ -37,7 +38,7 @@ thiserror = { workspace = true }
 log = { workspace = true }
 base64 = { workspace = true }
 sha2 = { workspace = true }
-# Encodes the Motion timeline's animated GIF (`motion.export`); already built for figcraft-render.
+# Encodes the Motion timeline's animated GIF (`motion.export`); already built for bellcraft-render.
 image = { workspace = true }
 regex = { workspace = true }
 deunicode = { workspace = true }
@@ -50,7 +51,7 @@ web-time = "1.1.0"
 # (~620 KB) lets the Missing fonts window tell which fonts can be downloaded without a request.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # `motion.export {format: "mp4"}`: the H.264 encoder, left out of the browser build's size.
-figcraft-format = { workspace = true, features = ["mp4-encode"] }
+bellcraft-format = { workspace = true, features = ["mp4-encode"] }
 craft-font-store = { workspace = true, features = ["bundled-index"] }
 craft-font-catalog = { workspace = true }
 # Icon libraries (#1300): a pinned npm archive per library, fetched, checked and unpacked.
@@ -60,13 +61,13 @@ tar = { workspace = true }
 
 [dev-dependencies]
 # Short test videos (the video trigger and action tests).
-figcraft-format = { workspace = true, features = ["test-support"] }
+bellcraft-format = { workspace = true, features = ["test-support"] }
 zip = { workspace = true }
 craft-heif = { workspace = true, features = ["test-support"] }
 wat = { workspace = true }
 # Writes the DNG files the camera raw tests open.
 craft-raw = { workspace = true }
-# Parses the Android layout XML the code tests generate (already in the tree through figcraft-vectordrawable).
+# Parses the Android layout XML the code tests generate (already in the tree through bellcraft-vectordrawable).
 roxmltree = "0.21"
 # Read exported glyphs using a font bundled with the workspace; the monochrome emoji font is a
 # face that has 😀 (the fallback character report).

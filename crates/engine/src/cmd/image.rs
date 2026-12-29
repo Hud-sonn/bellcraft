@@ -1,14 +1,15 @@
 //! Image paints: adjustment presets, built in and saved in the file, and Crop image.
 
-use figcraft_color::{ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::{Document, ImagePreset, Node, NodeId, NodeKind, Sizing};
-use figcraft_geom::Affine;
+use bellcraft_color::{ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::{Document, ImagePreset, Node, NodeId, NodeKind, Sizing};
+use bellcraft_geom::Affine;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
 use crate::params::{f64_of, get, req_index, req_string, req_targets, string, targets};
 use crate::{EngineError, Result, Session, bad, spec};
 
+mod cutout;
 mod vectorize;
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -30,7 +31,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "image.editInPhotoCraft",
             "Edit in PhotoCraft",
-            "{ids? (one layer), index? (an image fill; default its top one), path? (where to write the image; default a new file in a folder only this user can reach)} → {path, image, format}: writes the fill's image as its original file and links the file to the fill, so each save of it updates the fill (`image.syncEdits`, which the desktop app runs when it notices the save). The desktop app opens the file in PhotoCraft; figcraft-cli and MCP only write and link it",
+            "{ids? (one layer), index? (an image fill; default its top one), path? (where to write the image; default a new file in a folder only this user can reach)} → {path, image, format}: writes the fill's image as its original file and links the file to the fill, so each save of it updates the fill (`image.syncEdits`, which the desktop app runs when it notices the save). The desktop app opens the file in PhotoCraft; bellcraft-cli and MCP only write and link it",
             false,
             edit_in_photocraft
         ),
@@ -85,6 +86,13 @@ pub fn specs() -> Vec<CommandSpec> {
             "{ids? (one layer), index? (an image fill; default its top visible one)} → {width, height}: the layer's box takes the image's whole rectangle as it is scaled and placed in the crop, so nothing of it is cropped away and the picture stays where it is on the page",
             true,
             resize_to_fit
+        ),
+        spec!(
+            "image.cutout",
+            "Remove background",
+            "{ids?, target? (fill|stroke, default fill), index? (an image fill; default its top image paint), tolerance? (0..1, default 0.12: how far a border pixel's colour may differ from the background it joins)} → {changed, removed, images: [{id, image, width, height}]}: makes the border-connected background of each layer's image fill transparent in a new image, keeping the fill's mode, crop, position and adjustments",
+            true,
+            cutout::cutout
         ),
         spec!(
             "image.vectorize",
@@ -311,7 +319,7 @@ impl ReplaceInto {
             let key = req_string(cmd, p, "style")?;
             let doc = s.doc()?;
             let st = doc.style(&key).ok_or_else(|| bad(cmd, "no such style"))?;
-            if !matches!(st.kind, figcraft_doc::StyleKind::Paint { .. }) {
+            if !matches!(st.kind, bellcraft_doc::StyleKind::Paint { .. }) {
                 return Err(bad(cmd, "a color style is required"));
             }
             if crate::library::is_remote_style(doc, &st.id) {
@@ -383,7 +391,7 @@ fn set_image(paint: &mut Paint, image: &str) {
 fn put_style_image(doc: &mut Document, id: &str, index: Option<usize>, image: &str) -> usize {
     let Some(style) = doc.styles.iter_mut().find(|x| x.id == id) else { return 0 };
     let old = style.clone();
-    let figcraft_doc::StyleKind::Paint { paints } = &mut style.kind else { return 0 };
+    let bellcraft_doc::StyleKind::Paint { paints } = &mut style.kind else { return 0 };
     let at = index.or_else(|| paints.iter().rposition(|x| matches!(x.kind, PaintKind::Image(_))));
     let Some(paint) = at.and_then(|i| paints.get_mut(i)) else { return 0 };
     set_image(paint, image);
@@ -490,7 +498,7 @@ fn edits_dir() -> Option<std::path::PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")).filter(|d| d.is_absolute()))?;
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let base = std::env::temp_dir();
-    Some(base.join("FigCraft image edits"))
+    Some(base.join("BellCraft image edits"))
 }
 
 fn edit_in_photocraft(s: &mut Session, p: &Value) -> Result<Value> {
@@ -721,7 +729,7 @@ pub(crate) fn data_key(s: &Session, p: &Value) -> Result<String> {
 }
 
 /// `image.data`'s reply for image `key` of `bytes` encoded bytes, with `data` its base64.
-pub(crate) fn data_reply(key: &str, format: &str, image: &figcraft_doc::ImageData, bytes: usize, data: String) -> Value {
+pub(crate) fn data_reply(key: &str, format: &str, image: &bellcraft_doc::ImageData, bytes: usize, data: String) -> Value {
     json!({"image": key, "format": format, "width": image.width, "height": image.height, "bytes": bytes, "data": data})
 }
 

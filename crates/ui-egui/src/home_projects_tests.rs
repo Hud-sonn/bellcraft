@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Shape};
-use figcraft_engine::Session;
-use figcraft_engine::projects::{Favorite, Projects};
+use bellcraft_engine::Session;
+use bellcraft_engine::projects::{Favorite, Projects};
 use serde_json::Value;
 
 use crate::home_projects::KindFilter;
@@ -51,8 +51,8 @@ impl Services for Watch {
     }
 }
 
-/// A library on disk: `brand.figcraft` in NORTHWIND BUILDERS (a favourite), `post.figcraft` in no
-/// folder, an empty Social Media folder, and `missing.figcraft`, which isn't there.
+/// A library on disk: `brand.bellcraft` in NORTHWIND BUILDERS (a favourite), `post.bellcraft` in no
+/// folder, an empty Social Media folder, and `missing.bellcraft`, which isn't there.
 struct Lib {
     u: Ui,
     log: Arc<Mutex<Log>>,
@@ -65,16 +65,16 @@ struct Lib {
 }
 
 fn lib(tag: &str) -> Lib {
-    let dir = std::env::temp_dir().join(format!("figcraft-home-projects-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-home-projects-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let write = |name: &str| {
         let path = dir.join(name);
-        std::fs::write(&path, figcraft_format::save_bytes(&figcraft_doc::Document::new("File"), None).unwrap()).unwrap();
+        std::fs::write(&path, bellcraft_format::save_bytes(&bellcraft_doc::Document::new("File"), None).unwrap()).unwrap();
         path.to_string_lossy().into_owned()
     };
-    let (brand, post) = (write("brand.figcraft"), write("post.figcraft"));
-    let gone = dir.join("missing.figcraft").to_string_lossy().into_owned();
+    let (brand, post) = (write("brand.bellcraft"), write("post.bellcraft"));
+    let gone = dir.join("missing.bellcraft").to_string_lossy().into_owned();
     let mut s = Session::empty();
     s.prefs.getting_started_dismissed = true;
     // As the desktop app has it: kept between runs.
@@ -274,7 +274,7 @@ fn text_color(s: &[Shape], text: &str) -> egui::Color32 {
 }
 
 fn contrast(a: egui::Color32, b: egui::Color32) -> f32 {
-    let c = |x: egui::Color32| figcraft_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
+    let c = |x: egui::Color32| bellcraft_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
     c(a).contrast(c(b))
 }
 
@@ -414,7 +414,7 @@ fn give_picture(u: &mut Ui, path: &str) {
     image::RgbaImage::from_pixel(64, 32, image::Rgba([200, 40, 40, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    std::fs::write(path, figcraft_format::save_bytes(&figcraft_doc::Document::new("File"), Some(&png)).unwrap()).unwrap();
+    std::fs::write(path, bellcraft_format::save_bytes(&bellcraft_doc::Document::new("File"), Some(&png)).unwrap()).unwrap();
     let f = std::fs::File::options().write(true).open(path).unwrap();
     f.set_modified(std::time::SystemTime::now() + Duration::from_secs(5)).unwrap();
     u.advance_clock(10.0);
@@ -511,7 +511,7 @@ fn a_folder_colour_is_picked_by_keyboard_kept_and_taken_away() {
     let mut l = lib("color");
     sidebar(&mut l.u, "All folders");
     let ink = |l: &Lib| crate::home_projects::palette(&crate::theme::Tokens::get(&l.u.ctx));
-    assert_eq!(ink(&l).map(|c| c.0), figcraft_engine::projects::FOLDER_COLORS, "a tone for every colour the library keeps");
+    assert_eq!(ink(&l).map(|c| c.0), bellcraft_engine::projects::FOLDER_COLORS, "a tone for every colour the library keeps");
     let purple = ink(&l)[4].2;
     let edged = |s: &[Shape]| s.iter().any(|s| matches!(s, Shape::Rect(r) if r.stroke.color == purple));
     assert!(!edged(&shapes(&mut l.u)));
@@ -667,10 +667,10 @@ fn favorites_show_folders_and_files_and_go_away_without_deleting() {
 #[test]
 fn the_boards_filter_finds_boards_whose_pictures_were_never_read() {
     let mut l = lib("boards");
-    let mut board = figcraft_doc::Document::new("Board");
-    board.kind = figcraft_doc::FileKind::Board;
-    let path = l.dir.join("standup.figcraft");
-    std::fs::write(&path, figcraft_format::save_bytes(&board, None).unwrap()).unwrap();
+    let mut board = bellcraft_doc::Document::new("Board");
+    board.kind = bellcraft_doc::FileKind::Board;
+    let path = l.dir.join("standup.bellcraft");
+    std::fs::write(&path, bellcraft_format::save_bytes(&board, None).unwrap()).unwrap();
     let path = path.to_string_lossy().into_owned();
     l.u.app.session.projects.touch(&path, None, 7);
     // Boards picked before All projects was ever drawn: no card has asked for a picture.
@@ -680,7 +680,7 @@ fn the_boards_filter_finds_boards_whose_pictures_were_never_read() {
     assert!(has_text(&s, "standup"), "{:?}", texts(&s).iter().map(|t| &t.0).collect::<Vec<_>>());
     assert!(!has_text(&s, "brand") && !has_text(&s, "post"), "design files aren't boards");
     // The library remembers, so the next start knows without reading the file.
-    assert_eq!(l.u.app.session.projects.file(&path).and_then(|f| f.kind), Some(figcraft_doc::FileKind::Board));
+    assert_eq!(l.u.app.session.projects.file(&path).and_then(|f| f.kind), Some(bellcraft_doc::FileKind::Board));
 }
 
 #[test]
@@ -736,8 +736,8 @@ fn inspection_names_no_file_outside_the_automation_roots() {
     l.u.app.ui.home_view.projects.dialog = Some(crate::home_projects::Dialog::Forget { paths: vec![l.post.clone()] });
     let open = projects(&l.u);
     assert_eq!(open["dialog"]["paths"], serde_json::json!([l.post.clone()]));
-    let roots = Some(Arc::new(figcraft_engine::file_access::Roots::none()));
-    let v = figcraft_engine::file_access::confined(roots.as_ref(), || projects(&l.u));
+    let roots = Some(Arc::new(bellcraft_engine::file_access::Roots::none()));
+    let v = bellcraft_engine::file_access::confined(roots.as_ref(), || projects(&l.u));
     assert_eq!(v["dialog"]["paths"], serde_json::json!([]));
     assert_eq!(v["favorites"], serde_json::json!(["NORTHWIND BUILDERS"]), "the folder, not the file");
     assert_eq!(v["files"], serde_json::json!([]));

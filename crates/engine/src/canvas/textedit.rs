@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock, Mutex};
 
-use figcraft_doc::{Document, ImageData, ListStyle, NodeId, NodeKind, TextData};
+use bellcraft_doc::{Document, ImageData, ListStyle, NodeId, NodeKind, TextData};
 
 use crate::{EngineError, Preedit, Result, Session, TextEdit};
 
@@ -230,9 +230,9 @@ pub fn end(s: &mut Session) -> Result<()> {
 /// (not an edit inside them, which their guard refuses): their copies of the layer in `from`,
 /// overrides and all, come back in place of their copies of the text, and instances made since
 /// take theirs from the main. Comments pinned to what comes back are pinned to it again.
-pub(crate) fn put_back(doc: &mut Document, from: &Document, id: NodeId, shown: &Document, text: NodeId) -> figcraft_doc::DocResult<()> {
+pub(crate) fn put_back(doc: &mut Document, from: &Document, id: NodeId, shown: &Document, text: NodeId) -> bellcraft_doc::DocResult<()> {
     let t = shown.get(text)?;
-    let Some(parent) = t.parent else { return Err(figcraft_doc::DocError::NoNode(text)) };
+    let Some(parent) = t.parent else { return Err(bellcraft_doc::DocError::NoNode(text)) };
     insert_subtree(doc, from, id, parent, shown.index_in_parent(text), Some(t.transform))?;
     let edited = doc.dirty().clone();
     let mut back: BTreeSet<NodeId> = from.subtree(id).into_iter().collect();
@@ -260,7 +260,7 @@ pub(crate) fn put_back(doc: &mut Document, from: &Document, id: NodeId, shown: &
 /// layer above them or to the page ([`crate::cmd::comment::follow_anchors`]), pinned to them again
 /// as `from` has them. A comment pinned elsewhere since stays so.
 fn pin_again(doc: &mut Document, from: &Document, back: &BTreeSet<NodeId>) {
-    let pins: Vec<(usize, figcraft_doc::Comment)> = doc
+    let pins: Vec<(usize, bellcraft_doc::Comment)> = doc
         .comments
         .iter()
         .enumerate()
@@ -268,7 +268,7 @@ fn pin_again(doc: &mut Document, from: &Document, back: &BTreeSet<NodeId>) {
             let was = from.comment(c.id)?;
             let a = was.anchor.filter(|a| back.contains(a) && c.anchor != Some(*a))?;
             let followed = doc.page_of(a) == Some(c.page) && c.anchor.is_none_or(|p| doc.ancestors(a).contains(&p));
-            followed.then(|| (i, figcraft_doc::Comment { x: was.x, y: was.y, anchor: was.anchor, area: was.area, ..c.clone() }))
+            followed.then(|| (i, bellcraft_doc::Comment { x: was.x, y: was.y, anchor: was.anchor, area: was.area, ..c.clone() }))
         })
         .collect();
     for (i, c) in pins {
@@ -286,8 +286,8 @@ fn insert_subtree(
     id: NodeId,
     parent: NodeId,
     at: Option<usize>,
-    transform: Option<figcraft_geom::Affine>,
-) -> figcraft_doc::DocResult<()> {
+    transform: Option<bellcraft_geom::Affine>,
+) -> bellcraft_doc::DocResult<()> {
     for n in from.subtree(id) {
         let Some(node) = from.node(n) else { continue };
         let mut node = node.clone();
@@ -593,7 +593,7 @@ fn insert_model(s: &mut Session, text: &str, ime_commit: bool) -> Result<ImeInse
 
 /// Type an @mention of `name` in place of the selection, or of the `@query` typed just before the
 /// caret: `@name` as one mention run styled by `look`, then a space (the caret goes after it).
-pub fn insert_mention(s: &mut Session, name: &str, look: impl Fn(&mut figcraft_doc::TextStyle)) -> Result<()> {
+pub fn insert_mention(s: &mut Session, name: &str, look: impl Fn(&mut bellcraft_doc::TextStyle)) -> Result<()> {
     edit(s, |t, te| {
         let (mut a, b) = range(te);
         if a == b
@@ -705,7 +705,7 @@ fn tab_stops(doc: &Document, from: NodeId) -> Vec<NodeId> {
     let chain: Vec<NodeId> = std::iter::once(from).chain(doc.ancestors(from)).collect();
     let Some(page_at) = chain.iter().position(|c| doc.node(*c).is_some_and(|n| n.is_page())) else { return vec![from] };
     let top = chain.get(..page_at).and_then(|below| below.iter().rev().copied().find(|c| !is_section(c)));
-    let stop = |n: &figcraft_doc::Node| n.visible && !n.locked && n.board.is_none();
+    let stop = |n: &bellcraft_doc::Node| n.visible && !n.locked && n.board.is_none();
     let mut out = Vec::new();
     match top {
         Some(top) if top != from => {
@@ -739,11 +739,11 @@ fn tab_stops(doc: &Document, from: NodeId) -> Vec<NodeId> {
 /// two overlap vertically by more than nothing and by at least half the height of the shorter one,
 /// else it starts the next row. Layers without bounds are left out.
 fn reading_order(doc: &Document, ids: Vec<NodeId>) -> Vec<NodeId> {
-    let mut boxes: Vec<(NodeId, figcraft_geom::Rect)> = ids.into_iter().filter_map(|i| Some((i, doc.world_bounds(i)?))).collect();
+    let mut boxes: Vec<(NodeId, bellcraft_geom::Rect)> = ids.into_iter().filter_map(|i| Some((i, doc.world_bounds(i)?))).collect();
     boxes.sort_by(|a, b| a.1.y0.total_cmp(&b.1.y0).then(a.1.x0.total_cmp(&b.1.x0)));
-    let mut rows: Vec<Vec<(NodeId, figcraft_geom::Rect)>> = Vec::new();
+    let mut rows: Vec<Vec<(NodeId, bellcraft_geom::Rect)>> = Vec::new();
     for (id, b) in boxes {
-        let joins = |row: &Vec<(NodeId, figcraft_geom::Rect)>| {
+        let joins = |row: &Vec<(NodeId, bellcraft_geom::Rect)>| {
             row.first().is_some_and(|(_, a)| {
                 let overlap = a.y1.min(b.y1) - a.y0.max(b.y0);
                 overlap > 0.0 && overlap >= 0.5 * a.height().min(b.height())
@@ -857,7 +857,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
     // In a code block Tab types two spaces and Enter keeps the line's indent.
     if matches!(key, "Tab" | "Enter") && !word && !line && in_code(s) {
         if key == "Tab" {
-            return if shift { Ok(()) } else { insert(s, figcraft_doc::CODE_TAB) };
+            return if shift { Ok(()) } else { insert(s, bellcraft_doc::CODE_TAB) };
         }
         let (a, _) = range(&te);
         let start = line_start(&chars, a);
@@ -880,7 +880,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
                     } else if word {
                         word_left(&chars, a)
                     } else {
-                        figcraft_text::backspace_step(&t.characters, a)
+                        bellcraft_text::backspace_step(&t.characters, a)
                     };
                     (from, a)
                 } else {
@@ -889,7 +889,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
                     } else if word {
                         word_right(&chars, a)
                     } else {
-                        figcraft_text::grapheme_step(&t.characters, a, true).min(n)
+                        bellcraft_text::grapheme_step(&t.characters, a, true).min(n)
                     };
                     (a, to)
                 };
@@ -904,7 +904,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
     let layout = {
         let doc = s.doc()?;
         let node = doc.get(te.id)?;
-        figcraft_text::layout_node(node).map(|(l, _)| l)
+        bellcraft_text::layout_node(node).map(|(l, _)| l)
     };
     let (a, b) = range(&te);
     // Without Shift, a selection collapses first: plain arrows stop at its edge, word/line moves
@@ -924,7 +924,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
         // Plain arrows move on screen through right-to-left runs, by char elsewhere.
         "Left" | "Right" => match layout.as_ref().and_then(|l| l.visual_step(cur, key == "Right")) {
             Some(i) => i.min(n),
-            None => figcraft_text::caret_step(&t.characters, cur, key == "Right", layout.as_deref()).min(n),
+            None => bellcraft_text::caret_step(&t.characters, cur, key == "Right", layout.as_deref()).min(n),
         },
         "Home" if line => 0,
         "End" if line => n,
@@ -1266,7 +1266,7 @@ pub struct RichText {
     pub text: String,
     /// Styled runs as `(from, to, style)` char ranges of `text`. Each style carries its fills,
     /// the layer's own where the run had none, so the characters keep their colour elsewhere.
-    pub spans: Vec<(usize, usize, figcraft_doc::TextStyle)>,
+    pub spans: Vec<(usize, usize, bellcraft_doc::TextStyle)>,
     /// The data of the images the runs' fills use, so they resolve in another file.
     pub images: BTreeMap<String, ImageData>,
 }
@@ -1302,7 +1302,7 @@ fn rich_text_of(doc: &Document, id: NodeId, a: usize, b: usize) -> Option<RichTe
     let t = n.kind.text()?;
     let b = b.min(t.char_count());
     let text: String = t.characters.chars().skip(a).take(b.saturating_sub(a)).collect();
-    let spans: Vec<(usize, usize, figcraft_doc::TextStyle)> = t
+    let spans: Vec<(usize, usize, bellcraft_doc::TextStyle)> = t
         .spans()
         .into_iter()
         .filter(|(from, to, _)| *to > a && *from < b)
@@ -1314,7 +1314,7 @@ fn rich_text_of(doc: &Document, id: NodeId, a: usize, b: usize) -> Option<RichTe
         .collect();
     let mut images = BTreeMap::new();
     for paint in spans.iter().flat_map(|(_, _, style)| style.fills.iter().flatten()) {
-        if let figcraft_color::PaintKind::Image(img) = &paint.kind
+        if let bellcraft_color::PaintKind::Image(img) = &paint.kind
             && let Some(d) = doc.images.get(&img.image)
         {
             images.insert(img.image.clone(), d.clone());
@@ -1339,7 +1339,7 @@ pub fn insert_rich(s: &mut Session, rich: &RichText) -> Result<()> {
     }
     let doc = s.doc()?;
     let layer_fills = s.ds()?.text_edit.as_ref().and_then(|te| doc.node(te.id)).map(|n| n.fills.clone());
-    let spans: Vec<(usize, usize, figcraft_doc::TextStyle)> = rich
+    let spans: Vec<(usize, usize, bellcraft_doc::TextStyle)> = rich
         .spans
         .iter()
         .map(|(from, to, style)| {
@@ -1378,9 +1378,9 @@ pub fn insert_rich(s: &mut Session, rich: &RichText) -> Result<()> {
 
 /// Copied `spans` of `text` with only whole mentions kept: one copied in part (its chars don't read
 /// `@` and its name) is plain text again. The kept ones are numbered 0, 1, … in order as their keys.
-fn whole_mentions(text: &str, mut spans: Vec<(usize, usize, figcraft_doc::TextStyle)>) -> Vec<(usize, usize, figcraft_doc::TextStyle)> {
+fn whole_mentions(text: &str, mut spans: Vec<(usize, usize, bellcraft_doc::TextStyle)>) -> Vec<(usize, usize, bellcraft_doc::TextStyle)> {
     let chars: Vec<char> = text.chars().collect();
-    let same = |a: &figcraft_doc::TextStyle, b: &figcraft_doc::TextStyle| match (&a.mention, &b.mention) {
+    let same = |a: &bellcraft_doc::TextStyle, b: &bellcraft_doc::TextStyle| match (&a.mention, &b.mention) {
         (Some(x), Some(y)) => x.name == y.name && x.key == y.key,
         _ => false,
     };

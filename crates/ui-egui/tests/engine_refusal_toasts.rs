@@ -3,9 +3,9 @@
 //! since the UI language is one setting for the whole process.
 #![allow(clippy::unwrap_used)]
 
-use figcraft_engine::board::{NEEDS_BOARD, NOT_ON_BOARDS};
-use figcraft_engine::{PREVIEW_READ_ONLY, Session};
-use figcraft_ui_egui::{FigApp, NoServices, i18n, menus};
+use bellcraft_engine::board::{NEEDS_BOARD, NOT_ON_BOARDS};
+use bellcraft_engine::{PREVIEW_READ_ONLY, Session};
+use bellcraft_ui_egui::{FigApp, NoServices, i18n, menus};
 use serde_json::json;
 
 fn toast(app: &FigApp) -> String {

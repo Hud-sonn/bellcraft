@@ -1,6 +1,6 @@
-//! FigCraft's skills: named instructions for a kind of work (a mobile screen, a landing page, a
+//! BellCraft's skills: named instructions for a kind of work (a mobile screen, a landing page, a
 //! review…). The mechanism (the file format, the person's own skills in `agent-skills/` beside
-//! `agents.json`, the catalog and the `load_skill` tool) is craft-agent's; FigCraft ships the
+//! `agents.json`, the catalog and the `load_skill` tool) is craft-agent's; BellCraft ships the
 //! built-in ones. The person attaches a skill to a request with `/` in the composer.
 
 use std::path::Path;
@@ -46,7 +46,7 @@ pub fn builtins() -> Vec<Skill> {
             "Design review",
             "Checking a design for problems (contrast, spacing, alignment, consistency) and fixing them.",
             r#"
-Measure first, then judge. FigCraft's own checker does the measuring; you do what it cannot.
+Measure first, then judge. BellCraft's own checker does the measuring; you do what it cannot.
 1. If the file has a design brief, its spacing step, corners, brand colours and contrast target are already the review settings (design.configure); otherwise run design.configure with the grid, radii and brand colours the design uses.
 2. run_command design.audit on the selection, or on the frames you made (ids), with the Theme mode you designed in (modes: {Theme: Light}). Read the score, the counts and each finding (rule, node, message, fixable).
 3. run_command design.fix with the same scope (dryRun first if many layers change): it repairs the fixable findings in one undo step. Then design.audit again to confirm.
@@ -63,6 +63,17 @@ Measure first, then judge. FigCraft's own checker does the measuring; you do wha
 - Lay the page out in sections side by side (frames with vertical auto layout, 80 apart, each with a heading in Heading 2): Colour (a swatch per Theme role, one frame per mode with variable.setMode), Type (a line per text style with its size and weight), Spacing and corners (bars and squares bound to the Sizes variables), Elevation (cards with Shadow/S, M, L), Icons (the set and style from the guidelines, with a few sample icons drawn as vectors on the icon grid), and the Design guidelines text.
 - Components on the same page, in a "Components" section: Button (Primary, Secondary, Ghost; Default, Hover, Disabled), Input (Default, Focus, Error), Card, Badge, Icon button, as component sets with auto layout, every colour, radius and gap bound to the variables (variable.bind, fill {$var}) and text in the text styles.
 - Check contrast of text on its background in both modes before finishing.
+"#,
+        ),
+        Skill::builtin(
+            "Images and imagery",
+            "Sourcing or generating images when the user asks for them or a design needs them.",
+            r#"
+- When the user asks for photos, illustrations, icons or images, or a design needs imagery, provide real images: source royalty-free stock/photos (check the licence and credit where required) or generate them with your available image tools.
+- Save every image into the project folder with a descriptive file name; keep the source and licence in the file name, layer name or a design note.
+- Place images in BellCraft with run_command image.place {"path": "<file>", "x": 0, "y": 0, "width": 800, "height": 600} (or with "target": <layer id> to fill an existing rectangle). For a full-bleed hero, place first, then set cornerRadius/clip on the frame as needed.
+- Prefer one strong hero image and consistent supporting images over many unrelated ones; match the design's colour direction, crop for the frame's aspect ratio, and give every image a sensible layer name.
+- Verify with screenshot after placing, and replace anything broken, stretched or out of place. Never leave grey placeholder boxes or drawn stand-ins when real images were asked for.
 "#,
         ),
         Skill::builtin(
@@ -88,7 +99,7 @@ mod tests {
 
     #[test]
     fn the_persons_skill_replaces_a_builtin_one_of_the_same_name() {
-        let dir = std::env::temp_dir().join(format!("figcraft-skills-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-skills-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         save(&dir, "landing PAGE", "Ours", "Our rules", None).expect("saved");
         let skills = load(Some(&dir));

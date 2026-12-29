@@ -4,8 +4,8 @@
 
 use std::sync::mpsc;
 
-use figcraft_doc::Document;
-use figcraft_engine::live::{Access, Bind, Event, HostOptions, LiveLink, NO_SESSION, WayIn};
+use bellcraft_doc::Document;
+use bellcraft_engine::live::{Access, Bind, Event, HostOptions, LiveLink, NO_SESSION, WayIn};
 
 use super::tests::{Home, LOCAL, PUBLIC, router};
 use super::*;

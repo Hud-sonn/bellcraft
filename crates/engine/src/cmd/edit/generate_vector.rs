@@ -1,5 +1,5 @@
 //! Generate an icon or vector from a description (`vector.generate`): the model connected in the
-//! Agent tab draws it as SVG, and FigCraft's own SVG importer turns that into a frame of editable
+//! Agent tab draws it as SVG, and BellCraft's own SVG importer turns that into a frame of editable
 //! vector layers. Strokes stay strokes, with their weight, caps and joins; nothing is outlined.
 //!
 //! Without `svg` the command checks that a model can be asked and hands the description to the
@@ -10,8 +10,8 @@
 //! limits apply, markup it can't read is refused with its reason, and so is a drawing with text or
 //! images, which have no points to edit.
 
-use figcraft_doc::{Document, NodeId, NodeKind};
-use figcraft_geom::Affine;
+use bellcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_geom::Affine;
 use serde_json::{Value, json};
 
 use crate::agent::AgentModel;
@@ -44,13 +44,13 @@ pub fn svg_markup(answer: &str) -> Option<&str> {
 pub fn import_problem(svg: &str) -> Option<String> {
     let mut doc = Document::new("SVG check");
     let page = doc.first_page()?;
-    figcraft_svg::import_svg(&mut doc, svg.as_bytes(), page, 0.0, 0.0, "SVG").err().map(|e| format!("the SVG can't be imported: {e}"))
+    bellcraft_svg::import_svg(&mut doc, svg.as_bytes(), page, 0.0, 0.0, "SVG").err().map(|e| format!("the SVG can't be imported: {e}"))
 }
 
 /// Why layer `n` of an imported drawing isn't a shape whose points edit in vector edit mode, if it
 /// isn't: text, an image, or a layer of another kind.
-fn not_editable(n: &figcraft_doc::Node) -> Option<&'static str> {
-    let image = |paints: &[figcraft_color::Paint]| paints.iter().any(|p| matches!(p.kind, figcraft_color::PaintKind::Image(_)));
+fn not_editable(n: &bellcraft_doc::Node) -> Option<&'static str> {
+    let image = |paints: &[bellcraft_color::Paint]| paints.iter().any(|p| matches!(p.kind, bellcraft_color::PaintKind::Image(_)));
     match n.kind {
         NodeKind::Text(_) => Some("the SVG holds text, which has no editable points: draw letters as paths"),
         _ if image(&n.fills) || image(&n.strokes) => Some("the SVG holds an image, which has no editable points: draw it with paths"),
@@ -189,14 +189,14 @@ fn import(s: &mut Session, prompt: &str, svg: &str, size: f64, stroke: Option<f6
     let (id, notes, shapes) = s.grouped("Generate vector", |s| {
         let before = s.ds()?.doc.clone();
         let doc = s.doc_mut()?;
-        let imported = figcraft_svg::import_svg_with_notes(doc, svg.as_bytes(), parent, 0.0, 0.0, &name)
+        let imported = bellcraft_svg::import_svg_with_notes(doc, svg.as_bytes(), parent, 0.0, 0.0, &name)
             .map_err(|e| bad(CMD, format!("the SVG can't be imported: {e}")))?;
         let id = imported.frame;
         let layers = doc.subtree(id);
         // The layers that draw: paths come in as vectors, circles and rectangles as the shapes they
         // are (vector edit mode turns those into vectors when it opens on them). Text and images
         // have no points to edit, so a drawing with them is refused.
-        let drawn: Vec<&figcraft_doc::Node> = layers.iter().filter_map(|i| doc.node(*i)).filter(|n| !n.kind.is_container()).collect();
+        let drawn: Vec<&bellcraft_doc::Node> = layers.iter().filter_map(|i| doc.node(*i)).filter(|n| !n.kind.is_container()).collect();
         if let Some(why) = drawn.iter().find_map(|n| not_editable(n)) {
             return Err(bad(CMD, why));
         }

@@ -12,16 +12,16 @@
 //! everywhere (canvas, exports). The presenter plays them: [`frame_at`] decodes every frame on
 //! first use (capped by [`MAX_FRAMES`] and [`MAX_ANIMATION_BYTES`]) and picks the one due.
 //!
-//! Videos are kept the same way (see [`figcraft_format::video`]): their first frame is the image
+//! Videos are kept the same way (see [`bellcraft_format::video`]): their first frame is the image
 //! everywhere, and the presenter plays them, decoding one frame at a time ([`frame_at`]).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use craft_image_codecs::{ChannelLayout, SampleType};
-use figcraft_color::{ColorProfile, ImageFilters, ImagePaint, PaintKind};
-use figcraft_doc::{Document, ImageData, NodeId};
-use figcraft_format::video::{Clip, Player};
+use bellcraft_color::{ColorProfile, ImageFilters, ImagePaint, PaintKind};
+use bellcraft_doc::{Document, ImageData, NodeId};
+use bellcraft_format::video::{Clip, Player};
 use tiny_skia::Pixmap;
 
 use crate::image_stats::{self, Step};
@@ -250,10 +250,10 @@ impl StraightImage {
 }
 
 fn decode_straight(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes: u64) -> Option<StraightImage> {
-    if figcraft_format::jpeg::finer_than_first(bytes) {
+    if bellcraft_format::jpeg::finer_than_first(bytes) {
         return None;
     }
-    if let Some(p) = figcraft_format::video::poster(bytes) {
+    if let Some(p) = bellcraft_format::video::poster(bytes) {
         if p.width > MAX_SIDE || p.height > MAX_SIDE {
             return None;
         }
@@ -262,7 +262,7 @@ fn decode_straight(bytes: &[u8], target: ColorProfile, max_side: u32, max_bytes:
     }
     let opts = craft_image_codecs::DecodeOptions {
         limits: craft_image_codecs::Limits::new(u32::MAX, u32::MAX, u64::MAX, max_bytes),
-        keep_orientation: figcraft_format::keeps_stored_orientation(bytes),
+        keep_orientation: bellcraft_format::keeps_stored_orientation(bytes),
     };
     let img = craft_image_codecs::decode_with(bytes, &opts).ok()?;
     let source = crate::image_profile::Source::from_decoded(bytes, img.icc.as_deref());
@@ -510,9 +510,9 @@ pub fn is_video(hash: &str, data: Option<&ImageData>) -> bool {
     }
     let mut head = Head(Vec::with_capacity(HEAD_BYTES));
     let read = data.stream_to(&mut head);
-    let v = if figcraft_format::video::looks_like_movie(&head.0) {
+    let v = if bellcraft_format::video::looks_like_movie(&head.0) {
         let Some(bytes) = data.bytes() else { return false };
-        figcraft_format::video::size(&bytes).is_some()
+        bellcraft_format::video::size(&bytes).is_some()
     } else if head.0.len() == HEAD_BYTES || matches!(read, Ok(true)) {
         false
     } else {
@@ -742,7 +742,7 @@ fn unadjusted(hash: &str, data: Option<&ImageData>, profile: ColorProfile) -> Op
 fn apart<T: Send>(f: impl FnOnce() -> T + Send) -> Option<T> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::thread::scope(|s| match std::thread::Builder::new().name("figcraft-decode".into()).spawn_scoped(s, f) {
+        std::thread::scope(|s| match std::thread::Builder::new().name("bellcraft-decode".into()).spawn_scoped(s, f) {
             Ok(t) => t.join().ok(),
             Err(e) => {
                 log::warn!("image decode: a thread didn't start: {e}");
@@ -1052,7 +1052,7 @@ fn exposure_gain(e: f32) -> f64 {
 #[cfg(test)]
 pub(crate) fn exposed(rgb: [f32; 3], e: f32) -> [f32; 3] {
     let gain = exposure_gain(e);
-    figcraft_color::srgb_from_oklab_cones(figcraft_color::oklab_cones(rgb).map(|c| exposure_curve(c, gain)))
+    bellcraft_color::srgb_from_oklab_cones(bellcraft_color::oklab_cones(rgb).map(|c| exposure_curve(c, gain)))
 }
 
 /// The steps [`ExposureCurve`] samples exposure's curve in, from 0 to 1.
@@ -1080,7 +1080,7 @@ impl ExposureCurve {
 
     /// Exposure on an sRGB colour (0–1 channels), as [`exposed`] computes it.
     fn apply(&self, rgb: [f32; 3]) -> [f32; 3] {
-        figcraft_color::srgb_from_oklab_cones(figcraft_color::oklab_cones(rgb).map(|c| self.at(c)))
+        bellcraft_color::srgb_from_oklab_cones(bellcraft_color::oklab_cones(rgb).map(|c| self.at(c)))
     }
 }
 
@@ -1117,7 +1117,7 @@ fn adjust_pixels(rgba: &mut [u8], adjust: &Adjust) {
             };
             std::thread::scope(|s| {
                 for _ in 1..jobs {
-                    if let Err(e) = std::thread::Builder::new().name("figcraft-adjust".into()).spawn_scoped(s, work) {
+                    if let Err(e) = std::thread::Builder::new().name("bellcraft-adjust".into()).spawn_scoped(s, work) {
                         log::warn!("image adjustments: a thread didn't start: {e}");
                         break;
                     }

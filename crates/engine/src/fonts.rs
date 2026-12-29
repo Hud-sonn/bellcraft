@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
+use bellcraft_doc::{Collection, Document, NodeId, NodeKind, StyleKind, TextStyle, VariableId, VariableValue, Variables};
 use serde_json::{Value, json};
 use unicode_properties::{EmojiStatus, UnicodeEmoji};
 use unicode_script::{Script, UnicodeScript};
@@ -42,13 +42,13 @@ impl Missing {
 fn shown_in(family: &str, styles: &BTreeSet<String>) -> Vec<String> {
     let regular = BTreeSet::from(["Regular".to_string()]);
     let styles = if styles.is_empty() { &regular } else { styles };
-    let found: BTreeSet<String> = styles.iter().filter_map(|style| figcraft_text::stand_in_family(family, style)).collect();
+    let found: BTreeSet<String> = styles.iter().filter_map(|style| bellcraft_text::stand_in_family(family, style)).collect();
     found.into_iter().collect()
 }
 
 /// The families `doc` names that the font database doesn't have, by name. On the desktop the
 /// installed fonts are indexed in the background: ask once that's done
-/// (`figcraft_text::installed_fonts_known`), or every installed family counts as missing.
+/// (`bellcraft_text::installed_fonts_known`), or every installed family counts as missing.
 pub fn missing(doc: &Document) -> Vec<Missing> {
     // Lower-case family → (spelling, the text layers that use it, the styles it is set in).
     let mut used: BTreeMap<String, (String, BTreeSet<NodeId>, BTreeSet<String>)> = BTreeMap::new();
@@ -59,7 +59,7 @@ pub fn missing(doc: &Document) -> Vec<Missing> {
         e.2.extend(style.map(str::to_string));
     });
     used.into_values()
-        .filter(|(family, ..)| !figcraft_text::has_family(family))
+        .filter(|(family, ..)| !bellcraft_text::has_family(family))
         .map(|(family, layers, styles)| Missing { source: source(&family), shown_in: shown_in(&family, &styles), family, layers: layers.len() })
         .collect()
 }
@@ -144,7 +144,7 @@ fn each_font(doc: &Document, mut f: impl FnMut(&str, Option<&str>, Option<NodeId
 /// or slant is named too, with that face (#3447).
 pub fn missing_warning(family: &str, styles: &[String]) -> Option<String> {
     let family = family.trim();
-    if family.is_empty() || figcraft_text::has_family(family) || !figcraft_text::installed_fonts_known() {
+    if family.is_empty() || bellcraft_text::has_family(family) || !bellcraft_text::installed_fonts_known() {
         return None;
     }
     let next = match source(family) {
@@ -159,7 +159,7 @@ pub fn missing_warning(family: &str, styles: &[String]) -> Option<String> {
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
         .filter_map(|s| {
-            let face = figcraft_text::find_face(family, s)?;
+            let face = bellcraft_text::find_face(family, s)?;
             (!face.draws_style(s)).then(|| format!(", in {} ({s} not available)", face.style))
         })
         .collect();
@@ -268,7 +268,7 @@ pub fn fallback_kind(cl: &[char], own_has_script: impl Fn(Script) -> bool) -> &'
 /// Whether a cluster's shaped `glyphs` don't all come from `own`, or leave one missing (glyph 0).
 /// The shaper can draw a character `own` doesn't map with one it does (U+2011 with U+2010's
 /// glyph), which needs no report.
-fn drawn_elsewhere_or_missing(glyphs: &[figcraft_text::Glyph], own: &figcraft_text::Face) -> bool {
+fn drawn_elsewhere_or_missing(glyphs: &[bellcraft_text::Glyph], own: &bellcraft_text::Face) -> bool {
     glyphs.iter().any(|g| g.face.id != own.id || g.gid == 0)
 }
 
@@ -293,10 +293,10 @@ fn fallback_chars_within(doc: &Document, max_texts: usize, max_entries: usize) -
             break;
         }
         let NodeKind::Text(t) = &n.kind else { continue };
-        let Some((layout, _)) = figcraft_text::layout_node(n) else { continue };
+        let Some((layout, _)) = bellcraft_text::layout_node(n) else { continue };
         // Laid out first: layout takes the font database itself.
         let own: Vec<_> = {
-            let mut db = figcraft_text::db().write().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut db = bellcraft_text::db().write().unwrap_or_else(std::sync::PoisonError::into_inner);
             layout.styles.iter().map(|s| db.find(&s.font_family, &s.font_style)).collect()
         };
         let chars: Vec<char> = t.characters.chars().collect();
@@ -488,7 +488,7 @@ fn string_values(vars: &Variables, id: &str) -> Vec<String> {
 /// (in a fallback font) follows the real face once that's installed or loaded. Only layers under
 /// `under` (every layer: `None`) that use one of `families` (any family: `None`). Returns the
 /// layers whose size changed. Families match however they are spelt (case, spaces, hyphens), as
-/// they do when text draws ([`figcraft_text::stand_in_key`]).
+/// they do when text draws ([`bellcraft_text::stand_in_key`]).
 pub fn refit(doc: &mut Document, under: Option<&[NodeId]>, families: Option<&[String]>) -> Vec<NodeId> {
     let ids = stale(doc, under, families);
     if !ids.is_empty() {
@@ -501,18 +501,18 @@ pub fn refit(doc: &mut Document, under: Option<&[NodeId]>, families: Option<&[St
 
 /// The layers [`refit`] would resize, without changing anything.
 fn stale(doc: &Document, under: Option<&[NodeId]>, families: Option<&[String]>) -> Vec<NodeId> {
-    let want: Option<BTreeSet<String>> = families.map(|f| f.iter().map(|x| figcraft_text::stand_in_key(x)).collect());
+    let want: Option<BTreeSet<String>> = families.map(|f| f.iter().map(|x| bellcraft_text::stand_in_key(x)).collect());
     let scope: Option<BTreeSet<NodeId>> = under.map(|ids| ids.iter().flat_map(|i| doc.subtree(*i)).collect());
     doc.nodes()
         .filter(|n| scope.as_ref().is_none_or(|s| s.contains(&n.id)))
         .filter(|n| {
             let NodeKind::Text(t) = &n.kind else { return false };
             let uses = |w: &BTreeSet<String>| {
-                w.contains(&figcraft_text::stand_in_key(&t.style.font_family))
-                    || t.spans().iter().any(|(_, _, st)| w.contains(&figcraft_text::stand_in_key(&st.font_family)))
+                w.contains(&bellcraft_text::stand_in_key(&t.style.font_family))
+                    || t.spans().iter().any(|(_, _, st)| w.contains(&bellcraft_text::stand_in_key(&st.font_family)))
             };
             want.as_ref().is_none_or(uses)
-                && figcraft_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
+                && bellcraft_text::auto_size(n).is_some_and(|(w, h)| (w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         })
         .map(|n| n.id)
         .collect()
@@ -524,8 +524,8 @@ fn stale(doc: &Document, under: Option<&[NodeId]>, families: Option<&[String]>) 
 /// stand-ins are the process's, and other sessions may change others meanwhile.
 #[derive(Debug, Default)]
 pub(crate) struct StandInChange {
-    /// By [`figcraft_text::stand_in_key`]: the family as named, and its stand-in before.
-    before: BTreeMap<String, (String, Option<figcraft_text::StandIn>)>,
+    /// By [`bellcraft_text::stand_in_key`]: the family as named, and its stand-in before.
+    before: BTreeMap<String, (String, Option<bellcraft_text::StandIn>)>,
     /// Every family changed, to refit the undo states once the outermost command has recorded its
     /// own (a batch's step).
     families: Vec<String>,
@@ -535,14 +535,14 @@ pub(crate) struct StandInChange {
 }
 
 /// What [`stand_ins_mark`] keeps: by key, a family's stand-in when a command or group began.
-pub(crate) type StandInMark = BTreeMap<String, Option<figcraft_text::StandIn>>;
+pub(crate) type StandInMark = BTreeMap<String, Option<bellcraft_text::StandIn>>;
 
 /// The stand-ins of `families` are about to change: the first change of each since the outermost
 /// command began keeps what to put back.
 fn touch_stand_ins(s: &mut Session, families: &[String]) {
     let change = s.stand_in_change.get_or_insert_with(StandInChange::default);
     for family in families {
-        change.before.entry(figcraft_text::stand_in_key(family)).or_insert_with(|| (family.clone(), figcraft_text::user_stand_in(family)));
+        change.before.entry(bellcraft_text::stand_in_key(family)).or_insert_with(|| (family.clone(), bellcraft_text::user_stand_in(family)));
         change.families.push(family.clone());
         change.unfitted.push(family.clone());
     }
@@ -553,7 +553,7 @@ fn touch_stand_ins(s: &mut Session, families: &[String]) {
 /// families changed so far. Pass it to [`settle_stand_ins`].
 pub(crate) fn stand_ins_mark(s: &Session) -> Option<StandInMark> {
     let change = s.stand_in_change.as_ref()?;
-    Some(change.before.iter().map(|(key, (family, _))| (key.clone(), figcraft_text::user_stand_in(family))).collect())
+    Some(change.before.iter().map(|(key, (family, _))| (key.clone(), bellcraft_text::user_stand_in(family))).collect())
 }
 
 /// End a command or group (`ok`: it succeeded) for the stand-ins, `mark` being
@@ -566,7 +566,7 @@ pub(crate) fn stand_ins_mark(s: &Session) -> Option<StandInMark> {
 /// outermost one has succeeded, the undo states it recorded fit too.
 pub(crate) fn settle_stand_ins(s: &mut Session, mark: Option<StandInMark>, ok: bool) {
     if !ok {
-        let back: Vec<(String, Option<figcraft_text::StandIn>)> = match (&mark, s.stand_in_change.as_ref()) {
+        let back: Vec<(String, Option<bellcraft_text::StandIn>)> = match (&mark, s.stand_in_change.as_ref()) {
             // A change was under way when it began: each family as it was then, or before the change.
             (Some(mark), Some(change)) => {
                 change.before.iter().map(|(key, (family, was))| (family.clone(), mark.get(key).cloned().unwrap_or_else(|| was.clone()))).collect()
@@ -576,8 +576,8 @@ pub(crate) fn settle_stand_ins(s: &mut Session, mark: Option<StandInMark>, ok: b
         };
         let mut restored = Vec::new();
         for (family, was) in back {
-            if figcraft_text::user_stand_in(&family) != was {
-                figcraft_text::restore_stand_in(&family, was);
+            if bellcraft_text::user_stand_in(&family) != was {
+                bellcraft_text::restore_stand_in(&family, was);
                 restored.push(family);
             }
         }
@@ -695,8 +695,8 @@ fn missing_fonts(s: &mut Session, _: &Value) -> Result<Value> {
 
 /// A user stand-in as the stand-in commands report it: `drawsWith` is the first of `use` installed
 /// (null: none is, so the built-in stand-in or the default face draws).
-fn stand_in_json(s: &figcraft_text::StandIn) -> Value {
-    let draws = s.uses.iter().find(|u| figcraft_text::has_family(u));
+fn stand_in_json(s: &bellcraft_text::StandIn) -> Value {
+    let draws = s.uses.iter().find(|u| bellcraft_text::has_family(u));
     json!({"family": s.family, "use": s.uses, "drawsWith": draws, "from": if s.from_env { "environment" } else { "command" }})
 }
 
@@ -713,16 +713,16 @@ fn set_stand_in(s: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::String(one)) => vec![one.clone()],
         _ => return Err(bad(cmd, "`use` must be a list of family names")),
     };
-    if !family.trim().is_empty() && figcraft_text::has_family(&family) {
+    if !family.trim().is_empty() && bellcraft_text::has_family(&family) {
         return Err(bad(cmd, format!("{:?} is installed: a stand-in only draws a family that isn't", family.trim())));
     }
     let names: Vec<&str> = uses.iter().map(|u| u.trim()).filter(|u| !u.is_empty()).collect();
-    if !names.is_empty() && !names.iter().any(|u| figcraft_text::has_family(u)) {
+    if !names.is_empty() && !names.iter().any(|u| bellcraft_text::has_family(u)) {
         return Err(bad(cmd, format!("none of {names:?} is installed")));
     }
     touch_stand_ins(s, &[family.trim().to_string()]);
-    let set = figcraft_text::set_stand_in(&family, &uses).map_err(|why| bad(cmd, why))?;
-    let not_installed: Vec<&String> = set.uses.iter().filter(|u| !figcraft_text::has_family(u)).collect();
+    let set = bellcraft_text::set_stand_in(&family, &uses).map_err(|why| bad(cmd, why))?;
+    let not_installed: Vec<&String> = set.uses.iter().filter(|u| !bellcraft_text::has_family(u)).collect();
     let refitted = to_refit(s, std::slice::from_ref(&set.family));
     let mut out = stand_in_json(&set);
     out["notInstalled"] = json!(not_installed);
@@ -733,8 +733,8 @@ fn set_stand_in(s: &mut Session, p: &Value) -> Result<Value> {
 /// `text.standIns`: the user's stand-ins and why entries of the environment variable were ignored.
 fn stand_ins(_: &mut Session, _: &Value) -> Result<Value> {
     // Indexed first, so the notes say which entries name no installed family.
-    figcraft_text::scan_system_fonts();
-    let (set, notes) = figcraft_text::user_stand_ins();
+    bellcraft_text::scan_system_fonts();
+    let (set, notes) = bellcraft_text::user_stand_ins();
     Ok(json!({"standIns": set.iter().map(stand_in_json).collect::<Vec<_>>(), "notes": notes}))
 }
 
@@ -757,19 +757,19 @@ fn clear_stand_in(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let touched: Vec<String> = match &family {
         Some(f) => vec![f.trim().to_string()],
-        None => figcraft_text::user_stand_ins().0.into_iter().map(|e| e.family).collect(),
+        None => bellcraft_text::user_stand_ins().0.into_iter().map(|e| e.family).collect(),
     };
     touch_stand_ins(s, &touched);
     let cleared = match (family, all) {
         (Some(_), true) | (None, false) => Vec::new(),
         (Some(f), false) => {
-            let cleared = figcraft_text::clear_stand_ins(Some(&f));
+            let cleared = bellcraft_text::clear_stand_ins(Some(&f));
             if cleared.is_empty() {
                 return Err(bad(cmd, format!("no stand-in is set for {:?}", f.trim())));
             }
             cleared
         }
-        (None, true) => figcraft_text::clear_stand_ins(None),
+        (None, true) => bellcraft_text::clear_stand_ins(None),
     };
     let families: Vec<String> = cleared.into_iter().map(|c| c.family).collect();
     let refitted = to_refit(s, &families);
@@ -812,21 +812,21 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "text.standIn",
             "Set font stand-in",
-            "{family (a family that isn't installed), use: [installed families, best first]}  text in `family` draws in the first of `use` that is installed, ahead of the built-in stand-ins (SF Pro: Inter) and the default face, for the rest of the session (FIGCRAFT_FONT_STAND_INS sets them at start-up); replaces what was set for it. Only what draws changes: the family stays listed as missing (text.missingFonts names the stand-in under shownIn) and the layers keep its name; auto-sizing text in it fits the new face in every open document and in what their undo and redo go back to. A setting of the session, not an undo step. Refused when `family` is installed, when none of `use` is, or for empty names → {family, use, drawsWith, from, notInstalled: [those of use that aren't installed], refitted: [ids]}",
+            "{family (a family that isn't installed), use: [installed families, best first]}  text in `family` draws in the first of `use` that is installed, ahead of the built-in stand-ins (SF Pro: Inter) and the default face, for the rest of the session (BELLCRAFT_FONT_STAND_INS sets them at start-up); replaces what was set for it. Only what draws changes: the family stays listed as missing (text.missingFonts names the stand-in under shownIn) and the layers keep its name; auto-sizing text in it fits the new face in every open document and in what their undo and redo go back to. A setting of the session, not an undo step. Refused when `family` is installed, when none of `use` is, or for empty names → {family, use, drawsWith, from, notInstalled: [those of use that aren't installed], refitted: [ids]}",
             true,
             set_stand_in
         ),
         spec!(
             "text.standIns",
             "List font stand-ins",
-            "{}  the stand-ins set for missing families with text.standIn or FIGCRAFT_FONT_STAND_INS → {standIns: [{family, use, drawsWith (the first of use installed, or null: the built-in stand-in or default face draws), from: environment|command}], notes: [why entries of FIGCRAFT_FONT_STAND_INS were ignored]}",
+            "{}  the stand-ins set for missing families with text.standIn or BELLCRAFT_FONT_STAND_INS → {standIns: [{family, use, drawsWith (the first of use installed, or null: the built-in stand-in or default face draws), from: environment|command}], notes: [why entries of BELLCRAFT_FONT_STAND_INS were ignored]}",
             false,
             stand_ins
         ),
         spec!(
             "text.clearStandIn",
             "Clear font stand-in",
-            "{family? | all? (true: every one)}  drops the stand-ins set for `family` (or all of them, those from FIGCRAFT_FONT_STAND_INS too): its text draws in the built-in stand-in or the default face again, and auto-sizing text in it fits that face in every open document and in what their undo and redo go back to; not an undo step. Refused when nothing is set for `family` → {cleared: [families], refitted: [ids]}",
+            "{family? | all? (true: every one)}  drops the stand-ins set for `family` (or all of them, those from BELLCRAFT_FONT_STAND_INS too): its text draws in the built-in stand-in or the default face again, and auto-sizing text in it fits that face in every open document and in what their undo and redo go back to; not an undo step. Refused when nothing is set for `family` → {cleared: [families], refitted: [ids]}",
             true,
             clear_stand_in
         ),

@@ -4,12 +4,12 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Mesh, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_color::{
+use bellcraft_color::{
     BlendMode, Color, ColorProfile, ColorStop, Gradient, GradientKind, Hsb, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternAlign,
     PatternPaint, PatternTile,
 };
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::contrast::Category;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_engine::contrast::Category;
 use serde_json::json;
 
 use crate::FigApp;
@@ -24,7 +24,7 @@ use crate::widgets;
 pub enum PickerTarget {
     PageBackground,
     SelectionColor {
-        targets: Vec<figcraft_engine::selection_colors::PaintTarget>,
+        targets: Vec<bellcraft_engine::selection_colors::PaintTarget>,
         selection: Vec<NodeId>,
         document: u64,
     },
@@ -45,10 +45,10 @@ pub enum PickerTarget {
         index: usize,
         /// The list's other grids, in order, when it was opened: while the layers' list differs
         /// from them (an undo reordered it), `index` may be another grid, and the picker closes.
-        others: Vec<figcraft_doc::LayoutGrid>,
+        others: Vec<bellcraft_doc::LayoutGrid>,
         /// Each layer's grid variable bindings (`layoutGrids/<i>/<field>`) when it was opened: a
         /// reorder moves them too, so equal grids moved back show here.
-        bound: Vec<Vec<(String, figcraft_doc::VariableId)>>,
+        bound: Vec<Vec<(String, bellcraft_doc::VariableId)>>,
         /// The document the layers are in (node ids repeat across open files).
         document: u64,
     },
@@ -70,7 +70,7 @@ pub enum PickerTarget {
     },
     /// The ink a drawing tool's new strokes get (`tool.ink`).
     Ink {
-        tool: figcraft_engine::ToolId,
+        tool: bellcraft_engine::ToolId,
     },
     /// The background behind an Open overlay action's overlay: the action at `slot` of a layer's
     /// interaction, written with `proto.action.set` as the panel's hex field does. It belongs to
@@ -95,7 +95,7 @@ pub enum PickerTarget {
 /// makes any edit of its layer copy it, so the same snapshots mean no edit since; any other edit
 /// of those layers dismisses the picker.
 #[derive(Clone, Debug)]
-pub struct OverlayOwner(Vec<Arc<figcraft_doc::Node>>);
+pub struct OverlayOwner(Vec<Arc<bellcraft_doc::Node>>);
 
 impl OverlayOwner {
     pub(crate) fn for_slot(app: &FigApp, slot: &crate::proto_editor::Slot) -> Option<Self> {
@@ -111,15 +111,15 @@ impl PartialEq for OverlayOwner {
 }
 
 /// The paints of colour style `id`.
-fn style_paints(doc: &figcraft_doc::Document, id: &str) -> Option<Vec<Paint>> {
+fn style_paints(doc: &bellcraft_doc::Document, id: &str) -> Option<Vec<Paint>> {
     match &crate::style_picker::by_id(doc, id)?.kind {
-        figcraft_doc::StyleKind::Paint { paints } => Some(paints.clone()),
+        bellcraft_doc::StyleKind::Paint { paints } => Some(paints.clone()),
         _ => None,
     }
 }
 
 /// The picker of grid `index` of `ids` in the active document, whose shared grid list is `list`.
-pub fn grid_target(app: &FigApp, ids: Vec<NodeId>, list: &[figcraft_doc::LayoutGrid], index: usize) -> PickerTarget {
+pub fn grid_target(app: &FigApp, ids: Vec<NodeId>, list: &[bellcraft_doc::LayoutGrid], index: usize) -> PickerTarget {
     let others = list.iter().enumerate().filter(|(k, _)| *k != index).map(|(_, g)| g.clone()).collect();
     let (bound, document) = app.session.ds().map_or((Vec::new(), 0), |ds| (grid_bindings(&ds.doc, &ids), ds.uid));
     PickerTarget::Grid { ids, index, others, bound, document }
@@ -133,8 +133,8 @@ pub(crate) fn is_grid_picker(app: &FigApp, ids: &[NodeId], index: usize) -> bool
 }
 
 /// Each of `ids`' layout grid variable bindings.
-fn grid_bindings(doc: &figcraft_doc::Document, ids: &[NodeId]) -> Vec<Vec<(String, figcraft_doc::VariableId)>> {
-    let prefix = format!("{}/", figcraft_engine::cmd::lists::BoundList::Grids.prefix());
+fn grid_bindings(doc: &bellcraft_doc::Document, ids: &[NodeId]) -> Vec<Vec<(String, bellcraft_doc::VariableId)>> {
+    let prefix = format!("{}/", bellcraft_engine::cmd::lists::BoundList::Grids.prefix());
     ids.iter()
         .map(|id| {
             doc.node(*id)
@@ -145,7 +145,7 @@ fn grid_bindings(doc: &figcraft_doc::Document, ids: &[NodeId]) -> Vec<Vec<(Strin
 
 /// The grid list a [`PickerTarget::Grid`]'s layers share, while it, their grid bindings and the
 /// active document are still the ones it was opened on.
-fn grid_list(app: &FigApp, target: &PickerTarget) -> Option<Vec<figcraft_doc::LayoutGrid>> {
+fn grid_list(app: &FigApp, target: &PickerTarget) -> Option<Vec<bellcraft_doc::LayoutGrid>> {
     let PickerTarget::Grid { ids, index, others, bound, document } = target else { return None };
     let ds = app.session.ds().ok().filter(|ds| ds.uid == *document)?;
     let doc = &ds.doc;
@@ -175,7 +175,7 @@ pub(crate) fn follow_grid(app: &mut FigApp, to: impl FnOnce(usize) -> Option<usi
 }
 
 /// The fills a text range paints with (its own, else the layer's).
-pub fn range_fills(doc: &figcraft_doc::Document, id: NodeId, start: usize) -> Option<Vec<Paint>> {
+pub fn range_fills(doc: &bellcraft_doc::Document, id: NodeId, start: usize) -> Option<Vec<Paint>> {
     let n = doc.node(id)?;
     let t = n.kind.text()?;
     Some(t.style_at(start).fills.clone().unwrap_or_else(|| n.fills.clone()))
@@ -198,18 +198,18 @@ fn current_paint(app: &FigApp, target: &PickerTarget) -> Option<Paint> {
         PickerTarget::Paint { fills, index, ids } => {
             let n = doc.node(*ids.first()?)?;
             // Regions selected in vector edit mode: the picker edits their own fills (#1875).
-            if *fills && let Some(Some(list)) = figcraft_engine::vectoredit::selected_regions_fills(&app.session, ids) {
+            if *fills && let Some(Some(list)) = bellcraft_engine::vectoredit::selected_regions_fills(&app.session, ids) {
                 return list.get(*index).cloned();
             }
             // A text's fills are its characters' (none to pick while they differ, #1856).
-            let list = if *fills { figcraft_engine::cmd::lists::character_fills(n)? } else { n.strokes.clone() };
+            let list = if *fills { bellcraft_engine::cmd::lists::character_fills(n)? } else { n.strokes.clone() };
             list.get(*index).cloned()
         }
         PickerTarget::Effect { ids, index, secondary } => doc.node(*ids.first()?)?.effects.get(*index)?.color(*secondary).map(Paint::solid),
         PickerTarget::Grid { index, .. } => Some(Paint::solid(grid_list(app, target)?.get(*index)?.color)),
         PickerTarget::TextRange { id, start, .. } => range_fills(doc, *id, *start)?.into_iter().next(),
         PickerTarget::Variable { id, mode } => match doc.variables.get_by_id(id)?.values.get(mode)? {
-            figcraft_doc::VariableValue::Color(c) => {
+            bellcraft_doc::VariableValue::Color(c) => {
                 let mut p = Paint::solid(c.with_alpha(1.0));
                 p.opacity = c.a;
                 Some(p)
@@ -219,10 +219,10 @@ fn current_paint(app: &FigApp, target: &PickerTarget) -> Option<Paint> {
         PickerTarget::Style { id, index } => style_paints(doc, id)?.get(*index).cloned(),
         PickerTarget::Ink { tool } => {
             let ink = app.session.tool.ink(*tool)?;
-            Some(Paint::solid(ink.color.unwrap_or(figcraft_engine::tools::PENCIL_STROKE.0)))
+            Some(Paint::solid(ink.color.unwrap_or(bellcraft_engine::tools::PENCIL_STROKE.0)))
         }
         PickerTarget::OverlayBackground { slot, document, owner } => match owned_overlay(app, slot, *document, owner)? {
-            figcraft_doc::proto::Action::OpenOverlay { background, .. } => background.map(Paint::solid),
+            bellcraft_doc::proto::Action::OpenOverlay { background, .. } => background.map(Paint::solid),
             _ => None,
         },
         PickerTarget::PluginField { plugin, control, pending } => {
@@ -289,7 +289,7 @@ fn paint_command(app: &FigApp, target: &PickerTarget, paint: &Paint) -> Option<(
         }
         PickerTarget::OverlayBackground { slot, document, owner } => {
             let mut action = owned_overlay(app, slot, *document, owner)?.clone();
-            let figcraft_doc::proto::Action::OpenOverlay { background: Some(bg), .. } = &mut action else { return None };
+            let bellcraft_doc::proto::Action::OpenOverlay { background: Some(bg), .. } = &mut action else { return None };
             *bg = paint.solid_color().unwrap_or(*bg);
             crate::proto_editor::set_action_command(app, slot, &action)
         }
@@ -302,12 +302,12 @@ fn owned_overlay<'a>(
     slot: &crate::proto_editor::Slot,
     document: u64,
     owner: &'a OverlayOwner,
-) -> Option<&'a figcraft_doc::proto::Action> {
+) -> Option<&'a bellcraft_doc::proto::Action> {
     if app.session.ds().ok()?.uid != document || OverlayOwner::for_slot(app, slot)? != *owner {
         return None;
     }
     let node = owner.0.iter().find(|n| n.id == slot.node)?;
-    figcraft_engine::cmd::proto_actions::action_at(&node.interactions.get(slot.k)?.actions, &slot.path)
+    bellcraft_engine::cmd::proto_actions::action_at(&node.interactions.get(slot.k)?.actions, &slot.path)
 }
 
 /// Write `paint` to the target. `live` edits are part of an ongoing drag.
@@ -556,12 +556,12 @@ fn page_colors(app: &FigApp, ui: &Ui) -> Vec<Color> {
     let Ok(ds) = app.session.ds() else { return vec![] };
     let key = (std::sync::Arc::as_ptr(&ds.doc) as usize, ds.page);
     let cache_id = Id::unique("cp_doc_colors");
-    if let Some((k, colors)) = ui.data(|d| d.get_temp::<((usize, figcraft_doc::NodeId), Vec<Color>)>(cache_id))
+    if let Some((k, colors)) = ui.data(|d| d.get_temp::<((usize, bellcraft_doc::NodeId), Vec<Color>)>(cache_id))
         && k == key
     {
         return colors;
     }
-    let colors: Vec<Color> = figcraft_engine::cmd::styles::document_colors(&ds.doc, ds.page).into_iter().take(21).map(|(c, _)| c).collect();
+    let colors: Vec<Color> = bellcraft_engine::cmd::styles::document_colors(&ds.doc, ds.page).into_iter().take(21).map(|(c, _)| c).collect();
     ui.data_mut(|d| d.insert_temp(cache_id, (key, colors.clone())));
     colors
 }
@@ -730,7 +730,7 @@ impl Polar {
     fn values(self, c: Color) -> [f64; 3] {
         let v = match self {
             Self::Hsl => {
-                let x = figcraft_color::Hsl::from_color(c);
+                let x = bellcraft_color::Hsl::from_color(c);
                 [x.h, x.s * 100.0, x.l * 100.0]
             }
             Self::Hsb => {
@@ -738,11 +738,11 @@ impl Polar {
                 [x.h, x.s * 100.0, x.b * 100.0]
             }
             Self::Lch => {
-                let x = figcraft_color::Lch::from_color(c);
+                let x = bellcraft_color::Lch::from_color(c);
                 [x.l, x.c, x.h]
             }
             Self::Oklch => {
-                let x = figcraft_color::Oklch::from_color(c);
+                let x = bellcraft_color::Oklch::from_color(c);
                 [x.l * 100.0, x.c, x.h]
             }
         };
@@ -753,10 +753,10 @@ impl Polar {
     fn color(self, v: [f64; 3]) -> Color {
         let [a, b, d] = v.map(|v| v as f32);
         match self {
-            Self::Hsl => figcraft_color::Hsl { h: a, s: b / 100.0, l: d / 100.0 }.to_color(),
+            Self::Hsl => bellcraft_color::Hsl { h: a, s: b / 100.0, l: d / 100.0 }.to_color(),
             Self::Hsb => Hsb { h: a, s: b / 100.0, b: d / 100.0 }.to_color(),
-            Self::Lch => figcraft_color::Lch { l: a, c: b, h: d }.to_color(),
-            Self::Oklch => figcraft_color::Oklch { l: a / 100.0, c: b, h: d }.to_color(),
+            Self::Lch => bellcraft_color::Lch { l: a, c: b, h: d }.to_color(),
+            Self::Oklch => bellcraft_color::Oklch { l: a / 100.0, c: b, h: d }.to_color(),
         }
     }
 }
@@ -903,7 +903,7 @@ fn set_image_pending(ctx: &egui::Context, target: Option<&PickerTarget>) {
 /// their image edits are written as paints like any other.
 fn region_backed(app: &FigApp, target: &PickerTarget) -> bool {
     match target {
-        PickerTarget::Paint { fills: true, ids, .. } => figcraft_engine::vectoredit::selected_regions_fills(&app.session, ids).is_some(),
+        PickerTarget::Paint { fills: true, ids, .. } => bellcraft_engine::vectoredit::selected_regions_fills(&app.session, ids).is_some(),
         _ => false,
     }
 }
@@ -917,7 +917,7 @@ fn image_params(app: &FigApp, target: &PickerTarget) -> Option<serde_json::Value
         PickerTarget::Paint { fills, index, ids } => json!({"ids": ids, "target": if *fills { "fill" } else { "stroke" }, "index": index}),
         // The picker edits the range's first fill.
         PickerTarget::TextRange { id, start, end } => {
-            let slot = figcraft_engine::selection_colors::PaintTarget { id: *id, fills: true, index: 0, range: Some((*start, *end)) };
+            let slot = bellcraft_engine::selection_colors::PaintTarget { id: *id, fills: true, index: 0, range: Some((*start, *end)) };
             json!({"slots": [slot]})
         }
         PickerTarget::Style { id, index } => json!({"style": id, "index": index}),
@@ -945,7 +945,7 @@ pub(crate) fn image_drop_target(app: &FigApp, ctx: &egui::Context) -> Option<(Re
 fn picked_bytes(file: &serde_json::Value) -> Option<Vec<u8>> {
     use base64::Engine as _;
     match file["path"].as_str() {
-        Some(path) => figcraft_engine::file_access::read_capped(path, figcraft_doc::ImageData::MAX_BYTES).ok(),
+        Some(path) => bellcraft_engine::file_access::read_capped(path, bellcraft_doc::ImageData::MAX_BYTES).ok(),
         None => base64::engine::general_purpose::STANDARD.decode(file["data"].as_str()?).ok(),
     }
 }
@@ -956,7 +956,7 @@ fn upload_image(app: &mut FigApp, target: &PickerTarget) {
     let target = target.clone();
     // Camera raw files fill as the image they develop to; a video fills as a video.
     let files: Vec<&str> =
-        IMAGE_FILES.iter().chain(figcraft_format::raw::openable_extensions()).chain(&figcraft_format::video::EXTENSIONS).copied().collect();
+        IMAGE_FILES.iter().chain(bellcraft_format::raw::openable_extensions()).chain(&bellcraft_format::video::EXTENSIONS).copied().collect();
     app.pick_file(tr("Choose image"), &files, true, move |app, file| take_picked_file(app, &target, &file));
 }
 
@@ -980,7 +980,7 @@ pub(crate) fn take_picked_file(app: &mut FigApp, target: &PickerTarget, file: &s
 /// Register a picked file's `bytes` as the image commands do (a video, a camera raw file, any
 /// image that decodes); `None`, with a toast saying why, for one that can't be used.
 fn add_picked_image(app: &mut FigApp, bytes: Vec<u8>) -> Option<String> {
-    let added = app.session.doc_mut().ok().map(|d| figcraft_engine::cmd::create::add_readable_image(d, bytes))?;
+    let added = app.session.doc_mut().ok().map(|d| bellcraft_engine::cmd::create::add_readable_image(d, bytes))?;
     match added {
         Ok((hash, _, _)) => Some(hash),
         Err(why) => {
@@ -1005,7 +1005,7 @@ fn image_texture(app: &FigApp, ctx: &egui::Context, hash: &str, side: f64) -> Op
         return Some(tex);
     }
     let doc = app.session.doc().ok()?;
-    let pix = figcraft_render::images::shown(hash, doc.images.get(hash), &ImageFilters::default(), doc.color_profile, side)?;
+    let pix = bellcraft_render::images::shown(hash, doc.images.get(hash), &ImageFilters::default(), doc.color_profile, side)?;
     let tex = ctx.load_texture("cp-image", crate::render_worker::screen_image(&pix, doc.color_profile), egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(id, (hash.to_string(), tex.clone())));
     Some(tex)
@@ -1137,7 +1137,7 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
         }
     });
     // The image's own colour profile (decoding converts it into the file's).
-    let source = app.session.doc().ok().and_then(|d| figcraft_render::images::profile_name(&img.image, d.images.get(&img.image)));
+    let source = app.session.doc().ok().and_then(|d| bellcraft_render::images::profile_name(&img.image, d.images.get(&img.image)));
     let source = match source.as_deref() {
         None => tr("Unknown — treated as sRGB"),
         Some("") => tr("Embedded profile"),
@@ -1200,7 +1200,7 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
             let live = r.is_pointer_button_down_on() || r.dragged() || r.drag_stopped() || click;
             if !reset && (click || (live && v != val)) {
                 if app.session.ds().is_ok_and(|d| d.interaction.as_ref().is_some_and(|it| it.label == "Edit text")) {
-                    let _ = figcraft_engine::textedit::checkpoint(&mut app.session);
+                    let _ = bellcraft_engine::textedit::checkpoint(&mut app.session);
                 }
                 if !app.session.begin_control_click("Color", r.id.value()).unwrap_or(false) {
                     return;
@@ -1233,7 +1233,7 @@ fn image_controls(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &
                 }
             } else if reset || (r.drag_stopped() && owned(app).is_some()) {
                 finish(app);
-                let _ = figcraft_engine::textedit::resume(&mut app.session);
+                let _ = bellcraft_engine::textedit::resume(&mut app.session);
             }
             r.on_hover_text(tr("Double-click to reset this adjustment"));
         });
@@ -1353,7 +1353,7 @@ fn gradient_controls(
                 }
             };
             field_ui(ui, &mut |ui| {
-                crate::variable_ui::bindable(app, ui, ids, &field, figcraft_doc::VariableType::Color, 208.0, |_, ui| {
+                crate::variable_ui::bindable(app, ui, ids, &field, bellcraft_doc::VariableType::Color, 208.0, |_, ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(208.0, widgets::FIELD_H), Sense::hover());
                     ui.painter().rect_filled(r, CornerRadius::same(5), t.field);
                     let sw = Rect::from_center_size(pos2(r.min.x + 13.0, r.center().y), vec2(14.0, 14.0));
@@ -1617,7 +1617,7 @@ fn show_picker(app: &mut FigApp, ctx: &egui::Context) {
                 }
                 ui.data_mut(|d| d.insert_temp(Id::unique("cp_hsb"), (hsb.h, hsb.s, hsb.b, nc.to_rgba8())));
                 // A Display P3 colour sRGB can't show: the canvas (sRGB) shows the nearest one.
-                if app.session.doc().is_ok_and(|d| d.color_profile.conversion_to(figcraft_color::ColorProfile::Srgb).clips(nc)) {
+                if app.session.doc().is_ok_and(|d| d.color_profile.conversion_to(bellcraft_color::ColorProfile::Srgb).clips(nc)) {
                     gamut_warning(ui, &t);
                 }
                 if changed {
@@ -1803,8 +1803,8 @@ fn palettes(app: &FigApp, ui: &Ui) -> Vec<Palette> {
 
 /// Published single-solid paints in the receiving document's profile, including alpha.
 /// Each profile reuses its palette until the library cache supplies a different snapshot.
-fn library_colors(ui: &Ui, lib: &Arc<figcraft_doc::PublishedLibrary>, profile: ColorProfile) -> Arc<[Color]> {
-    type Cached = (std::sync::Weak<figcraft_doc::PublishedLibrary>, Arc<[Color]>);
+fn library_colors(ui: &Ui, lib: &Arc<bellcraft_doc::PublishedLibrary>, profile: ColorProfile) -> Arc<[Color]> {
+    type Cached = (std::sync::Weak<bellcraft_doc::PublishedLibrary>, Arc<[Color]>);
     let id = Id::unique(("cp_library_colors", &lib.manifest.id, profile));
     let snapshot = Arc::downgrade(lib);
     if let Some((prev, colors)) = ui.data(|d| d.get_temp::<Cached>(id))
@@ -1820,7 +1820,7 @@ fn library_colors(ui: &Ui, lib: &Arc<figcraft_doc::PublishedLibrary>, profile: C
         .iter()
         .filter(|s| published.contains(&s.id))
         .filter_map(|s| {
-            if let figcraft_doc::StyleKind::Paint { paints } = &s.kind
+            if let bellcraft_doc::StyleKind::Paint { paints } = &s.kind
                 && let [paint] = paints.as_slice()
             {
                 paint.solid_color().map(|c| conversion.apply(c))
@@ -1895,13 +1895,13 @@ fn contrast_layer(app: &FigApp, target: &PickerTarget) -> Option<(NodeId, Option
 
 /// What the contrast lines try colours with: the edited fill of [`contrast_layer`]'s layer (all of
 /// a text range's fills, which the picker replaces with its one).
-fn contrast_probe(app: &FigApp, target: &PickerTarget) -> Option<figcraft_engine::contrast::FillProbe> {
+fn contrast_probe(app: &FigApp, target: &PickerTarget) -> Option<bellcraft_engine::contrast::FillProbe> {
     let (id, at) = contrast_layer(app, target)?;
     let index = match target {
         PickerTarget::Paint { index, .. } => Some(*index),
         _ => None,
     };
-    figcraft_engine::contrast::probe(app.session.doc().ok()?, id, at, index)
+    bellcraft_engine::contrast::probe(app.session.doc().ok()?, id, at, index)
 }
 
 /// Whether the picker's header has Libraries: for the paints a style can go on, a layer's fills or
@@ -1916,12 +1916,12 @@ fn libraries_tab(app: &FigApp, target: &PickerTarget) -> bool {
 
 /// A ratio as the contrast row shows it: one decimal, rounded down ("4.4" for 4.48), no ".0".
 fn ratio_text(ratio: f32) -> String {
-    figcraft_engine::contrast::floor_to(ratio, 1).to_string()
+    bellcraft_engine::contrast::floor_to(ratio, 1).to_string()
 }
 
 /// The ratio the contrast row asks of `c`: at the level chosen, for the category picked by hand
 /// or, without one, the layer's own.
-fn contrast_needed(app: &FigApp, c: &figcraft_engine::contrast::Contrast) -> f32 {
+fn contrast_needed(app: &FigApp, c: &bellcraft_engine::contrast::Contrast) -> f32 {
     app.session.prefs.contrast_category.unwrap_or(c.category()).needed(app.session.prefs.contrast_aaa)
 }
 
@@ -1937,7 +1937,7 @@ fn category_name(c: Category) -> &'static str {
 /// The open section shows the contrast ratio, category and level. Clicking a failing ratio
 /// requests the nearest passing colour.
 fn contrast_row(app: &mut FigApp, ui: &mut Ui, id: NodeId, at: Option<usize>, t: &Tokens) -> bool {
-    let contrast = app.session.doc().ok().and_then(|d| figcraft_engine::contrast::of_layer(d, id, at));
+    let contrast = app.session.doc().ok().and_then(|d| bellcraft_engine::contrast::of_layer(d, id, at));
     let aaa = app.session.prefs.contrast_aaa;
     let level = if aaa { "AAA" } else { "AA" };
     let mut fails = false;
@@ -2300,7 +2300,7 @@ fn image_presets(app: &mut FigApp, ui: &mut Ui, target: &PickerTarget, paint: &m
                 app.run("image.adjust", json!({"ids": ids, "target": if *fills { "fill" } else { "stroke" }, "index": index, "preset": name}));
             }
             _ => {
-                let preset = app.session.doc().ok().and_then(|d| figcraft_engine::cmd::image::find_preset(d, &name));
+                let preset = app.session.doc().ok().and_then(|d| bellcraft_engine::cmd::image::find_preset(d, &name));
                 if let (Some(f), PaintKind::Image(img)) = (preset, &mut paint.kind) {
                     img.filters = f.in_model(img.filters.model);
                     write(app, target, paint, false);
@@ -2328,7 +2328,7 @@ impl WithStops for Gradient {
 mod selection_color_tests {
     use super::*;
     use crate::NoServices;
-    use figcraft_engine::{Session, selection_colors::collect};
+    use bellcraft_engine::{Session, selection_colors::collect};
 
     fn setup() -> (FigApp, NodeId, NodeId) {
         let mut s = Session::new();
@@ -2392,7 +2392,7 @@ mod selection_color_tests {
 mod tests {
     use super::*;
     use crate::layers_drag_tests::Ui;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
 
     #[test]
     fn dragging_records_only_the_final_colour_in_recent_colors() {
@@ -2434,22 +2434,22 @@ mod tests {
 
     /// A library publishing a paint style per entry of `paints` (all but the last),
     /// the last one kept unpublished.
-    fn library(key: &str, paints: Vec<Vec<Paint>>) -> Arc<figcraft_doc::PublishedLibrary> {
-        let mut doc = figcraft_doc::Document::new("Ink");
-        let mut manifest = figcraft_doc::LibraryManifest { id: key.into(), name: "Ink".into(), ..Default::default() };
+    fn library(key: &str, paints: Vec<Vec<Paint>>) -> Arc<bellcraft_doc::PublishedLibrary> {
+        let mut doc = bellcraft_doc::Document::new("Ink");
+        let mut manifest = bellcraft_doc::LibraryManifest { id: key.into(), name: "Ink".into(), ..Default::default() };
         let last = paints.len().saturating_sub(1);
         for (i, paints) in paints.into_iter().enumerate() {
             let id = format!("{key}-{i}");
-            doc.styles.push(figcraft_doc::Style {
+            doc.styles.push(bellcraft_doc::Style {
                 id: id.clone(),
                 name: id.clone(),
                 description: String::new(),
-                kind: figcraft_doc::StyleKind::Paint { paints },
+                kind: bellcraft_doc::StyleKind::Paint { paints },
                 bound: Default::default(),
             });
-            manifest.styles.push(figcraft_doc::LibraryStyle { id, kind: "paint".into(), published: i != last, ..Default::default() });
+            manifest.styles.push(bellcraft_doc::LibraryStyle { id, kind: "paint".into(), published: i != last, ..Default::default() });
         }
-        Arc::new(figcraft_doc::PublishedLibrary { manifest, doc: Arc::new(doc) })
+        Arc::new(bellcraft_doc::PublishedLibrary { manifest, doc: Arc::new(doc) })
     }
 
     #[test]
@@ -2492,8 +2492,8 @@ mod tests {
             library("B", paints)
         };
         for lib in [library("A", vec![vec![Paint::solid(first)], vec![]]), second(tint)] {
-            let path = format!("figcraft://test/{}", lib.manifest.id);
-            s.doc_mut().unwrap().libraries_mut().enabled.push(figcraft_doc::LibraryLink {
+            let path = format!("bellcraft://test/{}", lib.manifest.id);
+            s.doc_mut().unwrap().libraries_mut().enabled.push(bellcraft_doc::LibraryLink {
                 id: lib.manifest.id.clone(),
                 name: lib.manifest.name.clone(),
                 version: 0,
@@ -2568,7 +2568,7 @@ mod tests {
             assert!(node.styles.fill.is_none());
         };
         check(&u, tint);
-        u.app.session.libraries.insert("figcraft://test/B", Ok(second(updated)));
+        u.app.session.libraries.insert("bellcraft://test/B", Ok(second(updated)));
         assert!(swatch(&mut u, updated).is_some(), "the refreshed palette shows the new style value");
         check(&u, tint);
         // Focus the penultimate swatch, then scroll away before tabbing to its neighbour.

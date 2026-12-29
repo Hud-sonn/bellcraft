@@ -9,10 +9,10 @@ use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use figcraft_collab::message::{Access, ClientMsg, Hello, PROTOCOL, Peer, Presence, ServerMsg};
-use figcraft_collab::{Outgoing, Server, same_secret};
-use figcraft_doc::Document;
-use figcraft_engine::live::{Event, Kept, Opened, PEOPLE};
+use bellcraft_collab::message::{Access, ClientMsg, Hello, PROTOCOL, Peer, Presence, ServerMsg};
+use bellcraft_collab::{Outgoing, Server, same_secret};
+use bellcraft_doc::Document;
+use bellcraft_engine::live::{Event, Kept, Opened, PEOPLE};
 
 pub use crate::hub::REMOVED;
 use crate::hub::{Admission, Backend, Closing, Door, Hosting, Local, Shutter, clean_name, to_local};
@@ -45,7 +45,7 @@ pub struct HostConfig {
     /// The host's own name (empty: "Host").
     pub name: String,
     pub limits: NetLimits,
-    pub core: figcraft_collab::Limits,
+    pub core: bellcraft_collab::Limits,
     /// Serve TLS with a certificate made for this session ([`crate::cert`]): every guest must
     /// connect over it, to exactly that certificate ([`Host::cert_sha256`] for their links). For
     /// a host others reach over a network, where the token would otherwise travel in the clear.
@@ -168,7 +168,7 @@ impl Host {
             token: String::new(),
             name,
             color: PEOPLE[0].to_string(),
-            client_version: figcraft_collab::message::client_version(),
+            client_version: bellcraft_collab::message::client_version(),
             resume: None,
         };
         let (me, outs) = server.join(hello).map_err(|r| io::Error::other(format!("{r:?}")))?;

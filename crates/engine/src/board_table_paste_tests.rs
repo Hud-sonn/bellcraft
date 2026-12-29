@@ -154,7 +154,7 @@ fn csv_over_the_size_or_cell_limit_is_refused_before_it_is_read() {
     s.execute("file.newBoard", &json!({})).unwrap();
     let before = s.doc().unwrap().node_count();
     let big = vec![b'a'; MAX_CSV_BYTES as usize + 1];
-    let dir = std::env::temp_dir().join(format!("figcraft-csv-limit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-csv-limit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("big.csv");
     std::fs::write(&path, &big).unwrap();

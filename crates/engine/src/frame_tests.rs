@@ -30,11 +30,11 @@ fn presets_land_beside_existing_frames_and_swap_orientation() {
     assert_eq!(s.doc().unwrap().node(a).unwrap().width, 393.0);
 }
 
-fn frame(s: &mut Session, x: f64, y: f64) -> figcraft_doc::NodeId {
+fn frame(s: &mut Session, x: f64, y: f64) -> bellcraft_doc::NodeId {
     id_of(&s.execute("frame.create", &json!({"x": x, "y": y, "width": 200, "height": 100})).unwrap()["id"]).unwrap()
 }
 
-fn left(s: &Session, id: figcraft_doc::NodeId) -> f64 {
+fn left(s: &Session, id: bellcraft_doc::NodeId) -> f64 {
     s.doc().unwrap().world_bounds(id).unwrap().x0
 }
 
@@ -69,7 +69,7 @@ fn add_beside_empty_makes_a_frame_of_the_same_size() {
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20, "parent": a})).unwrap();
     let made = id_of(&s.execute("frame.addBeside", &json!({"id": a, "empty": true})).unwrap()["id"]).unwrap();
     let n = s.doc().unwrap().node(made).unwrap().clone();
-    assert!(matches!(n.kind, figcraft_doc::NodeKind::Frame) && n.children.is_empty());
+    assert!(matches!(n.kind, bellcraft_doc::NodeKind::Frame) && n.children.is_empty());
     assert_eq!((n.width, n.height), (200.0, 100.0));
     assert_eq!(left(&s, made), 300.0, "alone, the 100 gap");
     frame(&mut s, 0.0, 1000.0);
@@ -145,7 +145,7 @@ fn add_beside_refuses_when_a_staying_layer_reaches_into_the_place() {
 #[test]
 fn presets_keep_the_sizes_of_the_prototype_devices() {
     use crate::cmd::create::FRAME_PRESETS;
-    use figcraft_doc::proto::PrototypeSettings;
+    use bellcraft_doc::proto::PrototypeSettings;
     let mut s = Session::new();
     for (name, size) in
         [("iPhone 17", (402.0, 874.0)), ("iPhone 17 Pro", (402.0, 874.0)), ("iPhone 17 Pro Max", (440.0, 956.0)), ("iPhone Air", (420.0, 912.0))]

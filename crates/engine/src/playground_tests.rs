@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::params::id_of;
 use crate::{EngineError, Session};
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -88,7 +88,7 @@ fn the_preview_shows_the_values() {
     let doc = s.doc().unwrap().clone();
     let pixel = |values: Value, x: u32, y: u32| {
         let (copy, shown) = crate::playground::build(&doc, inst, values.as_object().unwrap()).unwrap();
-        let pix = figcraft_render::render_node(&copy, shown, 1.0).unwrap();
+        let pix = bellcraft_render::render_node(&copy, shown, 1.0).unwrap();
         let i = ((y * pix.width() + x) * 4) as usize;
         [pix.data()[i], pix.data()[i + 1], pix.data()[i + 2]]
     };
@@ -102,7 +102,7 @@ fn the_preview_shows_the_values() {
         assert_eq!(pixel(values.clone(), at.0, at.1), want, "{values}: {why}");
     }
     // A PNG on request.
-    let dir = std::env::temp_dir().join(format!("figcraft-playground-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-playground-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("p.png");
     let out = run(&mut s, "component.playground", json!({"id": inst, "path": path.to_string_lossy(), "scale": 1}));
@@ -149,7 +149,7 @@ fn card(s: &mut Session) -> (NodeId, NodeId, NodeId) {
 /// "Content" slot holds (an instance as its component).
 fn slot_preview(doc: &Document, target: NodeId, values: Value, x: u32, y: u32) -> ([u8; 3], Vec<NodeId>) {
     let (copy, shown) = crate::playground::build(doc, target, values.as_object().unwrap()).unwrap();
-    let pix = figcraft_render::render_node(&copy, shown, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(&copy, shown, 1.0).unwrap();
     let i = ((y * pix.width() + x) * 4) as usize;
     let slot = crate::components::slots_of(&copy, shown).into_iter().find(|(_, n)| n == "Content").unwrap().0;
     let held = copy

@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use figcraft_color::ImageFilters;
-use figcraft_doc::Document;
-use figcraft_engine::cmd::edit::{DesignClipboardMetadata, design_images, source_renditions};
+use bellcraft_color::ImageFilters;
+use bellcraft_doc::Document;
+use bellcraft_engine::cmd::edit::{DesignClipboardMetadata, design_images, source_renditions};
 use serde_json::{Map, Value};
 
 fn row_key(row: &Value) -> Option<String> {
@@ -37,8 +37,8 @@ pub(super) fn complete(
     // matcher under the paint references assigned during its missing-image preflight.
     for (reference, data) in originals {
         let Some(bytes) = data.as_str().and_then(|s| STANDARD.decode(s).ok()) else { continue };
-        if figcraft_format::fig::image_reference(&bytes) == *reference
-            && let Ok((hash, _, _)) = figcraft_format::add_image(doc, bytes)
+        if bellcraft_format::fig::image_reference(&bytes) == *reference
+            && let Ok((hash, _, _)) = bellcraft_format::add_image(doc, bytes)
             && let Some(image) = doc.images.get(&hash).cloned()
         {
             doc.images.insert(reference.clone(), image);

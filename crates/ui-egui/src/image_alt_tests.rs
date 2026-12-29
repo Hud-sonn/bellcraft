@@ -3,9 +3,9 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Event, Key, Modifiers};
-use figcraft_color::{ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_color::{ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::a11y::focused_name;
@@ -172,7 +172,7 @@ fn a_presented_image_is_named_by_its_alt_text_where_it_shows() {
     set_alt(&mut s, cut, 0, "Clipped away");
     // A text whose characters show an image fill of their own.
     let text = id(&ex(&mut s, "text.create", json!({"text": "Hello", "x": 100, "y": 120, "parent": frame})));
-    let figcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(text).unwrap().kind else { panic!("a text") };
+    let bellcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(text).unwrap().kind else { panic!("a text") };
     t.style.fills = Some(vec![Paint::image("letters", ImageScaleMode::Fill)]);
     set_alt(&mut s, text, 0, "Sunset letters");
     // A text whose characters differ: its first two show an image of their own, the rest a solid,
@@ -180,12 +180,12 @@ fn a_presented_image_is_named_by_its_alt_text_where_it_shows() {
     let mixed = id(&ex(&mut s, "text.create", json!({"text": "Hello", "x": 100, "y": 160, "parent": frame})));
     let n = s.doc_mut().unwrap().get_mut(mixed).unwrap();
     n.fills = vec![described("under", "Under the letters")];
-    let figcraft_doc::NodeKind::Text(t) = &mut n.kind else { panic!("a text") };
-    t.style.fills = Some(vec![Paint::solid(figcraft_color::Color::BLACK)]);
-    let run = figcraft_doc::text::StyleRun {
+    let bellcraft_doc::NodeKind::Text(t) = &mut n.kind else { panic!("a text") };
+    t.style.fills = Some(vec![Paint::solid(bellcraft_color::Color::BLACK)]);
+    let run = bellcraft_doc::text::StyleRun {
         start: 0,
         end: 2,
-        style: figcraft_doc::text::TextStyle { fills: Some(vec![described("run", "First letters")]), ..t.style.clone() },
+        style: bellcraft_doc::text::TextStyle { fills: Some(vec![described("run", "First letters")]), ..t.style.clone() },
     };
     t.runs.push(run);
     // Masks: one that only masks isn't seen, one set to show is.

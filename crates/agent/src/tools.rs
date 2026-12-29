@@ -1,7 +1,7 @@
-//! FigCraft's side of craft-agent: its tools ([`FigTools`]) and what the agent is told about it
+//! BellCraft's side of craft-agent: its tools ([`FigTools`]) and what the agent is told about it
 //! ([`FigContext`]), for the command-line agents craft-agent starts.
 //!
-//! craft-agent calls a tool in one go; FigCraft's tools post control requests to the window and
+//! craft-agent calls a tool in one go; BellCraft's tools post control requests to the window and
 //! wait for frames (a screenshot is taken while the window draws). So [`serve`] runs them on a thread
 //! of its own, over the same [`Remote`] the API connections use: every call still goes through the
 //! window's control queue, with its routing, screenshots and automation roots.
@@ -13,9 +13,9 @@ use serde_json::{Value, json};
 
 use crate::bridge::Remote;
 
-/// FigCraft's MCP tools, the design system tool and Developer Mode's own two.
+/// BellCraft's MCP tools, the design system tool and Developer Mode's own two.
 pub struct FigTools {
-    server: figcraft_mcp::Server,
+    server: bellcraft_mcp::Server,
     own: Remote,
 }
 
@@ -23,12 +23,12 @@ impl FigTools {
     pub fn new(remote: Remote) -> Self {
         // Its own slot: every request of a call carries that call's check to the window.
         let own = remote.gated();
-        Self { server: figcraft_mcp::Server::new(Box::new(own.clone())), own }
+        Self { server: bellcraft_mcp::Server::new(Box::new(own.clone())), own }
     }
 }
 
-/// A figcraft-mcp result as craft-agent takes it.
-fn converted(result: &figcraft_mcp::ToolResult) -> ToolResult {
+/// A bellcraft-mcp result as craft-agent takes it.
+fn converted(result: &bellcraft_mcp::ToolResult) -> ToolResult {
     let v = result.to_value();
     let content = v.get("content").and_then(Value::as_array).cloned().unwrap_or_default();
     ToolResult::from_content(content, result.is_error)
@@ -36,7 +36,7 @@ fn converted(result: &figcraft_mcp::ToolResult) -> ToolResult {
 
 impl AgentTools for FigTools {
     fn tools(&mut self) -> Vec<Value> {
-        let mut tools = figcraft_mcp::tool_definitions();
+        let mut tools = bellcraft_mcp::tool_definitions();
         tools.push(crate::brief::tool_definition());
         tools
     }
@@ -74,7 +74,7 @@ impl AgentTools for FigTools {
             let (text, ok) = crate::brief::call(&mut self.own, args);
             return if ok { ToolResult::text(text) } else { ToolResult::error(text) };
         }
-        // As figcraft-mcp's server runs it for an outside agent: a tool that panics fails alone.
+        // As bellcraft-mcp's server runs it for an outside agent: a tool that panics fails alone.
         let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}});
         let Some(answer) = self.server.handle(msg) else { return ToolResult::error(format!("`{name}` gave no answer")) };
         match answer.get("result") {
@@ -95,16 +95,16 @@ pub fn serve(bridge: craft_agent::bridge::Bridge, remote: Remote) {
     while bridge.serve_wait(&mut tools, &roots, Duration::from_secs(60)).is_some() {}
 }
 
-/// What a command-line agent is told about FigCraft and how its calls are gated.
+/// What a command-line agent is told about BellCraft and how its calls are gated.
 pub struct FigContext;
 
 impl AgentContext for FigContext {
     fn app_id(&self) -> &str {
-        "figcraft"
+        "bellcraft"
     }
 
     fn app_name(&self) -> &str {
-        "FigCraft"
+        "BellCraft"
     }
 
     fn agent_name(&self) -> String {
@@ -115,9 +115,9 @@ impl AgentContext for FigContext {
         crate::session::app_rules()
     }
 
-    /// What figcraft-mcp's server says when it is reached through the open window.
+    /// What bellcraft-mcp's server says when it is reached through the open window.
     fn mcp_instructions(&self) -> Option<String> {
-        Some(format!("{} Backend: the open window.", figcraft_mcp::INSTRUCTIONS))
+        Some(format!("{} Backend: the open window.", bellcraft_mcp::INSTRUCTIONS))
     }
 
     fn approval(&self, tool: &str, args: &Value) -> Option<String> {
@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn developer_mode_cards_reach_the_panel_from_a_command_line_agent() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let f = s.execute("node.create", &json!({"type": "frame", "name": "Card", "width": 200, "height": 120})).expect("a frame")["id"]
             .as_u64()
             .expect("its id");

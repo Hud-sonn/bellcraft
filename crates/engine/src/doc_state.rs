@@ -61,7 +61,7 @@ impl Footprint {
             .flat_map(|id| [before.node(*id), after.node(*id)])
             .flatten()
             .filter_map(|n| match n.kind {
-                figcraft_doc::NodeKind::Instance { component, .. } => Some(component),
+                bellcraft_doc::NodeKind::Instance { component, .. } => Some(component),
                 _ => None,
             })
             .collect();
@@ -145,7 +145,7 @@ impl Footprint {
                 None => doc.timelines.remove(page),
             };
         }
-        let used = figcraft_doc::used_images(doc);
+        let used = bellcraft_doc::used_images(doc);
         let mut images = if self.images { from.images.clone() } else { doc.images.clone() };
         for key in &used {
             if !images.contains_key(key)
@@ -254,10 +254,10 @@ pub struct DocState {
     /// Vector edit mode: the vector being edited, its selected points and the edit tool.
     pub vector_edit: Option<vectoredit::VectorEdit>,
     pub uid: u64,
-    /// The file's version history, oldest first (saved in the `.figcraft` file; not undoable).
-    pub versions: Vec<figcraft_format::Version>,
-    /// The file's branches (saved in the `.figcraft` file; not undoable).
-    pub branches: Vec<figcraft_format::Branch>,
+    /// The file's version history, oldest first (saved in the `.bellcraft` file; not undoable).
+    pub versions: Vec<bellcraft_format::Version>,
+    /// The file's branches (saved in the `.bellcraft` file; not undoable).
+    pub branches: Vec<bellcraft_format::Branch>,
     /// This tab shows a branch: the `uid` of its main file's tab and the branch id. Its edits go
     /// into the main file's branch (and are saved with the main file).
     pub branch_of: Option<(u64, String)>,
@@ -289,7 +289,7 @@ pub struct DocState {
     pub(crate) last_duplicate: Option<cmd::edit::Duplicated>,
     images_left_in_file: Option<(String, usize)>,
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another
-    /// app (figcraft-cli, say) wrote to it since (#1330).
+    /// app (bellcraft-cli, say) wrote to it since (#1330).
     pub(crate) on_disk: Option<library::Stamp>,
     /// A failed external refresh and its next automatic retry (transient, never saved).
     pub refresh_failure: Option<cmd::file::RefreshFailure>,
@@ -298,7 +298,7 @@ pub struct DocState {
     pub(crate) disk_conflict: Option<library::Stamp>,
     /// Image fills being edited in another app (`image.editInPhotoCraft`; not saved).
     pub(crate) image_edits: Vec<cmd::image::ImageEdit>,
-    /// The stamp each edited image file had when FigCraft last wrote it (not saved).
+    /// The stamp each edited image file had when BellCraft last wrote it (not saved).
     pub(crate) image_writes: BTreeMap<String, file_access::Stamp>,
     /// Where each page's view was left in this session (its centre and zoom; see
     /// [`Self::open_page`]; not saved).
@@ -430,13 +430,13 @@ impl DocState {
     pub(crate) fn pin_lazy_images_before_replace(
         &mut self,
         path: &str,
-        live: &BTreeMap<String, figcraft_doc::ImageData>,
-    ) -> crate::Result<Vec<Arc<dyn figcraft_doc::ImageLoader>>> {
+        live: &BTreeMap<String, bellcraft_doc::ImageData>,
+    ) -> crate::Result<Vec<Arc<dyn bellcraft_doc::ImageLoader>>> {
         let mut seen = BTreeSet::new();
         let mut stores = Vec::new();
-        let mut pinned_cache: BTreeMap<(u64, String), figcraft_doc::ImageData> = BTreeMap::new();
+        let mut pinned_cache: BTreeMap<(u64, String), bellcraft_doc::ImageData> = BTreeMap::new();
         let mut pin_doc = |doc_arc: &mut Arc<Document>| -> crate::Result<()> {
-            let mut to_pin: Vec<(String, figcraft_doc::ImageData)> = Vec::new();
+            let mut to_pin: Vec<(String, bellcraft_doc::ImageData)> = Vec::new();
             for (k, img) in &doc_arc.images {
                 if let Some(loader) = img.loader()
                     && let Some(src) = loader.source_path()
@@ -499,19 +499,19 @@ impl DocState {
     }
 
     /// With the version history read from its file.
-    pub fn with_versions(mut self, versions: Vec<figcraft_format::Version>) -> Self {
+    pub fn with_versions(mut self, versions: Vec<bellcraft_format::Version>) -> Self {
         self.versions = versions;
         self
     }
 
     /// With the branches read from its file.
-    pub fn with_branches(mut self, branches: Vec<figcraft_format::Branch>) -> Self {
+    pub fn with_branches(mut self, branches: Vec<bellcraft_format::Branch>) -> Self {
         self.branches = branches;
         self
     }
 
     /// The branches, for editing (the file then has unsaved changes).
-    pub fn branches_mut(&mut self) -> &mut Vec<figcraft_format::Branch> {
+    pub fn branches_mut(&mut self) -> &mut Vec<bellcraft_format::Branch> {
         self.versions_changed = true;
         &mut self.branches
     }
@@ -522,7 +522,7 @@ impl DocState {
     }
 
     /// The version history, for editing (the file then has unsaved changes).
-    pub fn versions_mut(&mut self) -> &mut Vec<figcraft_format::Version> {
+    pub fn versions_mut(&mut self) -> &mut Vec<bellcraft_format::Version> {
         self.versions_changed = true;
         &mut self.versions
     }
@@ -535,7 +535,7 @@ impl DocState {
     }
 
     /// The document as it is now is held by a version still in the history (not deleted since).
-    pub(crate) fn current_version(&self) -> Option<&figcraft_format::Version> {
+    pub(crate) fn current_version(&self) -> Option<&bellcraft_format::Version> {
         let (id, _) = self.checkpoint.as_ref()?;
         if self.changed_since_checkpoint() {
             return None;

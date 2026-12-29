@@ -4,7 +4,7 @@ use super::{
     crop_frame, drop_shadow, first_fill, gradient_axis, gradient_stops, image_asset, indent, literal, named, native_gradient_kind, num, num6,
     paints_a_box, pattern_notes, radius, stroke_color, text_paints, tile_scale, visible_fills,
 };
-use figcraft_doc::{AutoLayout, Document};
+use bellcraft_doc::{AutoLayout, Document};
 
 // ------------------------------------------------------------------ Jetpack Compose
 
@@ -48,7 +48,7 @@ fn compose_sign(v: f64, other: f64) -> i8 {
 
 /// A gradient fill as a Compose `Brush` for a `w` x `h` layer. A linear gradient snaps to the
 /// nearest of eight directions; radial and angular ones sit at the box's centre.
-fn compose_gradient(g: &figcraft_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
+fn compose_gradient(g: &bellcraft_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
     let stops = gradient_stops(g, opacity).into_iter().map(|(at, c)| format!("{}f to {}", num(at), kotlin_color(c))).collect::<Vec<_>>().join(", ");
     match native_gradient_kind(g) {
         GradientKind::Linear => {

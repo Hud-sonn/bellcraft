@@ -1,6 +1,6 @@
 //! A read-only panel that follows the editor's current selection.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, show_ui};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, show_ui};
 
 fn run(input: Input) -> Result<Value> {
     let label = match input.selection.as_slice() {

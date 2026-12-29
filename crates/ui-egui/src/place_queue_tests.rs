@@ -4,9 +4,9 @@
 
 use base64::Engine as _;
 use egui::{Event, Key, Modifiers, Pos2, vec2};
-use figcraft_color::PaintKind;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_color::PaintKind;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
@@ -41,7 +41,7 @@ fn setup_with_a_broken_first() -> Ui {
 }
 
 /// The bounds of the layer placed last.
-fn last_placed(u: &Ui) -> figcraft_geom::Rect {
+fn last_placed(u: &Ui) -> bellcraft_geom::Rect {
     let ds = u.app.session.ds().unwrap();
     let placed = *ds.doc.node(ds.page).unwrap().children.last().unwrap();
     ds.doc.world_bounds(placed).unwrap()
@@ -310,7 +310,7 @@ fn a_decoders_thumbnail_is_taken_at_every_size_it_rounds_to() {
     }
 }
 
-/// A JPEG handed to another decoder loses the EXIF orientation FigCraft doesn't apply, and only it.
+/// A JPEG handed to another decoder loses the EXIF orientation BellCraft doesn't apply, and only it.
 #[test]
 fn a_jpeg_for_another_decoder_keeps_its_stored_orientation() {
     let image = image::RgbImage::from_pixel(40, 20, image::Rgb([200, 40, 40]));
@@ -322,7 +322,7 @@ fn a_jpeg_for_another_decoder_keeps_its_stored_orientation() {
     exif.extend_from_slice(&[0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0]);
     let len = u16::try_from(exif.len() + 2).unwrap().to_be_bytes();
     let turned = [&jpeg[..2], &[0xFF, 0xE1, len[0], len[1]], &exif[..], &jpeg[2..]].concat();
-    assert_eq!(figcraft_render::images::dimensions(&turned), Some((20, 40)), "a decoder that applies it turns the photo");
+    assert_eq!(bellcraft_render::images::dimensions(&turned), Some((20, 40)), "a decoder that applies it turns the photo");
     let stored = crate::place_queue::as_stored(&turned);
     assert_eq!(stored, jpeg, "only the EXIF segment goes");
     assert_eq!(crate::place_queue::as_stored(b"\x89PNG not a jpeg"), b"\x89PNG not a jpeg");

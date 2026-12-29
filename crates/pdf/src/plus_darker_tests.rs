@@ -1,8 +1,8 @@
 //! Plus darker in the PDF: exported files, rendered back, have the PNG export's pixels; every
 //! other blend mode stays a PDF blend mode.
 
-use figcraft_color::{BlendMode, Color, Paint};
-use figcraft_doc::{Blur, Document, Effect, EffectKind, MaskType, NodeId, NodeKind};
+use bellcraft_color::{BlendMode, Color, Paint};
+use bellcraft_doc::{Blur, Document, Effect, EffectKind, MaskType, NodeId, NodeKind};
 
 use crate::plus_darker::{own_layer, unblend, within_budget};
 use crate::{PdfOptions, export_pdf};
@@ -66,7 +66,7 @@ pub(crate) fn pdf_vs_png(d: &Document, frame: NodeId) -> (u8, Pixels) {
     let scale = opts.raster_scale;
     let pdf = export_pdf(d, &[frame], &opts).unwrap();
     let back = rendered_back(&pdf, scale as f32);
-    let png = figcraft_render::render_node(d, frame, scale).unwrap();
+    let png = bellcraft_render::render_node(d, frame, scale).unwrap();
     let png = Pixels { width: png.width(), height: png.height(), rgba: png.data().to_vec() };
     assert_eq!((back.width, back.height), (png.width, png.height));
     let (mut worst, mut compared) = (0, 0);
@@ -385,7 +385,7 @@ fn plus_darker_in_a_luminance_mask_matches_the_png() {
 fn a_pattern_with_plus_darker_in_its_source_matches_the_png() {
     // The source: a yellow tile with a grey dot over it by plus darker, on another page. The
     // renderer draws the pattern (an image), not a PDF tiling pattern of its vectors.
-    use figcraft_color::{PaintKind, PatternPaint};
+    use bellcraft_color::{PaintKind, PatternPaint};
     let (mut d, f, _, pane) = scene(false);
     let sources = d.add_page("Sources");
     let tile = d.create(sources, NodeKind::Frame, "Tile", 0.0, 0.0, 20.0, 20.0).unwrap();
@@ -399,7 +399,7 @@ fn a_pattern_with_plus_darker_in_its_source_matches_the_png() {
     // Only away from the dots' edges, which are many and small here.
     let opts = PdfOptions::default();
     let back = rendered_back(&pdf, opts.raster_scale as f32);
-    let png = figcraft_render::render_node(&d, f, opts.raster_scale).unwrap();
+    let png = bellcraft_render::render_node(&d, f, opts.raster_scale).unwrap();
     let k = opts.raster_scale;
     // Middles of a dot and of a tile corner (yellow), well inside the pane.
     for (x, y) in [(150.0, 70.0), (141.0, 61.0)] {
@@ -432,7 +432,7 @@ fn plus_darker_over_a_blurring_layer_on_the_page_matches_the_png() {
 #[test]
 fn plus_darker_reaches_into_the_print_bleed() {
     let bleed = |d: &Document, f: NodeId| {
-        let opts = PdfOptions { print: figcraft_doc::PrintSettings { bleed: 10.0, ..Default::default() }, ..Default::default() };
+        let opts = PdfOptions { print: bellcraft_doc::PrintSettings { bleed: 10.0, ..Default::default() }, ..Default::default() };
         rendered_back(&export_pdf(d, &[f], &opts).unwrap(), 2.0)
     };
     // The sheet's pixel at frame point (x, y).
@@ -442,18 +442,18 @@ fn plus_darker_reaches_into_the_print_bleed() {
     // inside the trim (both over red).
     let (mut d, f, _, pane) = scene(false);
     let n = d.get_mut(pane).unwrap();
-    n.transform = figcraft_geom::Affine::translate((170.0, 40.0));
+    n.transform = bellcraft_geom::Affine::translate((170.0, 40.0));
     n.blend = BlendMode::PlusDarker;
     let back = bleed(&d, f);
     let (inside, past) = (at(&back, 200.0, 80.0), at(&back, 245.0, 80.0));
     assert!(close(inside, past) && inside[3] == 255 && inside[1] <= 2, "{inside:?} {past:?}");
     // Wholly in the bleed, the same.
-    d.get_mut(pane).unwrap().transform = figcraft_geom::Affine::translate((242.0, 40.0));
+    d.get_mut(pane).unwrap().transform = bellcraft_geom::Affine::translate((242.0, 40.0));
     let only = at(&bleed(&d, f), 245.0, 80.0);
     assert!(close(only, past), "{only:?} {past:?}");
     // In an auto layout drawn last child first, the frame's fill still lies under every child.
-    d.get_mut(pane).unwrap().transform = figcraft_geom::Affine::translate((170.0, 40.0));
-    d.get_mut(f).unwrap().layout = Some(figcraft_doc::AutoLayout { reverse_z: true, ..Default::default() });
+    d.get_mut(pane).unwrap().transform = bellcraft_geom::Affine::translate((170.0, 40.0));
+    d.get_mut(f).unwrap().layout = Some(bellcraft_doc::AutoLayout { reverse_z: true, ..Default::default() });
     let back = bleed(&d, f);
     let (inside, past) = (at(&back, 200.0, 80.0), at(&back, 245.0, 80.0));
     assert!(close(inside, past) && inside[3] == 255 && inside[1] <= 2, "reversed: {inside:?} {past:?}");
@@ -486,7 +486,7 @@ fn plus_darker_reaches_into_the_print_bleed() {
 #[test]
 fn the_image_is_what_the_layer_changes() {
     let px = |c: [u8; 4]| {
-        let mut p = figcraft_render::Pixmap::new(1, 1).unwrap();
+        let mut p = bellcraft_render::Pixmap::new(1, 1).unwrap();
         p.data_mut().copy_from_slice(&c);
         p
     };

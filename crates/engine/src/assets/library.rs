@@ -1,4 +1,4 @@
-//! Local libraries (the data model is in [`figcraft_doc::library`]).
+//! Local libraries (the data model is in [`bellcraft_doc::library`]).
 //!
 //! - **Publish** ([`publish`]): the chosen components, component sets, styles and variable
 //!   collections, and every asset, style and variable they use, are copied into a snapshot. Each
@@ -14,8 +14,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use figcraft_doc::proto::Action;
-use figcraft_doc::{
+use bellcraft_doc::proto::Action;
+use bellcraft_doc::{
     Collection, CollectionId, Document, ImportedComponent, ImportedRecord, ImportedStyle, LibraryAsset, LibraryCollection, LibraryLink,
     LibraryManifest, LibraryStyle, LibraryVariable, MovedComponent, Node, NodeGuid, NodeId, NodeKind, PropDef, PublishedLibrary, Style, StyleKind,
     Variable, VariableId, Variables, node_images, paint_images, used_images,
@@ -476,7 +476,7 @@ fn same_asset(a: &Document, b: &Document, root: NodeId) -> bool {
 /// A new, unique library id.
 fn new_library_id(doc: &Document, seed: u64) -> String {
     let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let h = figcraft_format::image_hash(format!("{}|{now}|{seed}|{}", doc.name, doc.node_count()).as_bytes());
+    let h = bellcraft_format::image_hash(format!("{}|{now}|{seed}|{}", doc.name, doc.node_count()).as_bytes());
     h.get(..16).map(str::to_string).unwrap_or(h)
 }
 
@@ -566,7 +566,7 @@ pub fn publish(doc: &Document, prev: Option<&PublishedLibrary>, sel: &Selection,
     // Which published components are board stickers: the snapshot keeps no pages, so a page's mark
     // goes on the components published from it.
     let marks = &doc.libraries.stickers;
-    let stickers = figcraft_doc::StickerMarks {
+    let stickers = bellcraft_doc::StickerMarks {
         library: marks.library,
         pages: BTreeSet::new(),
         components: components.iter().filter(|c| doc.page_of(**c).is_some_and(|p| marks.pages.contains(&p))).copied().collect(),
@@ -680,7 +680,7 @@ pub fn release_token(lib: &PublishedLibrary) -> Result<String> {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
     serde_json::to_writer(&mut hash, &lib.manifest).map_err(|e| EngineError::Other(e.to_string()))?;
-    figcraft_format::write_json(&lib.doc, &mut hash).map_err(|e| EngineError::Other(e.to_string()))?;
+    bellcraft_format::write_json(&lib.doc, &mut hash).map_err(|e| EngineError::Other(e.to_string()))?;
     for image in lib.doc.images.values() {
         hash.update(image.byte_len().to_le_bytes());
         if !image.stream_to(&mut hash).map_err(|e| EngineError::Other(e.to_string()))? {
@@ -818,7 +818,7 @@ pub(crate) fn settled(mut lib: PublishedLibrary) -> PublishedLibrary {
 #[cfg(not(target_arch = "wasm32"))]
 fn read_file(path: &str) -> std::result::Result<PublishedLibrary, String> {
     let f = crate::file_access::open(path).map_err(|e| e.to_string())?;
-    match figcraft_format::read_library(std::io::BufReader::new(f)) {
+    match bellcraft_format::read_library(std::io::BufReader::new(f)) {
         Ok(Some(lib)) => Ok(settled(lib)),
         Ok(None) => Err(format!("{path} has no published library: open it and publish it first (Libraries ▸ Publish library…)")),
         Err(e) => Err(format!("{path}: {e}")),
@@ -1229,10 +1229,10 @@ fn localize(
             })
             .collect();
     }
-    n.plugin_data.remove("figcraft.thumbnail");
+    n.plugin_data.remove("bellcraft.thumbnail");
     for it in &mut n.interactions {
         // Variable actions stay with the library's file.
-        figcraft_doc::proto::retain_deep(&mut it.actions, &mut |a| {
+        bellcraft_doc::proto::retain_deep(&mut it.actions, &mut |a| {
             !matches!(a, Action::SetVariable { .. } | Action::SetVariableMode { .. } | Action::Conditional { .. })
                 && a.dest().is_none_or(|d| map.contains_key(&d))
         });
@@ -1483,7 +1483,7 @@ pub fn prune(doc: &mut Document, library: &str) -> Result<()> {
     }
     // Collections the remaining variables are in, or layers (and their prototype actions) choose a
     // mode of.
-    let action_modes = doc.nodes().flat_map(|n| &n.interactions).flat_map(|it| figcraft_doc::proto::walk(&it.actions)).filter_map(|a| match a {
+    let action_modes = doc.nodes().flat_map(|n| &n.interactions).flat_map(|it| bellcraft_doc::proto::walk(&it.actions)).filter_map(|a| match a {
         Action::SetVariableMode { collection, .. } => Some(collection),
         _ => None,
     });

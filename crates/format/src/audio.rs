@@ -10,7 +10,7 @@ pub const EXTENSIONS: &[&str] = craft_audio::DECODE_EXTENSIONS;
 
 /// The longest file the timeline takes: as long as the longest timeline. Its decoded samples stay
 /// in memory while the preview plays, so the cap is also what bounds them.
-pub const MAX_MS: u32 = figcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
+pub const MAX_MS: u32 = bellcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
 
 /// A sound file decoded for playback: stereo frames at the file's own rate (a mono file plays on
 /// both sides, more channels are mixed down to two).
@@ -138,7 +138,7 @@ pub const MIX_RATE: u32 = 48_000;
 
 /// A timeline's audio track and the bytes of its sound file, for a video's sound ([`Mixer`]).
 pub struct Voice {
-    pub track: figcraft_doc::anim::motion::AudioTrack,
+    pub track: bellcraft_doc::anim::motion::AudioTrack,
     pub bytes: std::sync::Arc<Vec<u8>>,
 }
 
@@ -174,7 +174,7 @@ impl std::fmt::Display for Lost {
 /// let go of once its trimmed part has played.
 struct Stream<'a> {
     voice: usize,
-    track: &'a figcraft_doc::anim::motion::AudioTrack,
+    track: &'a bellcraft_doc::anim::motion::AudioTrack,
     bytes: &'a [u8],
     rate: u32,
     /// Whether the file has been opened for the track (it may have been let go of since).
@@ -385,7 +385,7 @@ pub fn test_wav_after(silent_ms: u32, ms: u32, rate: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::{DecodeError, Lost, MAX_MS, MIX_RATE, Mixer, Voice, decode, length_ms, opens, stereo, test_wav, test_wav_after};
-    use figcraft_doc::anim::motion::AudioTrack;
+    use bellcraft_doc::anim::motion::AudioTrack;
     use std::sync::atomic::AtomicBool;
 
     static GO: AtomicBool = AtomicBool::new(false);

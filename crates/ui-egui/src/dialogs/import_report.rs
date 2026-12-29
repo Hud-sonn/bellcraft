@@ -134,7 +134,7 @@ impl Report {
 /// The stored notes are lower-case fragments; a known note is shown as a sentence, so its first
 /// letter is capitalised here. Other notes (SVG's, say) are shown as they are.
 pub(crate) fn note_text(note: &str) -> String {
-    use figcraft_engine::board_table::{MAX_COLUMNS, MAX_ROWS, csv_truncated_note};
+    use bellcraft_engine::board_table::{MAX_COLUMNS, MAX_ROWS, csv_truncated_note};
     if note == csv_truncated_note() {
         return trf("Only the first {rows} rows and {columns} columns were imported.", &[("rows", &MAX_ROWS), ("columns", &MAX_COLUMNS)]);
     }
@@ -212,7 +212,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
                 tr("The exported file can't hold everything in this document yet. The notes list what was left out or changed in it; this document is unchanged.")
             } else {
                 tr(
-                    "FigCraft doesn't support every feature of these files yet. The notes list what was left out or changed in the imported copy; the original file is unchanged.",
+                    "BellCraft doesn't support every feature of these files yet. The notes list what was left out or changed in the imported copy; the original file is unchanged.",
                 )
             };
             ui.label(

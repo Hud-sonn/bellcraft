@@ -3,12 +3,12 @@
 //! board tools' flyouts share.
 
 use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_doc::{
+use bellcraft_doc::{
     BOARD_COLORS, BoardItem, BoardShape, CodeLanguage, NodeId, NodeKind, Routing, StackLayout, Stamp, Sticker, StrokeCap, TapePattern,
 };
-use figcraft_engine::ToolId;
-use figcraft_engine::board::{BoardTool, MindSides, STICKY_SIZES, TEXT_SIZES};
-use figcraft_engine::board_grid::GridStyle;
+use bellcraft_engine::ToolId;
+use bellcraft_engine::board::{BoardTool, MindSides, STICKY_SIZES, TEXT_SIZES};
+use bellcraft_engine::board_grid::GridStyle;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -20,11 +20,11 @@ use crate::toolbar::Options;
 
 /// What a swatch shows.
 pub(crate) enum Mark {
-    Color(figcraft_color::Color),
+    Color(bellcraft_color::Color),
     Shape(BoardShape),
     Stamp(Stamp),
     Sticker(Sticker),
-    Tape(TapePattern, figcraft_color::Color),
+    Tape(TapePattern, bellcraft_color::Color),
     Icon(Icon),
 }
 
@@ -141,38 +141,38 @@ pub(crate) fn paint_choice(p: &egui::Painter, r: Rect, mark: &Mark, ink: Color32
         }
         Mark::Shape(s) => {
             let path = s.path(14.0, 14.0);
-            let path = figcraft_geom::Affine::translate((1.0, 1.0)) * path;
+            let path = bellcraft_geom::Affine::translate((1.0, 1.0)) * path;
             icons::paint_outlines(p, r, 16.0, &[(&path, false)], ink, 1.2);
         }
         Mark::Icon(icon) => icons::paint(p, r, *icon, ink),
         Mark::Tape(t, c) => {
             // A short strip of the tape, as the canvas draws it, across the swatch.
-            let (len, w) = (64.0, figcraft_doc::TAPE_WIDTH);
-            let at = figcraft_geom::Affine::translate((0.0, (len - w) / 2.0));
-            let (outline, print) = (at * figcraft_doc::tape_outline(len, w), at * t.path(len, w));
+            let (len, w) = (64.0, bellcraft_doc::TAPE_WIDTH);
+            let at = bellcraft_geom::Affine::translate((0.0, (len - w) / 2.0));
+            let (outline, print) = (at * bellcraft_doc::tape_outline(len, w), at * t.path(len, w));
             icons::paint_outlines(p, r, len, &[(&outline, true)], c32(*c), 1.0);
             icons::paint_outlines(p, r, len, &[(&print, true)], Color32::from_black_alpha(70), 1.0);
             icons::paint_outlines(p, r, len, &[(&outline, false)], ink, 2.0);
         }
         Mark::Stamp(s) => {
             p.circle_filled(r.center(), r.width().min(r.height()) / 2.0, c32(s.color()));
-            let parts: Vec<(figcraft_geom::BezPath, bool)> =
-                s.mark().iter().filter_map(|m| figcraft_geom::BezPath::from_svg(m.d).ok().map(|b| (b, m.filled))).collect();
-            let refs: Vec<(&figcraft_geom::BezPath, bool)> = parts.iter().map(|(b, f)| (b, *f)).collect();
-            icons::paint_outlines(p, r, figcraft_doc::STAMP_SIZE, &refs, Color32::WHITE, 3.0);
+            let parts: Vec<(bellcraft_geom::BezPath, bool)> =
+                s.mark().iter().filter_map(|m| bellcraft_geom::BezPath::from_svg(m.d).ok().map(|b| (b, m.filled))).collect();
+            let refs: Vec<(&bellcraft_geom::BezPath, bool)> = parts.iter().map(|(b, f)| (b, *f)).collect();
+            icons::paint_outlines(p, r, bellcraft_doc::STAMP_SIZE, &refs, Color32::WHITE, 3.0);
         }
         Mark::Sticker(k) => {
             // Its parts in their own colours, bottom first, as the canvas draws them.
             for part in k.parts() {
-                if let Ok(path) = figcraft_geom::BezPath::from_svg(part.d) {
-                    icons::paint_outlines(p, r, figcraft_doc::STICKER_SIZE, &[(&path, true)], c32(part.color), 1.0);
+                if let Ok(path) = bellcraft_geom::BezPath::from_svg(part.d) {
+                    icons::paint_outlines(p, r, bellcraft_doc::STICKER_SIZE, &[(&path, true)], c32(part.color), 1.0);
                 }
             }
         }
     }
 }
 
-fn c32(c: figcraft_color::Color) -> Color32 {
+fn c32(c: bellcraft_color::Color) -> Color32 {
     let [r, g, b, a] = c.to_rgba8();
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }
@@ -235,10 +235,10 @@ fn has(app: &FigApp) -> Option<Has> {
             Some(BoardItem::Sticky { .. }) => {
                 stickies.push(n.id);
                 h.color = true;
-                let size = figcraft_engine::board::text_of(&ds.doc, n.id)
+                let size = bellcraft_engine::board::text_of(&ds.doc, n.id)
                     .and_then(|t| ds.doc.node(t))
                     .and_then(|t| t.kind.text())
-                    .map_or(figcraft_engine::board::STICKY_TEXT_SIZE, |t| t.style.font_size);
+                    .map_or(bellcraft_engine::board::STICKY_TEXT_SIZE, |t| t.style.font_size);
                 h.sticky.get_or_insert(size);
             }
             Some(BoardItem::Ink) => h.color = true,
@@ -267,7 +267,7 @@ fn has(app: &FigApp) -> Option<Has> {
                 // A node's text takes the board colours as its colour.
                 h.color = true;
                 h.text = true;
-                h.mind = h.mind.or_else(|| figcraft_engine::board::mind_sides(&ds.doc, n.id));
+                h.mind = h.mind.or_else(|| bellcraft_engine::board::mind_sides(&ds.doc, n.id));
             }
             Some(BoardItem::Label { .. }) => h.text = true,
             Some(BoardItem::Table) => {
@@ -289,7 +289,7 @@ fn has(app: &FigApp) -> Option<Has> {
                     h.stack = Some(*layout);
                 }
             }
-            None if ds.selection.len() == 1 && n.kind.is_shape() && figcraft_engine::cmd::image::top_image_fill(n).is_some() => h.crop = Some(n.id),
+            None if ds.selection.len() == 1 && n.kind.is_shape() && bellcraft_engine::cmd::image::top_image_fill(n).is_some() => h.crop = Some(n.id),
             Some(BoardItem::Stamp { .. } | BoardItem::Sticker { .. } | BoardItem::Link { .. } | BoardItem::StackCount) | None => {}
         }
     }
@@ -401,7 +401,7 @@ pub(crate) fn place(sel: Rect, size: egui::Vec2, canvas: Rect) -> Pos2 {
 /// the file can be edited.
 pub fn show(app: &mut FigApp, ctx: &egui::Context) {
     let editable = app.session.active_read_only().is_none();
-    if app.session.tool.busy() || !editable || !app.session.doc().is_ok_and(figcraft_engine::board::is_board) || crate::board_connect::dragging(ctx) {
+    if app.session.tool.busy() || !editable || !app.session.doc().is_ok_and(bellcraft_engine::board::is_board) || crate::board_connect::dragging(ctx) {
         return;
     }
     let Some(h) = has(app) else { return };
@@ -488,7 +488,7 @@ fn color_part(app: &mut FigApp, ui: &mut Ui, mut x: f32, cy: f32, t: &Tokens, li
         }
         paint_choice(ui.painter(), r, &Mark::Color(*c), t.icon);
         if resp.clicked() {
-            let cells = figcraft_engine::board_table::active_cells(&app.session);
+            let cells = bellcraft_engine::board_table::active_cells(&app.session);
             app.run("board.setColor", if cells.is_empty() { json!({"color": name}) } else { json!({"ids": cells, "color": name}) });
         }
         x += SWATCH + GAP;
@@ -762,8 +762,8 @@ fn stack_part(app: &mut FigApp, ui: &mut Ui, layout: StackLayout, at: Pos2, t: &
 /// The layout menu's picture entries for the selected mind map node: a picture from a file above
 /// its text (`board.mindMapImage`, in place of the one it has), and Remove image when it has one.
 fn mind_image_items(app: &mut FigApp, ui: &mut Ui) {
-    let Some(node) = figcraft_engine::board::mind_node_target(&app.session) else { return };
-    let has = app.session.doc().is_ok_and(|d| figcraft_engine::board::mind_has_image(d, node));
+    let Some(node) = bellcraft_engine::board::mind_node_target(&app.session) else { return };
+    let has = app.session.doc().is_ok_and(|d| bellcraft_engine::board::mind_has_image(d, node));
     ui.separator();
     if crate::right::menu_check(ui, false, tr("Image…"), "") {
         app.pick_file(tr("Choose image"), &crate::colorpicker::IMAGE_FILES, true, move |app, file| {
@@ -845,8 +845,8 @@ fn line_part(app: &mut FigApp, ui: &mut Ui, line: &Line, at: Pos2, t: &Tokens) {
 }
 
 /// Whether connector `c`'s start lies to the right of its end on the canvas.
-fn start_right(doc: &figcraft_doc::Document, c: &figcraft_doc::Connector) -> bool {
-    let points = figcraft_engine::board::route(doc, c).unwrap_or_default();
+fn start_right(doc: &bellcraft_doc::Document, c: &bellcraft_doc::Connector) -> bool {
+    let points = bellcraft_engine::board::route(doc, c).unwrap_or_default();
     matches!((points.first(), points.last()), (Some(a), Some(b)) if a.x > b.x)
 }
 
@@ -939,9 +939,9 @@ const LINE_MIN_GAP: f64 = 10.0;
 /// A board page's grid on its background `bg` as the preferences set it (`board.grid`), for the
 /// canvas render to draw under the layers: dark marks on a light page, light ones on a dark page,
 /// in the theme's ink. `None` on design files and with the grid off.
-pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<figcraft_render::Dots> {
+pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<bellcraft_render::Dots> {
     let ds = app.session.ds().ok()?;
-    if !figcraft_engine::board::is_board(&ds.doc) {
+    if !bellcraft_engine::board::is_board(&ds.doc) {
         return None;
     }
     let g = app.session.prefs.board_grid.clone().sanitized();
@@ -962,12 +962,12 @@ pub fn dots(app: &FigApp, bg: Color32, t: &Tokens) -> Option<figcraft_render::Do
     let alpha = (base * g.contrast as f32).clamp(0.0, 1.0);
     // Graph paper's in-between lines stay fainter than its strong ones even zoomed in.
     let faded = alpha * fade * if g.style == GridStyle::Graph { 0.5 } else { 1.0 };
-    let color = |a: f32| figcraft_color::Color::from_rgba8(ink.r(), ink.g(), ink.b(), (a * 255.0).round() as u8);
+    let color = |a: f32| bellcraft_color::Color::from_rgba8(ink.r(), ink.g(), ink.b(), (a * 255.0).round() as u8);
     // Dots are about a point and a half across on screen, growing a little zoomed in, scaled by
     // the size setting (1, the default, keeps the usual dots).
     let k = g.size;
     let size = if lines { k.max(0.5) / zoom } else { (1.5 * zoom.sqrt()).clamp(1.0, 3.0) * k / zoom };
-    Some(figcraft_render::Dots { step, size, color: color(alpha), faded: color(faded), lines, major })
+    Some(bellcraft_render::Dots { step, size, color: color(alpha), faded: color(faded), lines, major })
 }
 
 /// The grid's spacing on the page at `zoom`, starting from `base` and multiplied by `major` until
@@ -1015,13 +1015,13 @@ pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (mut spacing, mut major) = (g.spacing, g.major);
             ui.label(tr("Spacing"));
-            let (lo, hi) = figcraft_engine::board_grid::SPACING;
+            let (lo, hi) = bellcraft_engine::board_grid::SPACING;
             if ui.add(egui::DragValue::new(&mut spacing).range(lo..=hi)).changed() {
                 set = Some(json!({"spacing": spacing}));
             }
             if g.style == GridStyle::Graph {
                 ui.label(tr("Strong line every"));
-                let (lo, hi) = figcraft_engine::board_grid::MAJOR;
+                let (lo, hi) = bellcraft_engine::board_grid::MAJOR;
                 if ui.add(egui::DragValue::new(&mut major).range(lo..=hi)).changed() {
                     set = Some(json!({"major": major}));
                 }
@@ -1030,12 +1030,12 @@ pub(crate) fn grid_settings(app: &mut FigApp, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (mut size, mut contrast) = (g.size, g.contrast);
             ui.label(tr("Size"));
-            let (lo, hi) = figcraft_engine::board_grid::SIZE;
+            let (lo, hi) = bellcraft_engine::board_grid::SIZE;
             if ui.add(egui::Slider::new(&mut size, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"size": size}));
             }
             ui.label(tr("Contrast"));
-            let (lo, hi) = figcraft_engine::board_grid::CONTRAST;
+            let (lo, hi) = bellcraft_engine::board_grid::CONTRAST;
             if ui.add(egui::Slider::new(&mut contrast, lo..=hi).max_decimals(2)).changed() {
                 set = Some(json!({"contrast": contrast}));
             }

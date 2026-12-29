@@ -72,7 +72,7 @@ impl Lang {
         &self.tables().menu
     }
 
-    /// The engine's refusals by stable key ([`figcraft_engine::MESSAGES`]), sorted.
+    /// The engine's refusals by stable key ([`bellcraft_engine::MESSAGES`]), sorted.
     pub fn engine(&'static self) -> &'static [(&'static str, Text)] {
         &self.tables().engine
     }
@@ -466,15 +466,15 @@ fn fill(text: &str, args: &[(&str, &dyn Display)]) -> String {
 }
 
 /// An engine error as the UI shows it (a toast): a refusal with a stable key
-/// ([`EngineError::refusal`](figcraft_engine::EngineError::refusal)) in the current language, its
+/// ([`EngineError::refusal`](bellcraft_engine::EngineError::refusal)) in the current language, its
 /// command id and batch step kept; any other error, and a key no catalog translates, reads the
 /// engine's English. What the CLI, MCP and the control channel return stays `e.to_string()`.
-pub fn engine_error(e: &figcraft_engine::EngineError) -> String {
+pub fn engine_error(e: &bellcraft_engine::EngineError) -> String {
     engine_error_in(CURRENT.load(Ordering::Relaxed), e)
 }
 
 /// [`engine_error`] in language `lang`.
-fn engine_error_in(lang: usize, e: &figcraft_engine::EngineError) -> String {
+fn engine_error_in(lang: usize, e: &bellcraft_engine::EngineError) -> String {
     let Some(r) = e.refusal() else { return e.to_string() };
     let tr = |key| try_tr_in(lang, key).unwrap_or(key);
     let why = reason_in(lang, r.key).unwrap_or(r.english);
@@ -487,14 +487,14 @@ fn engine_error_in(lang: usize, e: &figcraft_engine::EngineError) -> String {
 }
 
 /// A refusal's reason on its own (the engine's English `english`, a read-only file's reason say)
-/// in the current language: by its stable key in [`figcraft_engine::MESSAGES`], else `english`.
+/// in the current language: by its stable key in [`bellcraft_engine::MESSAGES`], else `english`.
 pub fn engine_reason(english: &str) -> &str {
     engine_reason_in(CURRENT.load(Ordering::Relaxed), english)
 }
 
 /// [`engine_reason`] in language `lang`.
 fn engine_reason_in(lang: usize, english: &str) -> &str {
-    let key = figcraft_engine::MESSAGES.iter().find(|(_, e)| *e == english).map(|(k, _)| *k);
+    let key = bellcraft_engine::MESSAGES.iter().find(|(_, e)| *e == english).map(|(k, _)| *k);
     key.and_then(|k| reason_in(lang, k)).unwrap_or(english)
 }
 
@@ -506,7 +506,7 @@ fn reason_in(lang: usize, key: &str) -> Option<&'static str> {
 }
 
 /// The UI keys [`engine_error`] puts a refusal's reason in, worded as the engine's English
-/// ([`EngineError::Disabled`](figcraft_engine::EngineError::Disabled) and its batch step).
+/// ([`EngineError::Disabled`](bellcraft_engine::EngineError::Disabled) and its batch step).
 const ENGINE_FRAMES: [&str; 2] = ["command `{command}` is not available right now: {why}", "step {step}: {why}"];
 
 /// A command's label in the current language: the catalog's by command id, else `english` (the

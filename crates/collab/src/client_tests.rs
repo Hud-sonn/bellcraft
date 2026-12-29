@@ -1,7 +1,7 @@
 //! A client's handling of the host's messages: sequence numbers and batch ids come from the host,
 //! so they are treated as hostile input (they must never overflow).
 
-use figcraft_doc::{NodeGuid, NodeId, NodeKind};
+use bellcraft_doc::{NodeGuid, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop};
 use crate::message::{Accepted, BranchReq, BranchVersionReq, ClientMsg, Hello, ServerMsg, SharedVersion};

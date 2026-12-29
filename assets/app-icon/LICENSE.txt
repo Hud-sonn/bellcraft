@@ -1,12 +1,15 @@
-FigCraft app icon (figcraft.svg, figcraft-small.svg and every file derived from them in this
-directory: figcraft-<size>.png, figcraft.ico, hicolor/).
+BellCraft app icon (bellcraft-master.png, bellcraft.svg, bellcraft-small.svg and every file derived
+from them in this directory: bellcraft-<size>.png, bellcraft.ico, bellcraft-nightly*, hicolor/ and
+nightly-provenance.json).
 
-Original artwork made for this project by the project owner: an engraving-style drawing, then
-vectorised. No third-party material. Licensed like the rest of FigCraft, under either of
+The owner's original black-and-white photographic portrait, supplied for BellCraft, cropped square
+and resampled for this project. No third-party material. Licensed like the rest of BellCraft, under
+either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
   * MIT license (https://opensource.org/licenses/MIT)
 
 at your option.
 
-Regenerate the derived files with `cargo xtask icon`.
+Regenerate the stable files with `cargo xtask icon` and the Nightly files with
+`python3 packaging/nightly-icons.py`.

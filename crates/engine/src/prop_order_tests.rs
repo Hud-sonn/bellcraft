@@ -1,7 +1,7 @@
 //! Component properties keep the order they were made in: renaming one never moves it (#1536),
 //! and Make slot takes the name it is given (#1537).
 
-use figcraft_doc::{NodeId, NodeKind};
+use bellcraft_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -63,7 +63,7 @@ fn renaming_a_slot_keeps_its_place() {
     assert_eq!(names(&mut s, card), ["Icone 1", "Slot 3", "Slot 4", "Slot 5"]);
     // The order is saved with the file.
     let saved = serde_json::to_string(s.doc().unwrap()).unwrap();
-    let back: figcraft_doc::Document = serde_json::from_str(&saved).unwrap();
+    let back: bellcraft_doc::Document = serde_json::from_str(&saved).unwrap();
     assert_eq!(back.node(card).map(|n| &n.kind), s.doc().unwrap().node(card).map(|n| &n.kind));
 }
 
@@ -181,7 +181,7 @@ fn shared_properties_move_to_the_index_given() {
     ex(&mut s, "component.editProperty", json!({"id": card, "name": "Slot 5", "newName": "Body", "index": 1}));
     assert_eq!(names(&mut s, card), ["Slot 4", "Body", "Slot 1", "Slot 2", "Slot 3"]);
     let saved = serde_json::to_string(s.doc().unwrap()).unwrap();
-    let back: figcraft_doc::Document = serde_json::from_str(&saved).unwrap();
+    let back: bellcraft_doc::Document = serde_json::from_str(&saved).unwrap();
     assert_eq!(back.node(card).map(|n| &n.kind), s.doc().unwrap().node(card).map(|n| &n.kind), "the order is saved");
 
     // In a set: the shared ones move on every variant, after the variant ones, and instances follow.

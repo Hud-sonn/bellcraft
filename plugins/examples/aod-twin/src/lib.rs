@@ -10,7 +10,7 @@
 //! whole subtree, any other child (group or leaf) is deleted with its
 //! subtree in the copy. See the README for the naming rule.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
 
 /// Layer name prefixes the twin keeps (the dial's always-shown time/date).
 const KEEP_PREFIXES: [&str; 2] = ["time_", "date_"];
@@ -312,7 +312,7 @@ entry!(run);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_plugin_sdk::json;
+    use bellcraft_plugin_sdk::json;
 
     /// The active frame as `node.get` reports it: `bg_`/`comp_`/`label_`
     /// layers go, `time_`/`date_` stay.

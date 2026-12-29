@@ -6,9 +6,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{ClientMsg, LibraryReply, LibraryReq};
-use figcraft_doc::{BoardItem, LibraryLink, NodeId, NodeKind};
-use figcraft_geom::Point;
+use bellcraft_collab::message::{ClientMsg, LibraryReply, LibraryReq};
+use bellcraft_doc::{BoardItem, LibraryLink, NodeId, NodeKind};
+use bellcraft_geom::Point;
 use serde_json::{Value, json};
 
 use crate::board::StickerRef;
@@ -37,7 +37,7 @@ fn component(a: &mut Session, name: &str, x: f64) {
 /// Where library file `name` is saved.
 fn path_of(name: &str) -> String {
     let tag: String = name.chars().filter(char::is_ascii_alphanumeric).collect();
-    let path = std::env::temp_dir().join(format!("figcraft-stickers-{tag}-{}-{:?}.figcraft", std::process::id(), std::thread::current().id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-stickers-{tag}-{}-{:?}.bellcraft", std::process::id(), std::thread::current().id()));
     path.to_string_lossy().into_owned()
 }
 
@@ -92,7 +92,7 @@ fn library_stickers(s: &Session) -> Vec<NodeId> {
 fn with_no_sticker_library_enabled_only_the_built_in_stickers_show() {
     let mut s = board();
     let built_in = names(&s.execute("board.stickers", &json!({})).unwrap());
-    assert_eq!(built_in.len(), figcraft_doc::Sticker::ALL.len());
+    assert_eq!(built_in.len(), bellcraft_doc::Sticker::ALL.len());
     // A library that marks no stickers adds none, whatever it and its components are called.
     let path = library_file("Stickers", &["Heart sticker", "Card"], &[], Marked::Nothing);
     s.execute("library.add", &json!({"path": path})).unwrap();
@@ -135,7 +135,7 @@ fn a_library_sticker_is_found_by_search_placed_stuck_to_its_sticky_and_counted()
     s.execute("transform.move", &json!({"ids": [sticky], "dx": 0, "dy": 300})).unwrap();
     assert_eq!(s.doc().unwrap().world_bounds(k).unwrap().center(), Point::new(60.0, 370.0));
     // Saved and read back, it is still a sticker on its sticky.
-    let (back, _) = figcraft_format::from_json(&figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
+    let (back, _) = bellcraft_format::from_json(&bellcraft_format::to_json(s.doc().unwrap()).unwrap().to_string()).unwrap();
     assert_eq!(back.node(k).unwrap().board, node(&s, k).board);
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
@@ -208,7 +208,7 @@ fn the_stamp_tool_places_the_library_sticker_picked() {
     assert_eq!(s.tool.tool, ToolId::Stamp);
     // Picking a built-in sticker or a stamp leaves the library one.
     s.execute("tool.stamp", &json!({"sticker": "sun"})).unwrap();
-    assert_eq!(s.tool.board.sticker, Some(figcraft_doc::Sticker::Sun.into()));
+    assert_eq!(s.tool.board.sticker, Some(bellcraft_doc::Sticker::Sun.into()));
 }
 
 /// A library sticker picked for the Stamp tool is let go once the file in front doesn't enable its
@@ -261,7 +261,7 @@ fn a_refused_placement_isnt_remembered() {
     assert_eq!(placed(&s), 0);
     // A batch that succeeds keeps them, and they are saved.
     s.execute("command.batch", &json!({"commands": [step("sun"), step("rocket")]})).unwrap();
-    assert_eq!(s.prefs.sticker_recents, [figcraft_doc::Sticker::Rocket.into(), figcraft_doc::Sticker::Sun.into()]);
+    assert_eq!(s.prefs.sticker_recents, [bellcraft_doc::Sticker::Rocket.into(), bellcraft_doc::Sticker::Sun.into()]);
     assert!(s.prefs_unsaved);
 }
 

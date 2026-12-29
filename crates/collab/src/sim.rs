@@ -6,7 +6,7 @@
 
 use std::collections::VecDeque;
 
-use figcraft_doc::{Document, NodeGuid};
+use bellcraft_doc::{Document, NodeGuid};
 
 use crate::change::{Change, Target};
 use crate::history::Touches;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use figcraft_color::{ImageScaleMode, Paint};
-use figcraft_doc::{Document, ImageData, NodeId, NodeKind};
+use bellcraft_color::{ImageScaleMode, Paint};
+use bellcraft_doc::{Document, ImageData, NodeId, NodeKind};
 
 use crate::{Options, Pixmap, Retained, View, encode_png, render_view};
 

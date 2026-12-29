@@ -20,7 +20,7 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{CollectionId, DesignPreset, DesignReview, Document, GRID_MAX, GRID_MIN, MAX_BRAND_COLORS, MAX_RADII, ModeId, NodeId};
+use bellcraft_doc::{CollectionId, DesignPreset, DesignReview, Document, GRID_MAX, GRID_MIN, MAX_BRAND_COLORS, MAX_RADII, ModeId, NodeId};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -121,7 +121,7 @@ fn contrast_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let nearest = |aaa: bool| {
         let p = probe.as_ref()?;
         let alpha = (p.fill.a * 255.0).round() / 255.0;
-        p.nearest_passing(figcraft_color::Hsb::from_color(p.fill), alpha, category.needed(aaa)).map(|c| c.with_alpha(alpha).to_css_hex())
+        p.nearest_passing(bellcraft_color::Hsb::from_color(p.fill), alpha, category.needed(aaa)).map(|c| c.with_alpha(alpha).to_css_hex())
     };
     Ok(json!({
         "ratio": contrast::floor_to(c.ratio, 2),

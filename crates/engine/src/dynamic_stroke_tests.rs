@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -14,9 +14,9 @@ fn id(v: Value) -> NodeId {
 /// The alpha of the page's layers at page point (`x`, `y`), rendered at 1x.
 fn alpha(s: &Session, x: f64, y: f64) -> u8 {
     let doc = s.doc().unwrap();
-    let view = figcraft_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
-    let mut pix = figcraft_render::Pixmap::new(3, 3).unwrap();
-    figcraft_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
+    let view = bellcraft_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
+    let mut pix = bellcraft_render::Pixmap::new(3, 3).unwrap();
+    bellcraft_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
     pix.data()[(3 + 1) * 4 + 3]
 }
 
@@ -40,13 +40,13 @@ fn a_dynamic_stroke_wobbles_off_its_path_and_survives_a_reopen() {
 
     // Exports outline the wobble instead of writing a straight stroke.
     let doc = s.doc().unwrap();
-    let svg = figcraft_svg::export_svg(doc, &[v], &figcraft_svg::SvgOptions::default()).unwrap();
+    let svg = bellcraft_svg::export_svg(doc, &[v], &bellcraft_svg::SvgOptions::default()).unwrap();
     assert!(svg.contains("<path") && !svg.contains("stroke-width"), "{svg}");
-    assert!(figcraft_pdf::export_nodes_pdf(doc, &[v]).is_ok());
+    assert!(bellcraft_pdf::export_nodes_pdf(doc, &[v]).is_ok());
 
     // A saved file reopens wobbling the same.
-    let bytes = figcraft_format::save_bytes(doc, None).unwrap();
-    let (reopened, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(doc, None).unwrap();
+    let (reopened, _) = bellcraft_format::load_bytes(&bytes).unwrap();
     assert_eq!(reopened.node(v).unwrap().stroke.dynamic, doc.node(v).unwrap().stroke.dynamic);
     let again = Session::with_document(reopened);
     assert_eq!(gaps(&again), wobbly, "the reopened file draws the same wobble");
@@ -70,15 +70,15 @@ fn a_dynamic_line_is_picked_where_its_wobble_draws_it() {
         .find(|(x, y)| alpha(&s, f64::from(*x), f64::from(*y)) > 200)
         .expect("the wobble strays from the line");
     let doc = s.doc().unwrap();
-    let at = figcraft_geom::kurbo::Point::new(f64::from(far.0), f64::from(far.1));
-    assert_eq!(figcraft_doc::geometry::hit_leaf(doc, s.page().unwrap(), at, 1.0, None), Some(line), "picked at {far:?}");
+    let at = bellcraft_geom::kurbo::Point::new(f64::from(far.0), f64::from(far.1));
+    assert_eq!(bellcraft_doc::geometry::hit_leaf(doc, s.page().unwrap(), at, 1.0, None), Some(line), "picked at {far:?}");
 }
 
 /// The canvas's alpha over `w` by `h` page units from `origin`, at 1x.
-fn canvas(doc: &figcraft_doc::Document, ids: &[NodeId], origin: (f64, f64), w: u32, h: u32) -> Vec<u8> {
-    let view = figcraft_render::View { origin, scale: 1.0, width: w, height: h };
-    let mut pix = figcraft_render::Pixmap::new(w, h).unwrap();
-    figcraft_render::render_nodes_into(doc, ids, &view, &mut pix);
+fn canvas(doc: &bellcraft_doc::Document, ids: &[NodeId], origin: (f64, f64), w: u32, h: u32) -> Vec<u8> {
+    let view = bellcraft_render::View { origin, scale: 1.0, width: w, height: h };
+    let mut pix = bellcraft_render::Pixmap::new(w, h).unwrap();
+    bellcraft_render::render_nodes_into(doc, ids, &view, &mut pix);
     pix.data().chunks(4).map(|p| p[3]).collect()
 }
 
@@ -104,8 +104,8 @@ fn wobbly_shape() -> (Session, NodeId) {
 fn png_export_draws_a_dynamic_stroke_as_the_canvas_does() {
     let (s, r) = wobbly_shape();
     let doc = s.doc().unwrap();
-    let b = figcraft_render::export_bounds(doc, r).unwrap();
-    let png = figcraft_render::render_node(doc, r, 1.0).unwrap();
+    let b = bellcraft_render::export_bounds(doc, r).unwrap();
+    let png = bellcraft_render::render_node(doc, r, 1.0).unwrap();
     let (w, h) = (png.width(), png.height());
     // The canvas over a margin around the export: the export holds all of the wobble.
     let m = 20;
@@ -122,12 +122,12 @@ fn png_export_draws_a_dynamic_stroke_as_the_canvas_does() {
 fn svg_export_outlines_a_dynamic_stroke_as_the_canvas_draws_it() {
     let (s, r) = wobbly_shape();
     let doc = s.doc().unwrap();
-    let svg = figcraft_svg::export_svg(doc, &[r], &figcraft_svg::SvgOptions::default()).unwrap();
+    let svg = bellcraft_svg::export_svg(doc, &[r], &bellcraft_svg::SvgOptions::default()).unwrap();
     let d = svg.split(" d=\"").nth(1).and_then(|p| p.split('"').next()).unwrap();
-    let written = figcraft_geom::BezPath::from_svg(d).unwrap();
-    let (drawn, _) = figcraft_render::stroke_fill(doc, doc.node(r).unwrap()).unwrap();
+    let written = bellcraft_geom::BezPath::from_svg(d).unwrap();
+    let (drawn, _) = bellcraft_render::stroke_fill(doc, doc.node(r).unwrap()).unwrap();
     assert_eq!(written.elements().len(), drawn.elements().len(), "{svg}");
-    let (wb, db) = (figcraft_geom::Shape::bounding_box(&written), figcraft_geom::Shape::bounding_box(&*drawn));
+    let (wb, db) = (bellcraft_geom::Shape::bounding_box(&written), bellcraft_geom::Shape::bounding_box(&*drawn));
     let near = |a: f64, b: f64| (a - b).abs() < 0.01;
     assert!(near(wb.x0, db.x0) && near(wb.y0, db.y0) && near(wb.x1, db.x1) && near(wb.y1, db.y1), "{wb:?} against {db:?}");
     // The outline strays past the shape's box, as on the canvas.
@@ -136,9 +136,9 @@ fn svg_export_outlines_a_dynamic_stroke_as_the_canvas_draws_it() {
 
 #[test]
 fn outline_stroke_keeps_a_centred_mixed_style_texts_wobble() {
-    use figcraft_doc::{NodeKind, StyleRun, TextAlignV, TextAutoResize, TextData};
-    figcraft_text::scan_system_fonts();
-    let mut doc = figcraft_doc::Document::new("t");
+    use bellcraft_doc::{NodeKind, StyleRun, TextAlignV, TextAutoResize, TextData};
+    bellcraft_text::scan_system_fonts();
+    let mut doc = bellcraft_doc::Document::new("t");
     let page = doc.first_page().unwrap();
     let mut text = TextData::new("ab");
     text.style.font_size = 24.0;
@@ -151,10 +151,10 @@ fn outline_stroke_keeps_a_centred_mixed_style_texts_wobble() {
     let t = doc.create(page, NodeKind::Text(text.into()), "Text", 0.0, 0.0, 120.0, 120.0).unwrap();
     let n = doc.get_mut(t).unwrap();
     n.fills.clear();
-    n.strokes = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    n.strokes = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     n.stroke.weight = 2.0;
-    n.stroke.dynamic = Some(Box::new(figcraft_doc::DynamicStroke { frequency: 20.0, wiggle: 3.0, smoothing: 0.5 }));
-    let (_, dy) = figcraft_text::layout_node(doc.node(t).unwrap()).unwrap();
+    n.stroke.dynamic = Some(Box::new(bellcraft_doc::DynamicStroke { frequency: 20.0, wiggle: 3.0, smoothing: 0.5 }));
+    let (_, dy) = bellcraft_text::layout_node(doc.node(t).unwrap()).unwrap();
     assert!(dy > 1.0, "the layout sits lower: {dy}");
     let mut s = Session::with_document(doc);
     let before = canvas(s.doc().unwrap(), &[t], (-20.0, -20.0), 160, 160);

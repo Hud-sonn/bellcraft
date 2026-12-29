@@ -1,13 +1,13 @@
 //! The built-in UI kit ([`crate::library_builtin`]): listed in every file without enabling it,
 //! placed from by command, read-only, and kept as a link (not a file path) when a file is saved.
 
-use figcraft_doc::{NodeId, NodeKind};
+use bellcraft_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
 
-const KIT: &str = "figcraft-ui-kit";
+const KIT: &str = "bellcraft-ui-kit";
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -74,9 +74,9 @@ fn styles_and_variables_come_from_the_kit_by_command() {
 
 #[test]
 fn a_saved_file_keeps_the_kit_as_a_built_in_link() {
-    let dir = std::env::temp_dir().join(format!("figcraft-builtin-kit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-builtin-kit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("uses-kit.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("uses-kit.bellcraft").to_string_lossy().into_owned();
     let mut s = Session::new();
     ex(&mut s, "library.place", json!({"library": KIT, "component": "Toggle"}));
     ex(&mut s, "file.saveAs", json!({"path": path}));
@@ -94,7 +94,7 @@ fn naming_the_kit_without_copying_anything_leaves_the_file_alone() {
     let mut s = Session::new();
     // A frame waiting for a library component the kit doesn't have, so relink reads the kit.
     let frame = id_of(&ex(&mut s, "node.create", json!({"type": "frame", "width": 10, "height": 10}))["id"]).unwrap();
-    s.doc_mut().unwrap().node_mut(frame).unwrap().plugin_data.insert(figcraft_doc::FIGMA_MAIN_KEY.into(), "not-in-the-kit".into());
+    s.doc_mut().unwrap().node_mut(frame).unwrap().plugin_data.insert(bellcraft_doc::FIGMA_MAIN_KEY.into(), "not-in-the-kit".into());
     let before = s.doc().unwrap().clone();
     ex(&mut s, "library.acceptUpdates", json!({"ids": [KIT]}));
     let out = ex(&mut s, "library.relink", json!({"library": KIT}));

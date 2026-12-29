@@ -4,9 +4,9 @@
 use std::path::Path;
 
 use egui::{Align2, Context, CornerRadius, RichText, Sense, Stroke, vec2};
-use figcraft_color::ColorProfile;
-use figcraft_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
-use figcraft_engine::cmd::file::{export_jobs, exportable_layers};
+use bellcraft_color::ColorProfile;
+use bellcraft_doc::{ExportFormat, ExportSetting, ExportSize, NodeId};
+use bellcraft_engine::cmd::file::{export_jobs, exportable_layers};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -48,7 +48,7 @@ pub mod version_compare;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Where a report goes.
-const ISSUES: &str = "https://github.com/storytold/figcraft/issues";
+const ISSUES: &str = "https://github.com/Hud-sonn/bellcraft/issues";
 
 /// What the desktop app says when its window couldn't open with `error` (no frame was drawn: the
 /// language is the one [`i18n::set`] picked from the preferences). `backend_set`: `WGPU_BACKEND`
@@ -57,11 +57,11 @@ const ISSUES: &str = "https://github.com/storytold/figcraft/issues";
 pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> String {
     let hint = if let Some(apis) = tried {
         trf(
-            "FigCraft tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
+            "BellCraft tried {apis}, then again with lower requirements on the power-saving GPU. Updating the graphics driver often helps.",
             &[("apis", &apis)],
         )
     } else if backend_set {
-        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets FigCraft choose.").to_string()
+        tr("WGPU_BACKEND is set and names the graphics API to use; unsetting it lets BellCraft choose.").to_string()
     } else if cfg!(windows) {
         // Direct3D 12 and OpenGL are both offered, but wgpu keeps the Direct3D 12 adapter it picked
         // even when its device then fails, so naming OpenGL alone can still help.
@@ -69,8 +69,8 @@ pub fn window_failed(error: &str, backend_set: bool, tried: Option<&str>) -> Str
             "{}
 
 set WGPU_BACKEND=gl
-figcraft.exe",
-            tr("Updating the graphics driver often helps. To use OpenGL only, start FigCraft from a Command Prompt with:")
+bellcraft.exe",
+            tr("Updating the graphics driver often helps. To use OpenGL only, start BellCraft from a Command Prompt with:")
         )
     } else {
         tr("Updating the graphics driver often helps. WGPU_BACKEND (vulkan, gl, metal) names another graphics API to try.").to_string()
@@ -81,7 +81,7 @@ figcraft.exe",
 {hint}
 
 {}",
-        trf("FigCraft couldn't open its window: {error}", &[("error", &error)]),
+        trf("BellCraft couldn't open its window: {error}", &[("error", &error)]),
         trf("If it keeps happening, please report it at {link} with this message.", &[("link", &ISSUES)])
     )
 }
@@ -191,20 +191,19 @@ fn about_body(ui: &mut egui::Ui, t: &Tokens) {
             if crate::channel::is_nightly() {
                 let build = crate::channel::describe();
                 ui.label(RichText::new(build).color(t.text_secondary).font(regular(11.0)));
-                ui.hyperlink_to("Report a problem", "https://github.com/storytold/figcraft/issues/new/choose");
+                ui.hyperlink_to("Report a problem", "https://github.com/Hud-sonn/bellcraft/issues/new/choose");
             }
         });
     });
     ui.add_space(12.0);
     ui.label(tr(
-        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust, part of the ArtCraft Crafting Apps.",
+        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust.",
     ));
     ui.add_space(8.0);
-    ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");
-    ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");
+    ui.hyperlink_to("github.com/Hud-sonn/bellcraft", "https://github.com/Hud-sonn/bellcraft");
     ui.add_space(8.0);
     ui.label(
-        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the ArtCraft team and community.")).color(t.text_secondary).font(regular(11.0)),
+        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the BellCraft contributors.")).color(t.text_secondary).font(regular(11.0)),
     );
 }
 
@@ -270,7 +269,7 @@ pub fn show(app: &mut FigApp, ctx: &Context) {
     let t = Tokens::get(ctx);
     if app.ui.about {
         let mut open = true;
-        window(tr("About FigCraft"), ctx).open(&mut open).show(ctx, |ui| {
+        window(tr("About BellCraft"), ctx).open(&mut open).show(ctx, |ui| {
             ui.set_width(ABOUT_WIDTH);
             tab_strip(ui, &t, &AboutTab::ALL, AboutTab::label, &mut app.ui.about_tab, semibold(11.0));
             ui.add_space(12.0);
@@ -406,10 +405,10 @@ fn preferences(app: &mut FigApp, ui: &mut egui::Ui, t: &Tokens) {
     pref_checks(app, ui, &[(tr("Follow when someone spotlights"), prefs.follow_spotlight, "pref.followSpotlight")]);
     // Where the app registers itself as the opener of invite links (Windows).
     if let Some(on) = app.session.invite_links_on() {
-        if crate::widgets::checkbox(ui, on, tr("Open invite links in FigCraft")) {
+        if crate::widgets::checkbox(ui, on, tr("Open invite links in BellCraft")) {
             app.run("collab.registerLinks", json!({"on": !on}));
         }
-        crate::widgets::label(ui, tr("figcraft:// links from a browser, chat or email open this app and join the session."), t.text_secondary);
+        crate::widgets::label(ui, tr("bellcraft:// links from a browser, chat or email open this app and join the session."), t.text_secondary);
     }
     ui.add_space(8.0);
     ui.horizontal(|ui| {
@@ -420,8 +419,8 @@ fn preferences(app: &mut FigApp, ui: &mut egui::Ui, t: &Tokens) {
         if let Some(url) = crate::widgets::text_field_named(ui, egui::Id::unique("pref_publish_server"), &prefs.publish_server, 220.0, name) {
             app.run("pref.publishServer", json!({"url": url}));
         }
-        let usual = prefs.publish_server == figcraft_engine::live::DEFAULT_SERVER;
-        if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the FigCraft server")).clicked() {
+        let usual = prefs.publish_server == bellcraft_engine::live::DEFAULT_SERVER;
+        if crate::widgets::button(ui, tr("Reset"), false, !usual).on_hover_text(tr("Back to the BellCraft server")).clicked() {
             app.run("pref.publishServer", json!({}));
         }
     });
@@ -522,9 +521,9 @@ fn language(app: &mut FigApp, ui: &mut egui::Ui, t: &Tokens) {
 /// suite's `AI-MCP` flag the person's own consent comes first (*Let AI agents use this window*,
 /// `connectAgents`, off by default, as PhotoCraft saves it), then the page's Allow Agent Control and
 /// Control Port. With the flag the ArtCraft Launcher's switch decides (the page has no switch of
-/// its own) and the page adds the folders, When FigCraft is closed and
+/// its own) and the page adds the folders, When BellCraft is closed and
 /// the servers agents can reach. A change runs `pref.agents`, which keeps it in the preferences,
-/// where `figcraft-cli mcp` reads it too.
+/// where `bellcraft-cli mcp` reads it too.
 #[cfg(not(target_arch = "wasm32"))]
 fn agent_settings(app: &mut FigApp, ctx: &Context) {
     use craft_automation::ui::agents::AgentsPage;
@@ -538,7 +537,7 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
         return;
     }
     let settings = app.session.prefs.agents.clone();
-    let consent = figcraft_engine::agents_consent(app.session.prefs.connect_agents);
+    let consent = bellcraft_engine::agents_consent(app.session.prefs.connect_agents);
     let mut next_consent = None;
     // A list the command refused stays in the field to be corrected, rather than going back to the saved one.
     let refused = egui::Id::unique("agent_servers_refused");
@@ -556,13 +555,13 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
             next_consent = Some(!consent);
         }
         if AgentsPage::new(PAGE, &mut draft, &status).mcp_flag(mcp_flag).show(ui).changed {
-            next = draft.get::<figcraft_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
+            next = draft.get::<bellcraft_engine::AgentSettings>(PAGE).filter(|next| *next != settings);
         }
         if !mcp_flag {
             return;
         }
         // The collaboration servers agents may join and publish to, as `--automation-allow-server`
-        // gives them to `figcraft-cli mcp`; none unless the person adds them.
+        // gives them to `bellcraft-cli mcp`; none unless the person adds them.
         ui.add_space(8.0);
         ui.label(tr("Servers agents can reach"));
         next_servers = crate::widgets::multiline_field(
@@ -604,13 +603,13 @@ fn agent_settings(app: &mut FigApp, ctx: &Context) {
 /// primary buttons, and the foreground for Share and active tool buttons.
 fn accent_color(app: &mut FigApp, ui: &mut egui::Ui) {
     let saved = &app.session.prefs.accent;
-    let current = if saved.is_empty() { figcraft_engine::DEFAULT_ACCENT.to_string() } else { saved.clone() };
+    let current = if saved.is_empty() { bellcraft_engine::DEFAULT_ACCENT.to_string() } else { saved.clone() };
     let mut pick = None;
     ui.label(tr("Accent color"));
     // The presets wrap onto more lines where their names (in a longer language, at a larger
     // interface size) don't fit the dialog's width; each keeps its dot beside its name.
     ui.horizontal_wrapped(|ui| {
-        for (name, hex) in figcraft_engine::ACCENT_PRESETS {
+        for (name, hex) in bellcraft_engine::ACCENT_PRESETS {
             let label = match name {
                 "green" => tr("Green"),
                 "blue" => tr("Blue"),
@@ -739,8 +738,8 @@ fn interface_size(app: &mut FigApp, ui: &mut egui::Ui, chosen: f64) {
 mod find_window_tests {
     use egui::accesskit::Role;
     use egui::pos2;
-    use figcraft_doc::NodeId;
-    use figcraft_engine::Session;
+    use bellcraft_doc::NodeId;
+    use bellcraft_engine::Session;
     use serde_json::json;
 
     use crate::layers_drag_tests::Ui;

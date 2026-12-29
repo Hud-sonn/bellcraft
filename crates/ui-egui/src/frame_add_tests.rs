@@ -3,8 +3,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

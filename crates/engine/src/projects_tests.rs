@@ -94,18 +94,18 @@ fn names_are_cleaned_and_capped() {
 fn files_move_into_folders_and_out_and_stay_known() {
     let mut p = Projects::default();
     let northwind = p.create_folder("Northwind", 0).unwrap();
-    assert!(p.touch("/w/logo.figcraft", None, 5));
-    assert!(!p.touch("/w/logo.figcraft", None, 6), "a known file is left as it is");
-    assert_eq!(p.move_files(&paths(&["/w/logo.figcraft", "/w/post.figcraft"]), Some(&northwind), 7).unwrap(), 2);
+    assert!(p.touch("/w/logo.bellcraft", None, 5));
+    assert!(!p.touch("/w/logo.bellcraft", None, 6), "a known file is left as it is");
+    assert_eq!(p.move_files(&paths(&["/w/logo.bellcraft", "/w/post.bellcraft"]), Some(&northwind), 7).unwrap(), 2);
     let back = restarted(&p);
     let inside: Vec<&str> = back.files_in(Some(&northwind)).map(|f| f.path.as_str()).collect();
-    assert_eq!(inside, ["/w/logo.figcraft", "/w/post.figcraft"]);
-    assert_eq!(back.file("/w/logo.figcraft").unwrap().added, 5);
+    assert_eq!(inside, ["/w/logo.bellcraft", "/w/post.bellcraft"]);
+    assert_eq!(back.file("/w/logo.bellcraft").unwrap().added, 5);
     // Out of the folder: still in the library, in no folder.
-    p.move_files(&paths(&["/w/logo.figcraft"]), None, 8).unwrap();
+    p.move_files(&paths(&["/w/logo.bellcraft"]), None, 8).unwrap();
     assert_eq!(p.files_in(Some(&northwind)).count(), 1);
-    assert_eq!(p.file("/w/logo.figcraft").unwrap().folder, None);
-    assert!(p.move_files(&paths(&["/w/a.figcraft"]), Some("f404"), 0).is_err());
+    assert_eq!(p.file("/w/logo.bellcraft").unwrap().folder, None);
+    assert!(p.move_files(&paths(&["/w/a.bellcraft"]), Some("f404"), 0).is_err());
     assert!(p.move_files(&paths(&[""]), None, 0).is_err());
 }
 
@@ -113,16 +113,16 @@ fn files_move_into_folders_and_out_and_stay_known() {
 fn favourite_folders_and_files_come_and_go_without_touching_them() {
     let mut p = Projects::default();
     let northwind = p.create_folder("Northwind", 0).unwrap();
-    p.move_files(&paths(&["/w/a.figcraft"]), Some(&northwind), 0).unwrap();
+    p.move_files(&paths(&["/w/a.bellcraft"]), Some(&northwind), 0).unwrap();
     assert!(p.set_favorite(&Favorite::Folder(northwind.clone()), true, 0).unwrap());
     assert!(!p.set_favorite(&Favorite::Folder(northwind.clone()), true, 0).unwrap(), "once only");
-    assert!(p.set_favorite(&Favorite::File("/w/b.figcraft".into()), true, 0).unwrap());
-    assert!(p.file("/w/b.figcraft").is_some(), "a favourite file joins the library");
+    assert!(p.set_favorite(&Favorite::File("/w/b.bellcraft".into()), true, 0).unwrap());
+    assert!(p.file("/w/b.bellcraft").is_some(), "a favourite file joins the library");
     let back = restarted(&p);
-    assert_eq!(back.favorites, [Favorite::Folder(northwind.clone()), Favorite::File("/w/b.figcraft".into())]);
+    assert_eq!(back.favorites, [Favorite::Folder(northwind.clone()), Favorite::File("/w/b.bellcraft".into())]);
     // Taken out of Favorites: the folder, its file and the file stay.
     p.set_favorite(&Favorite::Folder(northwind.clone()), false, 0).unwrap();
-    p.set_favorite(&Favorite::File("/w/b.figcraft".into()), false, 0).unwrap();
+    p.set_favorite(&Favorite::File("/w/b.bellcraft".into()), false, 0).unwrap();
     assert!(p.favorites.is_empty());
     assert!(p.folder(&northwind).is_some());
     assert_eq!(p.files.len(), 2);
@@ -134,8 +134,8 @@ fn deleting_a_folder_keeps_its_files_in_no_folder() {
     let mut p = Projects::default();
     let northwind = p.create_folder("Northwind", 0).unwrap();
     let social = p.create_folder("Social", 0).unwrap();
-    p.move_files(&paths(&["/w/a.figcraft", "/w/b.figcraft"]), Some(&social), 0).unwrap();
-    p.move_files(&paths(&["/w/c.figcraft"]), Some(&northwind), 0).unwrap();
+    p.move_files(&paths(&["/w/a.bellcraft", "/w/b.bellcraft"]), Some(&social), 0).unwrap();
+    p.move_files(&paths(&["/w/c.bellcraft"]), Some(&northwind), 0).unwrap();
     p.set_favorite(&Favorite::Folder(social.clone()), true, 0).unwrap();
     assert_eq!(p.delete_folder(&social).unwrap(), 2);
     assert!(p.folder(&social).is_none());
@@ -149,9 +149,9 @@ fn deleting_a_folder_keeps_its_files_in_no_folder() {
 #[test]
 fn removing_from_the_library_forgets_only_the_record() {
     let mut p = Projects::default();
-    p.set_favorite(&Favorite::File("/w/a.figcraft".into()), true, 0).unwrap();
-    p.touch("/w/b.figcraft", None, 0);
-    assert_eq!(p.remove_files(&paths(&["/w/a.figcraft", "/w/zzz.figcraft"])), 1);
+    p.set_favorite(&Favorite::File("/w/a.bellcraft".into()), true, 0).unwrap();
+    p.touch("/w/b.bellcraft", None, 0);
+    assert_eq!(p.remove_files(&paths(&["/w/a.bellcraft", "/w/zzz.bellcraft"])), 1);
     assert!(p.favorites.is_empty());
     assert_eq!(p.files.len(), 1);
 }
@@ -160,14 +160,14 @@ fn removing_from_the_library_forgets_only_the_record() {
 fn a_moved_file_is_found_again_with_its_place() {
     let mut p = Projects::default();
     let northwind = p.create_folder("Northwind", 0).unwrap();
-    p.move_files(&paths(&["/old/a.figcraft"]), Some(&northwind), 0).unwrap();
-    p.set_favorite(&Favorite::File("/old/a.figcraft".into()), true, 0).unwrap();
-    p.relink("/old/a.figcraft", "/new/a.figcraft").unwrap();
-    let f = p.file("/new/a.figcraft").unwrap();
+    p.move_files(&paths(&["/old/a.bellcraft"]), Some(&northwind), 0).unwrap();
+    p.set_favorite(&Favorite::File("/old/a.bellcraft".into()), true, 0).unwrap();
+    p.relink("/old/a.bellcraft", "/new/a.bellcraft").unwrap();
+    let f = p.file("/new/a.bellcraft").unwrap();
     assert_eq!(f.folder.as_deref(), Some(northwind.as_str()));
-    assert_eq!(p.favorites, [Favorite::File("/new/a.figcraft".into())]);
-    p.touch("/other.figcraft", None, 0);
-    assert!(p.relink("/new/a.figcraft", "/other.figcraft").is_err(), "a path known already");
+    assert_eq!(p.favorites, [Favorite::File("/new/a.bellcraft".into())]);
+    p.touch("/other.bellcraft", None, 0);
+    assert!(p.relink("/new/a.bellcraft", "/other.bellcraft").is_err(), "a path known already");
     assert!(p.relink("/nope", "/x").is_err());
 }
 
@@ -196,14 +196,14 @@ fn damaged_references_are_repaired_and_counted() {
             {"id": "", "name": "No id"}
         ],
         "files": [
-            {"path": "/a.figcraft", "folder": "gone"},
-            {"path": "/a.figcraft", "folder": "f1"},
+            {"path": "/a.bellcraft", "folder": "gone"},
+            {"path": "/a.bellcraft", "folder": "f1"},
             {"path": ""},
-            {"path": "/b.figcraft", "folder": "f2"}
+            {"path": "/b.bellcraft", "folder": "f2"}
         ],
         "favorites": [
             {"type": "folder", "id": "gone"},
-            {"type": "file", "id": "/c.figcraft"},
+            {"type": "file", "id": "/c.bellcraft"},
             {"type": "folder", "id": "f2"},
             {"type": "folder", "id": "f2"}
         ],
@@ -214,10 +214,10 @@ fn damaged_references_are_repaired_and_counted() {
     assert_eq!(p.folders.len(), 3, "a duplicate id and an empty one go");
     assert_eq!(p.folder("f1").unwrap().name, "A", "the first of a duplicate id stays");
     assert_eq!(p.folder("f3").unwrap().name, UNTITLED);
-    assert_eq!(p.files.len(), 3, "duplicates and empty paths go; /c.figcraft joins as a favourite");
-    assert_eq!(p.file("/a.figcraft").unwrap().folder, None, "its folder was gone");
-    assert_eq!(p.file("/b.figcraft").unwrap().folder.as_deref(), Some("f2"));
-    assert_eq!(p.favorites, [Favorite::File("/c.figcraft".into()), Favorite::Folder("f2".into())]);
+    assert_eq!(p.files.len(), 3, "duplicates and empty paths go; /c.bellcraft joins as a favourite");
+    assert_eq!(p.file("/a.bellcraft").unwrap().folder, None, "its folder was gone");
+    assert_eq!(p.file("/b.bellcraft").unwrap().folder.as_deref(), Some("f2"));
+    assert_eq!(p.favorites, [Favorite::File("/c.bellcraft".into()), Favorite::Folder("f2".into())]);
     assert!(p.next_id > 3);
     // Repaired once, it stays as it is.
     assert_eq!(restarted(&p), p);
@@ -237,7 +237,7 @@ fn text_that_isnt_a_library_is_refused() {
 // The `projects.*` commands.
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-projects-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-projects-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -258,14 +258,14 @@ fn run(s: &mut Session, id: &str, p: serde_json::Value) -> serde_json::Value {
 fn a_saved_file_joins_the_library_and_stays_when_it_leaves_the_recent_files() {
     let dir = temp_dir("saved");
     let mut s = Session::new();
-    let path = dir.join("Logo.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("Logo.bellcraft").to_string_lossy().into_owned();
     run(&mut s, "file.saveAs", json!({"path": path}));
     assert!(s.projects.file(&path).is_some());
     assert!(s.projects.unsaved);
     // Twenty other files later it is no longer recent, and still in the library.
     for i in 0..crate::cmd::file::MAX_RECENT {
         s.projects.unsaved = false;
-        let other = dir.join(format!("other{i}.figcraft")).to_string_lossy().into_owned();
+        let other = dir.join(format!("other{i}.bellcraft")).to_string_lossy().into_owned();
         run(&mut s, "file.saveAs", json!({"path": other}));
     }
     assert!(!s.prefs.recent_files.contains(&path));
@@ -281,13 +281,13 @@ fn folders_files_and_favourites_through_commands() {
     let mut s = kept();
     let northwind = run(&mut s, "projects.createFolder", json!({"name": "NORTHWIND BUILDERS"}))["id"].as_str().unwrap().to_string();
     let social = run(&mut s, "projects.createFolder", json!({"name": "Social Media"}))["id"].as_str().unwrap().to_string();
-    let r = run(&mut s, "projects.moveFiles", json!({"paths": ["/w/post.figcraft"], "folder": social}));
+    let r = run(&mut s, "projects.moveFiles", json!({"paths": ["/w/post.bellcraft"], "folder": social}));
     assert_eq!(r["moved"], 1);
     run(&mut s, "projects.favorite", json!({"folder": northwind}));
-    run(&mut s, "projects.favorite", json!({"path": "/w/post.figcraft", "on": true}));
+    run(&mut s, "projects.favorite", json!({"path": "/w/post.bellcraft", "on": true}));
     run(&mut s, "projects.renameFolder", json!({"id": social, "name": "Social"}));
     let listed = run(&mut s, "projects.list", json!({"folder": social}));
-    assert_eq!(listed["files"][0]["path"], "/w/post.figcraft");
+    assert_eq!(listed["files"][0]["path"], "/w/post.bellcraft");
     assert_eq!(listed["files"][0]["favorite"], true);
     assert_eq!(listed["files"][0]["exists"], false);
     let all = run(&mut s, "projects.list", json!({}));
@@ -299,7 +299,7 @@ fn folders_files_and_favourites_through_commands() {
     let d = run(&mut s, "projects.deleteFolder", json!({"id": social}));
     assert_eq!(d, json!({"files": 1}));
     assert_eq!(s.projects.files.len(), 1);
-    assert_eq!(run(&mut s, "projects.removeFiles", json!({"path": "/w/post.figcraft"}))["removed"], 1);
+    assert_eq!(run(&mut s, "projects.removeFiles", json!({"path": "/w/post.bellcraft"}))["removed"], 1);
     assert!(s.projects.files.is_empty() && s.projects.favorites.is_empty());
 }
 
@@ -318,7 +318,7 @@ fn bad_parameters_are_refused_and_change_nothing() {
         ("projects.favorite", json!({})),
         ("projects.colorFolder", json!({"id": "f9", "color": "red"})),
         ("projects.favorite", json!({"folder": "f9"})),
-        ("projects.relink", json!({"from": "/a", "to": "/definitely/not/here.figcraft"})),
+        ("projects.relink", json!({"from": "/a", "to": "/definitely/not/here.bellcraft"})),
         ("projects.list", json!({"folder": "f9"})),
     ] {
         assert!(s.execute(id, &p).is_err(), "{id} {p}");
@@ -330,36 +330,36 @@ fn bad_parameters_are_refused_and_change_nothing() {
 fn a_malformed_folder_or_path_list_is_refused_whole() {
     let mut s = kept();
     let b = run(&mut s, "projects.createFolder", json!({"name": "B"}))["id"].as_str().unwrap().to_string();
-    run(&mut s, "projects.moveFiles", json!({"paths": ["/w/a.figcraft", "/w/b.figcraft"], "folder": b}));
+    run(&mut s, "projects.moveFiles", json!({"paths": ["/w/a.bellcraft", "/w/b.bellcraft"], "folder": b}));
     let before = s.projects.clone();
     for (id, p) in [
         // Not "no folder": these would take the files out of B.
-        ("projects.moveFiles", json!({"paths": ["/w/a.figcraft"], "folder": {}})),
-        ("projects.moveFiles", json!({"paths": ["/w/a.figcraft"], "folder": 5})),
+        ("projects.moveFiles", json!({"paths": ["/w/a.bellcraft"], "folder": {}})),
+        ("projects.moveFiles", json!({"paths": ["/w/a.bellcraft"], "folder": 5})),
         // One entry that isn't a path: nothing moves or goes.
-        ("projects.moveFiles", json!({"paths": ["/w/a.figcraft", 42]})),
-        ("projects.removeFiles", json!({"paths": ["/w/a.figcraft", null]})),
+        ("projects.moveFiles", json!({"paths": ["/w/a.bellcraft", 42]})),
+        ("projects.removeFiles", json!({"paths": ["/w/a.bellcraft", null]})),
     ] {
         assert!(s.execute(id, &p).is_err(), "{id} {p}");
     }
     assert_eq!(s.projects, before);
     // `null` still means no folder.
-    assert_eq!(run(&mut s, "projects.moveFiles", json!({"paths": ["/w/a.figcraft"], "folder": null}))["moved"], 1);
+    assert_eq!(run(&mut s, "projects.moveFiles", json!({"paths": ["/w/a.bellcraft"], "folder": null}))["moved"], 1);
 }
 
 #[test]
 fn a_moved_file_is_located_again() {
     let dir = temp_dir("relink");
-    let now = dir.join("new.figcraft");
+    let now = dir.join("new.bellcraft");
     std::fs::write(&now, b"x").unwrap();
     let mut s = kept();
     let f = s.projects.create_folder("Northwind", 0).unwrap();
-    s.projects.move_files(&["/missing/old.figcraft".to_string()], Some(&f), 0).unwrap();
-    run(&mut s, "projects.relink", json!({"from": "/missing/old.figcraft", "to": now.to_string_lossy()}));
+    s.projects.move_files(&["/missing/old.bellcraft".to_string()], Some(&f), 0).unwrap();
+    run(&mut s, "projects.relink", json!({"from": "/missing/old.bellcraft", "to": now.to_string_lossy()}));
     assert_eq!(s.projects.file(&now.to_string_lossy()).unwrap().folder.as_deref(), Some(f.as_str()));
     // A folder isn't a file.
-    s.projects.touch("/b.figcraft", None, 0);
-    assert!(s.execute("projects.relink", &json!({"from": "/b.figcraft", "to": dir.to_string_lossy()})).is_err());
+    s.projects.touch("/b.bellcraft", None, 0);
+    assert!(s.execute("projects.relink", &json!({"from": "/b.bellcraft", "to": dir.to_string_lossy()})).is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -379,14 +379,14 @@ fn a_library_text_past_the_size_cap_is_refused() {
 
 #[test]
 fn a_file_is_favourited_only_when_the_library_has_room_for_it() {
-    let files = (0..MAX_FILES).map(|i| ProjectFile { path: format!("/w/{i}.figcraft"), folder: None, added: 0, kind: None }).collect();
+    let files = (0..MAX_FILES).map(|i| ProjectFile { path: format!("/w/{i}.bellcraft"), folder: None, added: 0, kind: None }).collect();
     let mut p = Projects { files, ..Projects::default() };
-    let new = Favorite::File("/w/new.figcraft".into());
+    let new = Favorite::File("/w/new.bellcraft".into());
     assert!(p.set_favorite(&new, true, 0).is_err(), "no room: refused, not shown until the next start");
-    assert!(!p.is_favorite(&new) && p.file("/w/new.figcraft").is_none());
+    assert!(!p.is_favorite(&new) && p.file("/w/new.bellcraft").is_none());
     // One already in it still can be.
-    assert!(p.set_favorite(&Favorite::File("/w/7.figcraft".into()), true, 0).unwrap());
-    assert!(restarted(&p).is_favorite(&Favorite::File("/w/7.figcraft".into())));
+    assert!(p.set_favorite(&Favorite::File("/w/7.bellcraft".into()), true, 0).unwrap());
+    assert!(restarted(&p).is_favorite(&Favorite::File("/w/7.bellcraft".into())));
 }
 
 #[test]
@@ -421,15 +421,15 @@ fn folder_colours_move_the_library_to_a_format_older_builds_refuse() {
 #[test]
 fn a_library_at_its_limits_reads_back_with_its_favourites() {
     // Every file a favourite, and favourites of files past the cap: read in one pass by path.
-    let files: Vec<_> = (0..MAX_FILES).map(|i| json!({"path": format!("/w/{i}.figcraft")})).collect();
-    let favorites: Vec<_> = (0..MAX_FILES + 10).rev().map(|i| json!({"type": "file", "id": format!("/w/{i}.figcraft")})).collect();
+    let files: Vec<_> = (0..MAX_FILES).map(|i| json!({"path": format!("/w/{i}.bellcraft")})).collect();
+    let favorites: Vec<_> = (0..MAX_FILES + 10).rev().map(|i| json!({"type": "file", "id": format!("/w/{i}.bellcraft")})).collect();
     let text = json!({"version": VERSION, "next_id": 1, "files": files, "favorites": favorites}).to_string();
     let (p, fixes) = Projects::from_json(&text).unwrap();
     assert_eq!(p.files.len(), MAX_FILES);
     assert_eq!(p.favorites.len(), MAX_FILES, "the ten past the cap are dropped, the rest kept");
     assert_eq!(fixes, 10);
-    assert!(p.is_favorite(&Favorite::File("/w/0.figcraft".into())));
-    assert!(!p.is_favorite(&Favorite::File(format!("/w/{MAX_FILES}.figcraft"))));
+    assert!(p.is_favorite(&Favorite::File("/w/0.bellcraft".into())));
+    assert!(!p.is_favorite(&Favorite::File(format!("/w/{MAX_FILES}.bellcraft"))));
 }
 
 #[test]
@@ -439,8 +439,8 @@ fn without_an_app_that_keeps_the_library_the_commands_are_refused() {
     for (id, p) in [
         ("projects.list", json!({})),
         ("projects.createFolder", json!({"name": "A"})),
-        ("projects.moveFiles", json!({"path": "/w/a.figcraft"})),
-        ("projects.favorite", json!({"path": "/w/a.figcraft"})),
+        ("projects.moveFiles", json!({"path": "/w/a.bellcraft"})),
+        ("projects.favorite", json!({"path": "/w/a.bellcraft"})),
     ] {
         let e = s.execute(id, &p).unwrap_err();
         assert!(e.to_string().contains("window"), "{id}: {e}");

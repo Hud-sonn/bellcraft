@@ -594,7 +594,7 @@ fn small_model(window: usize, output: usize, reports_output: bool) -> Option<(St
 /// (more than its summary quotes, so a frame with many of them needs a phrase), on a connection
 /// left at its default limits, with the [`small_model`] given; what it saw of each request.
 fn rename_with_small_model(window: usize, output: usize, reports_output: bool, labels: usize) -> Vec<Served> {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let Some(frame) = created(&mut app, json!({"type": "frame", "name": "Frame 1", "x": 0, "y": 0, "width": 300, "height": 200})) else {
         return Vec::new();
     };
@@ -611,7 +611,7 @@ fn rename_with_small_model(window: usize, output: usize, reports_output: bool, l
         created(&mut app, json!({"type": "text", "characters": format!("Delivery option {i}"), "parent": frame, "x": 0, "y": 0}));
     }
     let Some((base, seen)) = small_model(window, output, reports_output) else { return Vec::new() };
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     assert!(p.context_window as usize > window && p.max_tokens as usize > output, "the saved limits are larger");
@@ -728,12 +728,12 @@ fn phrases_the_model_cuts_short_while_joining_them_are_joined_without_it() {
     let names = name_layers(&layers, budget, |request| {
         if request.contains("\nPhrases: ") {
             joining += 1;
-            return Err(figcraft_agent::CUT_SHORT.into());
+            return Err(bellcraft_agent::CUT_SHORT.into());
         }
         if request.contains("\nSummarize: ") {
             if summarize_map(request).values().map(Vec::len).sum::<usize>() > 8 {
                 cut += 1;
-                return Err(figcraft_agent::CUT_SHORT.into());
+                return Err(bellcraft_agent::CUT_SHORT.into());
             }
             return Ok(model_summaries(request, &layers, |texts| {
                 format!("Rows from {} on, each with a label of its own and an action at the end, {}", texts[0], "and more ".repeat(8))
@@ -783,12 +783,12 @@ fn created(app: &mut crate::FigApp, params: Value) -> Option<u64> {
 }
 
 fn name(app: &crate::FigApp, id: u64) -> Option<String> {
-    Some(app.session.doc().ok()?.node(figcraft_doc::NodeId(id))?.name.clone())
+    Some(app.session.doc().ok()?.node(bellcraft_doc::NodeId(id))?.name.clone())
 }
 
 #[test]
 fn a_rename_names_the_selection_in_one_step_and_leaves_the_composer_alone() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 12", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     let rect = created(&mut app, json!({"type": "rectangle", "name": "Rectangle 3", "parent": frame, "x": 0, "y": 0, "width": 50, "height": 50}))
         .expect("a rectangle");
@@ -800,7 +800,7 @@ fn a_rename_names_the_selection_in_one_step_and_leaves_the_composer_alone() {
     let answer = json!({frame.to_string(): "Sign-in card", rect.to_string(): "Card background", hand.to_string(): "Row",
         elsewhere.to_string(): "Hijacked"});
     let (base, received) = stand_in(answer.to_string()).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.agents.providers.push(p);
@@ -858,7 +858,7 @@ pub(crate) fn connect(app: &mut crate::FigApp, answer: String) -> Option<std::sy
 /// [`connect`] to a stand-in whose answers end for `finish` ("length": cut off at its limit).
 pub(crate) fn connect_ending(app: &mut crate::FigApp, answer: String, finish: &'static str) -> Option<std::sync::mpsc::Receiver<String>> {
     let (base, received) = stand_in_ending(answer, finish)?;
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.agents.providers.push(p);
@@ -877,7 +877,7 @@ fn until_answered(app: &mut crate::FigApp) {
 
 #[test]
 fn a_model_that_names_only_part_of_a_large_selection_renames_nothing() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 1", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     let rects: Vec<u64> = (0..CHUNK + 20)
         .filter_map(|i| {
@@ -906,7 +906,7 @@ fn a_model_that_names_only_part_of_a_large_selection_renames_nothing() {
 
 #[test]
 fn names_that_arrive_during_a_drag_wait_for_it_and_make_their_own_undo_step() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 12", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     let rect = created(&mut app, json!({"type": "rectangle", "name": "Rectangle 3", "parent": frame, "x": 0, "y": 0, "width": 50, "height": 50}))
         .expect("a rectangle");
@@ -916,11 +916,11 @@ fn names_that_arrive_during_a_drag_wait_for_it_and_make_their_own_undo_step() {
 
     // A drag starts before the answer is in.
     app.session.begin_interaction("Move").expect("a gesture");
-    let moved = figcraft_doc::NodeId(rect);
+    let moved = bellcraft_doc::NodeId(rect);
     app.session
         .preview(|d, _| {
-            let n = d.node_mut(moved).ok_or(figcraft_engine::EngineError::Other("no layer".into()))?;
-            n.transform = figcraft_geom::Affine::translate((40.0, 0.0)) * n.transform;
+            let n = d.node_mut(moved).ok_or(bellcraft_engine::EngineError::Other("no layer".into()))?;
+            n.transform = bellcraft_geom::Affine::translate((40.0, 0.0)) * n.transform;
             Ok(())
         })
         .expect("dragged");
@@ -942,7 +942,7 @@ fn names_that_arrive_during_a_drag_wait_for_it_and_make_their_own_undo_step() {
 
 #[test]
 fn names_that_arrive_after_switching_to_inspect_are_not_applied() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 12", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     connect(&mut app, json!({frame.to_string(): "Sign-in card"}).to_string()).expect("stand-in");
     let depth = app.session.undo_depth().0;
@@ -957,7 +957,7 @@ fn names_that_arrive_after_switching_to_inspect_are_not_applied() {
 
 #[test]
 fn a_layer_that_took_the_id_of_one_asked_about_is_not_renamed_for_it() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 12", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     let rect = created(&mut app, json!({"type": "rectangle", "name": "Rectangle 3", "parent": frame, "x": 0, "y": 0, "width": 50, "height": 50}))
         .expect("a rectangle");
@@ -979,7 +979,7 @@ fn a_layer_that_took_the_id_of_one_asked_about_is_not_renamed_for_it() {
 
 #[test]
 fn a_layer_left_after_another_selected_one_was_deleted_is_still_renamed() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let kept = created(&mut app, json!({"type": "frame", "name": "Frame 1", "x": 0, "y": 0, "width": 100, "height": 100})).expect("a frame");
     let gone = created(&mut app, json!({"type": "frame", "name": "Frame 2", "x": 200, "y": 0, "width": 100, "height": 100})).expect("a frame");
     connect(&mut app, json!({kept.to_string(): "Header", gone.to_string(): "Footer"}).to_string()).expect("stand-in");
@@ -994,7 +994,7 @@ fn a_layer_left_after_another_selected_one_was_deleted_is_still_renamed() {
 
 #[test]
 fn text_overridden_in_an_instance_tells_the_model_what_its_frame_is() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let button = created(&mut app, json!({"type": "frame", "name": "Frame 1", "x": 0, "y": 0, "width": 100, "height": 40})).expect("a frame");
     created(&mut app, json!({"type": "text", "characters": "Button", "parent": button, "x": 0, "y": 0})).expect("a label");
     let main = app.session.execute("component.create", &json!({"ids": [button]})).ok().and_then(|v| v["id"].as_u64()).expect("a component");
@@ -1005,7 +1005,7 @@ fn text_overridden_in_an_instance_tells_the_model_what_its_frame_is() {
         .ok()
         .and_then(|v| v["id"].as_u64())
         .expect("an instance");
-    let label = app.session.doc().ok().and_then(|d| d.node(figcraft_doc::NodeId(instance)).map(|n| n.children[0].0)).expect("its label");
+    let label = app.session.doc().ok().and_then(|d| d.node(bellcraft_doc::NodeId(instance)).map(|n| n.children[0].0)).expect("its label");
     app.session.execute("node.set", &json!({"id": label, "props": {"characters": "Place order"}})).expect("overridden");
     let listed = app.session.execute("object.renameFromContent", &json!({"ids": [screen], "list": true})).expect("listed");
     let parts = requests(listed["layers"].as_array().map_or(&[][..], Vec::as_slice), &BTreeMap::new());
@@ -1031,7 +1031,7 @@ fn sent_ids(body: &str) -> BTreeSet<u64> {
 
 #[test]
 fn rename_layers_on_one_row_of_a_wider_selection_renames_that_row_only() {
-    let mut u = crate::layers_drag_tests::Ui::new(figcraft_engine::Session::new());
+    let mut u = crate::layers_drag_tests::Ui::new(bellcraft_engine::Session::new());
     let one = created(&mut u.app, json!({"type": "frame", "name": "Frame 1", "x": 0, "y": 0, "width": 100, "height": 100})).expect("a frame");
     let two = created(&mut u.app, json!({"type": "frame", "name": "Frame 2", "x": 200, "y": 0, "width": 100, "height": 100})).expect("a frame");
     let inside = created(&mut u.app, json!({"type": "rectangle", "name": "Rectangle 1", "parent": one, "x": 0, "y": 0, "width": 10, "height": 10}))
@@ -1041,7 +1041,7 @@ fn rename_layers_on_one_row_of_a_wider_selection_renames_that_row_only() {
     u.app.session.execute("select.set", &json!({"ids": [one, two]})).expect("selected");
     u.frame(vec![]);
     // A row of the layers panel opens the menu on that row; the selection stays as it was.
-    u.app.ui.context_menu = Some((egui::Pos2::new(700.0, 300.0), vec![figcraft_doc::NodeId(one)]));
+    u.app.ui.context_menu = Some((egui::Pos2::new(700.0, 300.0), vec![bellcraft_doc::NodeId(one)]));
     u.frame(vec![]);
     let at = crate::live_tests::text_center(&crate::live_tests::flat(&u.frame_output(vec![]).shapes), "Rename layers");
     u.button(at, true);
@@ -1061,7 +1061,7 @@ fn rename_layers_on_one_row_of_a_wider_selection_renames_that_row_only() {
 
 #[test]
 fn a_call_naming_a_file_behind_the_front_tab_is_refused_before_the_model_is_asked() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let frame = created(&mut app, json!({"type": "frame", "name": "Frame 12", "x": 0, "y": 0, "width": 300, "height": 200})).expect("a frame");
     let back = app.session.ds().map(|d| d.uid).expect("a file");
     let received = connect(&mut app, json!({frame.to_string(): "Sign-in card"}).to_string()).expect("stand-in");

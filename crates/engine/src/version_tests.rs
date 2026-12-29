@@ -1,12 +1,12 @@
 //! Version history: save, list, restore (one undo step), rename, delete, duplicate, persistence in
-//! the `.figcraft` file and bad parameters.
+//! the `.bellcraft` file and bad parameters.
 
 use serde_json::{Value, json};
 
 use crate::params::id_of;
 use crate::{EngineError, Session};
 
-fn rect(s: &mut Session, x: f64) -> figcraft_doc::NodeId {
+fn rect(s: &mut Session, x: f64) -> bellcraft_doc::NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10})).unwrap()["id"]).unwrap()
 }
 
@@ -75,7 +75,7 @@ fn rename_delete_duplicate() {
     assert!(s.execute("version.rename", &json!({"index": 0, "name": "   "})).is_err());
     // Long names are clipped.
     s.execute("version.rename", &json!({"index": 1, "name": "x".repeat(5000)})).unwrap();
-    assert_eq!(list(&mut s)[1]["name"].as_str().unwrap().chars().count(), figcraft_format::MAX_VERSION_NAME);
+    assert_eq!(list(&mut s)[1]["name"].as_str().unwrap().chars().count(), bellcraft_format::MAX_VERSION_NAME);
 
     // Duplicate opens the version in a new tab without touching this one.
     let before = count(&s);
@@ -98,9 +98,9 @@ fn rename_delete_duplicate() {
 
 #[test]
 fn duplicate_leaves_comments_in_the_source() {
-    let dir = std::env::temp_dir().join(format!("figcraft-version-dup-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-version-dup-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("copy.figcraft").to_string_lossy().to_string();
+    let path = dir.join("copy.bellcraft").to_string_lossy().to_string();
     let comments = |s: &mut Session| s.execute("comment.list", &json!({"page": "all"})).unwrap()["comments"].as_array().unwrap().len();
     let mut s = Session::new();
     rect(&mut s, 0.0);
@@ -160,12 +160,12 @@ fn bad_indexes_and_ids_are_rejected() {
 #[test]
 fn history_is_capped() {
     let mut s = Session::new();
-    for i in 0..figcraft_format::MAX_VERSIONS {
+    for i in 0..bellcraft_format::MAX_VERSIONS {
         s.execute("file.saveVersion", &json!({"name": format!("v{i}")})).unwrap();
     }
     assert!(matches!(s.execute("file.saveVersion", &json!({})), Err(EngineError::Disabled(..))));
     let l = list(&mut s);
-    assert_eq!(l.len(), figcraft_format::MAX_VERSIONS);
+    assert_eq!(l.len(), bellcraft_format::MAX_VERSIONS);
     // Ids are unique even when saved within the same millisecond.
     let ids: std::collections::BTreeSet<&str> = l.iter().filter_map(|v| v["id"].as_str()).collect();
     assert_eq!(ids.len(), l.len());
@@ -173,9 +173,9 @@ fn history_is_capped() {
 
 #[test]
 fn versions_persist_in_the_file() {
-    let dir = std::env::temp_dir().join(format!("figcraft-versions-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-versions-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("history.figcraft").to_string_lossy().to_string();
+    let path = dir.join("history.bellcraft").to_string_lossy().to_string();
     let mut s = Session::new();
     rect(&mut s, 0.0);
     let one = count(&s);
@@ -206,10 +206,10 @@ fn versions_persist_in_the_file() {
 
 #[test]
 fn restore_preview_and_undo_preserve_snapshot_across_style_and_variable_revisions() {
-    let dir = std::env::temp_dir().join(format!("figcraft-version-restore-lossless-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-version-restore-lossless-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("revisions.figcraft").to_string_lossy().to_string();
+    let path = dir.join("revisions.bellcraft").to_string_lossy().to_string();
 
     let mut s = Session::new();
     let screen2 =
@@ -258,7 +258,7 @@ fn restore_preview_and_undo_preserve_snapshot_across_style_and_variable_revision
 
     // Top-level instance of Card with prototype interactions and custom properties.
     let card_inst = id_of(&s.execute("instance.create", &json!({"component": card_comp, "x": 360, "y": 0})).unwrap()["id"]).unwrap();
-    let copy_of = |s: &Session, src: figcraft_doc::NodeId| -> figcraft_doc::NodeId {
+    let copy_of = |s: &Session, src: bellcraft_doc::NodeId| -> bellcraft_doc::NodeId {
         s.doc()
             .unwrap()
             .subtree(card_inst)
@@ -308,7 +308,7 @@ fn restore_preview_and_undo_preserve_snapshot_across_style_and_variable_revision
     let expected_b = t.docs[dup_b_idx].doc.clone();
     t.execute("doc.switch", &json!({"index": 0})).unwrap();
 
-    let assert_matches = |label: &str, actual: &figcraft_doc::Document, expected: &figcraft_doc::Document| {
+    let assert_matches = |label: &str, actual: &bellcraft_doc::Document, expected: &bellcraft_doc::Document| {
         let actual_interactions: usize = actual.nodes().map(|n| n.interactions.len()).sum();
         let expected_interactions: usize = expected.nodes().map(|n| n.interactions.len()).sum();
         assert_eq!(actual_interactions, expected_interactions, "{label}: interaction count changed");

@@ -5,21 +5,21 @@
 //! them. A cut band is filled as one mesh, so the pieces show no seams where they meet.
 
 use egui::{Color32, Mesh, Pos2, Vec2, pos2, vec2};
-use figcraft_geom::kurbo::PathEl;
-use figcraft_geom::{BezPath, Point};
+use bellcraft_geom::kurbo::PathEl;
+use bellcraft_geom::{BezPath, Point};
 
 /// The most outline edges split into pieces; past it the outline's box stands in.
 const MAX_EDGES: usize = 2_000;
 
 /// An area as disjoint convex pieces (page coordinates), each with its box.
-pub(super) struct ClipArea(Vec<(Vec<Point>, figcraft_geom::Rect)>);
+pub(super) struct ClipArea(Vec<(Vec<Point>, bellcraft_geom::Rect)>);
 
 impl ClipArea {
     /// The area inside closed outline `path` (even-odd), flattened to within `tolerance`.
     pub(super) fn of(path: &BezPath, tolerance: f64) -> Self {
         let edges = edges(path, tolerance);
         if edges.len() > MAX_EDGES {
-            let b = figcraft_geom::Shape::bounding_box(path);
+            let b = bellcraft_geom::Shape::bounding_box(path);
             return Self(vec![(vec![Point::new(b.x0, b.y0), Point::new(b.x1, b.y0), Point::new(b.x1, b.y1), Point::new(b.x0, b.y1)], b)]);
         }
         let mut ys: Vec<f64> = edges.iter().flat_map(|(a, b)| [a.y, b.y]).filter(|y| y.is_finite()).collect();
@@ -39,7 +39,7 @@ impl ClipArea {
             for pair in across.chunks_exact(2) {
                 let (l, r) = (pair[0], pair[1]);
                 let quad = vec![Point::new(l.1, y0), Point::new(r.1, y0), Point::new(r.2, y1), Point::new(l.2, y1)];
-                let b = figcraft_geom::points_bounds(quad.iter().copied()).unwrap_or_default();
+                let b = bellcraft_geom::points_bounds(quad.iter().copied()).unwrap_or_default();
                 pieces.push((quad, b));
             }
         }
@@ -49,7 +49,7 @@ impl ClipArea {
     /// The parts of segment `a`–`b` inside the area, each drawn once: a line along the side two
     /// pieces share lies in both, and drawn from each it would show darker.
     pub(super) fn segment(&self, a: Point, b: Point) -> Vec<(Point, Point)> {
-        let sb = figcraft_geom::Rect::from_points(a, b);
+        let sb = bellcraft_geom::Rect::from_points(a, b);
         let mut spans: Vec<(f64, f64)> = self
             .0
             .iter()
@@ -86,7 +86,7 @@ impl ClipArea {
 
     /// The parts of convex polygon `poly` inside the area, each convex.
     pub(super) fn polygon(&self, poly: &[Point]) -> Vec<Vec<Point>> {
-        let Some(pb) = figcraft_geom::points_bounds(poly.iter().copied()) else { return vec![] };
+        let Some(pb) = bellcraft_geom::points_bounds(poly.iter().copied()) else { return vec![] };
         self.0
             .iter()
             .filter(|(_, b)| overlaps(*b, pb))
@@ -134,7 +134,7 @@ fn edges(path: &BezPath, tolerance: f64) -> Vec<(Point, Point)> {
             out.push((a, b));
         }
     };
-    figcraft_geom::kurbo::flatten(path.iter(), tolerance, |el| match el {
+    bellcraft_geom::kurbo::flatten(path.iter(), tolerance, |el| match el {
         PathEl::MoveTo(p) => {
             push(last, start, &mut out);
             (start, last) = (p, p);
@@ -164,7 +164,7 @@ fn orientation(poly: &[Point]) -> f64 {
     if area >= 0.0 { 1.0 } else { -1.0 }
 }
 
-fn overlaps(a: figcraft_geom::Rect, b: figcraft_geom::Rect) -> bool {
+fn overlaps(a: bellcraft_geom::Rect, b: bellcraft_geom::Rect) -> bool {
     a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1
 }
 

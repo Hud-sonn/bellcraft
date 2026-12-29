@@ -152,7 +152,7 @@ fn the_accent_controls_fit_the_preferences_width() {
         let all = texts(&shapes);
         let at = |s: &str| all.iter().find(|(t, _, _)| t == s).unwrap_or_else(|| panic!("{s} at {scale}x")).clone();
         let left = at("Accent color").1.x;
-        for s in ["Green", "Blue", "Purple", "Orange", "Accent color (hex)", figcraft_engine::DEFAULT_ACCENT] {
+        for s in ["Green", "Blue", "Purple", "Orange", "Accent color (hex)", bellcraft_engine::DEFAULT_ACCENT] {
             let (_, p, size) = at(s);
             assert!(p.x >= left - 0.5 && p.x + size.x <= left + 360.5, "{s} at {scale}x runs out of the dialog: {p:?} {size:?}");
         }
@@ -164,7 +164,7 @@ fn the_accent_is_picked_typed_refused_and_reset_in_preferences() {
     let (mut h, _) = Harness::new();
     let shapes = preferences(&mut h);
     assert!(accent(&h).is_empty(), "the built-in green to start with");
-    assert!(texts(&shapes).iter().any(|(t, _, _)| t == figcraft_engine::DEFAULT_ACCENT), "the field shows the green in force");
+    assert!(texts(&shapes).iter().any(|(t, _, _)| t == bellcraft_engine::DEFAULT_ACCENT), "the field shows the green in force");
 
     // A preset by its name.
     h.click(text_center(&shapes, "Blue"));
@@ -197,7 +197,7 @@ fn the_accent_is_picked_typed_refused_and_reset_in_preferences() {
 fn a_preset_clicked_while_the_hex_field_is_being_edited_wins() {
     let (mut h, _) = Harness::new();
     let shapes = preferences(&mut h);
-    h.click(text_center(&shapes, figcraft_engine::DEFAULT_ACCENT));
+    h.click(text_center(&shapes, bellcraft_engine::DEFAULT_ACCENT));
     h.frame(vec![Event::Text("#123456".into())]);
     let p = text_center(&shapes, "Purple");
     let button = |pressed| Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };

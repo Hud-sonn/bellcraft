@@ -5,9 +5,9 @@
 //! picked with a click goes on playing at the pointer while the button stays down.
 
 use egui::{Color32, CornerRadius, Event, Key, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
-use figcraft_doc::{NodeId, Stamp};
-use figcraft_engine::board::{EMOTE_GAP, EMOTE_SECS, Emote};
-use figcraft_geom::BezPath;
+use bellcraft_doc::{NodeId, Stamp};
+use bellcraft_engine::board::{EMOTE_GAP, EMOTE_SECS, Emote};
+use bellcraft_geom::BezPath;
 use serde_json::json;
 
 use crate::FigApp;
@@ -138,7 +138,7 @@ pub fn open(app: &FigApp) -> bool {
 /// Open the wheel at `at` on screen (the point it places at).
 pub fn open_at(app: &mut FigApp, at: Pos2, now: f64, held: bool) {
     let Ok(of) = app.session.ds().map(|d| (d.uid, d.page)) else { return };
-    let board = app.session.doc().is_ok_and(figcraft_engine::board::is_board);
+    let board = app.session.doc().is_ok_and(bellcraft_engine::board::is_board);
     let p = app.to_page(at);
     app.canvas.wheel = Some(Wheel { at, page: (p.x, p.y), of, hi: None, opened: now, held, pointer: None, keyed: false, board });
 }
@@ -154,7 +154,7 @@ fn key_pressed(ctx: &egui::Context) -> bool {
 /// then miss its release).
 fn try_open(app: &mut FigApp, ctx: &egui::Context) {
     let editing = app.session.ds().is_ok_and(|d| d.text_edit.is_some());
-    let board = app.session.doc().is_ok_and(figcraft_engine::board::is_board);
+    let board = app.session.doc().is_ok_and(bellcraft_engine::board::is_board);
     if !(board || app.session.emote_blocker().is_none())
         || editing
         || gesture(app, ctx)

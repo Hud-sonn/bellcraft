@@ -8,9 +8,9 @@
 //! host exposes no tight/export bounds to plugins, so placements here are the
 //! layer's local box — a tight-crop PNG can sit a stroke/shadow margin away
 //! (see the README). It exports no PNGs and renames nothing: the PNG slices
-//! themselves are exported from FigCraft by hand, following this manifest.
+//! themselves are exported from BellCraft by hand, following this manifest.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify, save_file};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify, save_file};
 use std::collections::HashSet;
 
 /// Layers listed in one manifest, at most (the other examples' limit).
@@ -157,7 +157,7 @@ fn read_node(engine: EngineCall, id: u64) -> Result<NodeRead> {
 
 /// The tight-crop estimate, mirroring the exporter's own framing
 /// (`Node::grow_by_export_effects` in crates/doc, applied by
-/// `figcraft_render::export_bounds`): the local box grown by the stroke's
+/// `bellcraft_render::export_bounds`): the local box grown by the stroke's
 /// outside reach (full weight outside, half at centre, none inside), then by
 /// the combined layer-blur/texture reach (blurs add in quadrature at
 /// 1.5×radius each, texture by its radius when unclipped), then unioned with
@@ -730,7 +730,7 @@ entry!(run);
 #[cfg(test)]
 mod tests {
     use super::{EngineCall, SaveCall};
-    use figcraft_plugin_sdk::{Result, Value};
+    use bellcraft_plugin_sdk::{Result, Value};
 
     /// Serializes the tests: they share the one fake document and saved capture.
     static TEST_LOCK: Mutex<()> = Mutex::new(());
@@ -842,7 +842,7 @@ mod tests {
                 kids.insert(60, vec![61]);
                 extras.insert(
                     61,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "strokeWeight": 4,
                         "strokeAlign": "outside",
                         "effects": [{"type": "dropShadow", "visible": true, "offset": [6, 10], "radius": 8, "spread": 2}],
@@ -865,7 +865,7 @@ mod tests {
                 nodes.insert(61, ("hand_hour".to_string(), "RECTANGLE".to_string(), (100.0, 200.0, 20.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![61]);
-                extras.insert(61, figcraft_plugin_sdk::json!({"strokeWeight": 4, "strokeAlign": "outside", "strokeSides": [0, 0, 0, 4]}));
+                extras.insert(61, bellcraft_plugin_sdk::json!({"strokeWeight": 4, "strokeAlign": "outside", "strokeSides": [0, 0, 0, 4]}));
             }
             8 => {
                 // Unclipped inner frame 70 (clip:false) with spread shadow; its
@@ -878,7 +878,7 @@ mod tests {
                 kids.insert(70, vec![71]);
                 extras.insert(
                     70,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "clip": false,
                         "effects": [{"type": "dropShadow", "visible": true, "offset": [-10, 0], "radius": 4, "spread": 6}],
                     }),
@@ -900,7 +900,7 @@ mod tests {
                 nodes.insert(61, ("hand_hour".to_string(), "RECTANGLE".to_string(), (100.0, 200.0, 20.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![61]);
-                extras.insert(61, figcraft_plugin_sdk::json!({"strokeSides": ["left", 0, 0, 0]}));
+                extras.insert(61, bellcraft_plugin_sdk::json!({"strokeSides": ["left", 0, 0, 0]}));
             }
             11 => {
                 // 20px rect mask (71) over a 60px filled child (72) inside group 70.
@@ -911,7 +911,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70]);
                 kids.insert(70, vec![71, 72]);
-                extras.insert(71, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
             }
             12 => {
                 // Layer cap cuts inside group 70: 65 -> 70 -> 10,001 rects.
@@ -938,7 +938,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70]);
                 kids.insert(70, vec![71, 72]);
-                extras.insert(71, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
             }
             14 => {
                 // Region-painted vector beside a filled rect: the vector has no
@@ -950,7 +950,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70]);
                 kids.insert(70, vec![71, 72]);
-                extras.insert(72, figcraft_plugin_sdk::json!({"fills": []}));
+                extras.insert(72, bellcraft_plugin_sdk::json!({"fills": []}));
             }
             15 => {
                 // Visible mask, invisible mask, then a 60px rect: the invisible
@@ -963,8 +963,8 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70]);
                 kids.insert(70, vec![71, 72, 73]);
-                extras.insert(71, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
-                extras.insert(72, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false, "visible": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(72, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false, "visible": false}));
             }
             16 => {
                 // Outer group 80 consumed under frame-mask 70, which itself holds
@@ -980,8 +980,8 @@ mod tests {
                 kids.insert(60, vec![80]);
                 kids.insert(80, vec![70, 73]);
                 kids.insert(70, vec![71, 72]);
-                extras.insert(70, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
-                extras.insert(71, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(70, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
             }
             17 => {
                 // Cap cut after an invisible child: 9,998 fillers, group 70, its
@@ -999,7 +999,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, top);
                 kids.insert(70, vec![71, 72]);
-                extras.insert(71, figcraft_plugin_sdk::json!({"visible": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"visible": false}));
             }
             18 => {
                 // Maintainer mask-run example: 20px mask over siblings at
@@ -1014,7 +1014,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70]);
                 kids.insert(70, vec![71, 72, 73, 74]);
-                extras.insert(71, figcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
+                extras.insert(71, bellcraft_plugin_sdk::json!({"isMask": true, "showMask": false}));
             }
             19 => {
                 // Fully hidden outside stroke (left side 4px): exporter draws no
@@ -1025,7 +1025,7 @@ mod tests {
                 kids.insert(60, vec![61]);
                 extras.insert(
                     61,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "strokeWeight": 4,
                         "strokeAlign": "outside",
                         "strokeSides": [0, 0, 0, 4],
@@ -1042,7 +1042,7 @@ mod tests {
                 kids.insert(60, vec![61]);
                 extras.insert(
                     61,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "strokeWeight": 4,
                         "strokeAlign": "outside",
                         "strokeSides": [0, 0, 0, 4],
@@ -1067,7 +1067,7 @@ mod tests {
                 kids.insert(70, vec![71, 72]);
                 extras.insert(
                     71,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "fills": [],
                         "strokes": [{"visible": true}],
                         "strokeWeight": 0,
@@ -1085,7 +1085,7 @@ mod tests {
                 kids.insert(60, vec![82]);
                 extras.insert(
                     82,
-                    figcraft_plugin_sdk::json!({
+                    bellcraft_plugin_sdk::json!({
                         "strokes": [{"visible": true}],
                         "strokeWeight": 0,
                         "strokeAlign": "outside",
@@ -1141,7 +1141,7 @@ mod tests {
                     }
                 }
                 let limit = params.get("limit").and_then(Value::as_u64).unwrap_or(100) as usize;
-                Ok(figcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
+                Ok(bellcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
             }
             "node.get" => {
                 let id = params["id"].as_u64().unwrap_or_default();
@@ -1157,12 +1157,12 @@ mod tests {
                 let kids = FAKE_KIDS.lock().map(|g| g.get(&id).cloned().unwrap_or_default()).unwrap_or_default();
                 match found {
                     Some((name, ty, (x, y, w, h))) => {
-                        let mut reply = figcraft_plugin_sdk::json!({
+                        let mut reply = bellcraft_plugin_sdk::json!({
                             "id": id, "name": name, "type": ty,
                             "absoluteBounds": {"x": x, "y": y, "width": w, "height": h},
                             "fills": [{"visible": true}],
                             "strokes": [{"visible": true}],
-                            "children": kids.iter().map(|k| figcraft_plugin_sdk::json!({"id": k})).collect::<Vec<_>>(),
+                            "children": kids.iter().map(|k| bellcraft_plugin_sdk::json!({"id": k})).collect::<Vec<_>>(),
                         });
                         if let Ok(guard) = FAKE_EXTRAS.lock()
                             && let Some(extra) = guard.get(&id).and_then(Value::as_object)
@@ -1297,7 +1297,7 @@ mod tests {
         // The reviewer's example, verbatim: unrotated filled rect 20 wide at the
         // origin, drop shadow blur 8 offset +10x, spread 0. The exporter frames
         // the crop at 1.0x radius — x = 0..38 — and so must the estimate.
-        let effects = figcraft_plugin_sdk::json!([{"type": "dropShadow", "visible": true, "offset": [10, 0], "radius": 8, "spread": 0}]);
+        let effects = bellcraft_plugin_sdk::json!([{"type": "dropShadow", "visible": true, "offset": [10, 0], "radius": 8, "spread": 0}]);
         let (tight, reliable) = super::tight_estimate((0.0, 0.0, 20.0, 20.0), "RECTANGLE", None, None, &Value::Null, None, &effects, false);
         assert_eq!(tight, (0.0, -8.0, 38.0, 36.0));
         assert!(reliable, "the exporter formula accounts for this shadow exactly");

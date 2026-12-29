@@ -1,19 +1,19 @@
 //! `motion.export {format: "json"}`: a page's Motion timeline as versioned JSON for developers.
 //!
-//! The file is FigCraft's own format, documented in `docs/mcp.md` (Motion as JSON): the timeline
+//! The file is BellCraft's own format, documented in `docs/mcp.md` (Motion as JSON): the timeline
 //! settings, then every animated layer by id and name with its keyframe tracks and clips, hidden
 //! ones included with `visible: false`. Values and easings are written out explicitly
 //! rather than through the document's serde, so the format only changes with its `version`.
 
 use crate::{Result, bad};
-use figcraft_doc::anim::motion::{self, AnimProperty, AnimValue, Clip, ClipKind, ClipRepeat, Ease, Track};
-use figcraft_doc::{Document, NodeId};
-use figcraft_geom::Vec2;
+use bellcraft_doc::anim::motion::{self, AnimProperty, AnimValue, Clip, ClipKind, ClipRepeat, Ease, Track};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_geom::Vec2;
 use serde_json::{Value, json};
 
 const CMD: &str = "motion.export";
 /// Identifies the file; `version` goes up when a reader would misread a newer file.
-const FORMAT: &str = "figcraft.motion";
+const FORMAT: &str = "bellcraft.motion";
 const VERSION: u32 = 1;
 
 /// The JSON file of `ids` (layers of `page`), or why there is nothing to export.

@@ -5,7 +5,7 @@ use super::{
     remove_flags, removed_index, style_picker, tr, trf, trn, vec2, widgets,
 };
 use crate::property_rows::PropertyKind;
-use figcraft_doc::{Shader, ShaderPattern};
+use bellcraft_doc::{Shader, ShaderPattern};
 
 /// Draw the effect list with add/style/type/toggle/remove/reorder, open settings, and keep an
 /// open picker and settings flags aligned when rows move or are removed.
@@ -166,7 +166,7 @@ fn effect_settings(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, e: &
         None => {}
     };
     // A new colour for the effect (`secondary`: a duo noise's or a shader's second colour).
-    let edit_color = |app: &mut FigApp, secondary: bool, c: figcraft_color::Color, scrub: Option<bool>| {
+    let edit_color = |app: &mut FigApp, secondary: bool, c: bellcraft_color::Color, scrub: Option<bool>| {
         let mut e2 = e.clone();
         if let Some(slot) = e2.color_mut(secondary) {
             *slot = c;
@@ -416,7 +416,7 @@ fn effect_settings(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, e: &
 fn shader_code(ui: &mut Ui, i: usize, sh: &Shader) -> Option<String> {
     widgets::sublabels(ui, tr("Code"), None);
     let out = widgets::code_field(ui, Id::unique(("fx_code", i)), &sh.source, "0.5 + 0.5 * sin(tau * x)", 5);
-    if let Err(err) = figcraft_doc::ShaderProgram::check(&sh.source, &sh.params) {
+    if let Err(err) = bellcraft_doc::ShaderProgram::check(&sh.source, &sh.params) {
         let line = sh.source.chars().take(err.at).filter(|c| *c == '\n').count() + 1;
         let args: Vec<(&str, &dyn std::fmt::Display)> = err.args.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();
         let message = trf(err.template, &args);
@@ -426,7 +426,7 @@ fn shader_code(ui: &mut Ui, i: usize, sh: &Shader) -> Option<String> {
 }
 
 /// Applies a new colour to an effect: (app, secondary colour, colour, scrubbing: `Some(done)`).
-type ColorEdit<'a> = dyn Fn(&mut FigApp, bool, figcraft_color::Color, Option<bool>) + 'a;
+type ColorEdit<'a> = dyn Fn(&mut FigApp, bool, bellcraft_color::Color, Option<bool>) + 'a;
 
 /// Effect `i` of `ids` as the document holds it now, when it is still `e` apart from its visibility
 /// (`None` once it was removed, replaced or changed).
@@ -459,7 +459,7 @@ fn fx_color(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], i: usize, e: &Effect,
     let sw = widgets::swatch(ui, &Paint::solid(c), 16.0);
     app.picker_control(crate::colorpicker::PickerTarget::Effect { ids: ids.to_vec(), index: i, secondary }, &sw);
     if let Some(h) = widgets::text_field(ui, Id::unique(("fx_c", i, secondary)), &c.to_hex(), 80.0, "")
-        && let Some(nc) = figcraft_color::Color::from_hex_or_name(&h)
+        && let Some(nc) = bellcraft_color::Color::from_hex_or_name(&h)
     {
         edit(app, secondary, nc.with_alpha(c.a), None);
     }
@@ -691,7 +691,7 @@ fn grid_settings(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], list: &[LayoutGr
         {
             app.refresh_picker_control(&open, &sw);
         }
-        if let Some(c) = hex.and_then(|h| figcraft_color::Color::from_hex_or_name(&h)) {
+        if let Some(c) = hex.and_then(|h| bellcraft_color::Color::from_hex_or_name(&h)) {
             app.run("node.set", set(&|x| x.color = c.with_alpha(x.color.a)));
         }
         app.field_run(e, "node.set", |v| set(&|x| x.color = x.color.with_alpha((v / 100.0).clamp(0.0, 1.0) as f32)));

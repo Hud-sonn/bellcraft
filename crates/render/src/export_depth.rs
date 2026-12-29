@@ -1,6 +1,6 @@
 //! Preflight for vector exports, including subtrees rendered into embedded images.
 
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::{Document, NodeId};
 
 /// Maximum descendant depth for SVG/PDF export; each selected root is at depth zero.
 pub const MAX_EXPORT_DEPTH: usize = 256;
@@ -62,7 +62,7 @@ pub fn check_export_depth_with_hidden(doc: &Document, roots: &[NodeId], include_
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_doc::NodeKind;
+    use bellcraft_doc::NodeKind;
 
     #[test]
     fn export_depth_preflight_refuses_a_cyclic_subtree() {

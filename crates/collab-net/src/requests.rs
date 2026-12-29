@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use figcraft_collab::Replica;
-use figcraft_collab::message::{Access, Admin, AdminReply, NewLink, ServerReads};
-use figcraft_doc::Document;
-use figcraft_engine::live::{Published, Shared, SharedLink};
+use bellcraft_collab::Replica;
+use bellcraft_collab::message::{Access, Admin, AdminReply, NewLink, ServerReads};
+use bellcraft_doc::Document;
+use bellcraft_engine::live::{Published, Shared, SharedLink};
 
 use crate::invite::{Endpoint, Invite};
 
@@ -20,7 +20,7 @@ pub struct Publish {
     pub name: String,
     pub doc: Arc<Document>,
     /// Share the file once it is there: links and join codes for others
-    /// ([`Event::Shared`](figcraft_engine::live::Event::Shared)).
+    /// ([`Event::Shared`](bellcraft_engine::live::Event::Shared)).
     pub share: bool,
     /// When the links for others stop opening (seconds since 1970; `None`: never).
     pub expires: Option<u64>,
@@ -81,7 +81,7 @@ pub(crate) fn upload(name: &str, doc: &Document, reads: ServerReads) -> Result<A
         return Err(NO_REPEATS.into());
     }
     let snapshot = Replica::new(doc.clone()).snapshot().map_err(|e| e.to_string())?;
-    let snapshot = if reads.node_guid { snapshot } else { figcraft_collab::change::strip_guid_changes(snapshot) };
+    let snapshot = if reads.node_guid { snapshot } else { bellcraft_collab::change::strip_guid_changes(snapshot) };
     Ok(Admin::Publish { name: name.to_string(), snapshot })
 }
 
@@ -219,21 +219,21 @@ mod key_tests {
     /// current one derives tokens for the tokenless creations. Proven capable, they ride along.
     #[test]
     fn an_upload_carries_no_token_properties() {
-        use figcraft_collab::change::Prop;
-        use figcraft_doc::NodeKind;
+        use bellcraft_collab::change::Prop;
+        use bellcraft_doc::NodeKind;
         let mut doc = Document::new("Up");
         let page = doc.first_page().unwrap();
         doc.create(page, NodeKind::Rectangle, "R", 0.0, 0.0, 10.0, 10.0).unwrap();
         let Admin::Publish { snapshot, .. } = super::upload("Up", &doc, ServerReads::default()).unwrap() else { panic!("publish") };
         assert!(
             snapshot.iter().all(|c| match c {
-                figcraft_collab::Change::Create { props, .. } => props.iter().all(|(p, _)| *p != Prop::Guid),
-                figcraft_collab::Change::Set { prop, .. } => *prop != Prop::Guid,
+                bellcraft_collab::Change::Create { props, .. } => props.iter().all(|(p, _)| *p != Prop::Guid),
+                bellcraft_collab::Change::Set { prop, .. } => *prop != Prop::Guid,
                 _ => true,
             }),
             "no token property in the upload: {snapshot:?}"
         );
-        assert!(snapshot.iter().any(|c| matches!(c, figcraft_collab::Change::Create { .. })), "the layers still upload: {snapshot:?}");
+        assert!(snapshot.iter().any(|c| matches!(c, bellcraft_collab::Change::Create { .. })), "the layers still upload: {snapshot:?}");
         // Proven capable (the ReadyGuid answer): the exact tokens ride along untouched — the
         // page's minted token, and an explicit zero stays zero (never reminted or derived).
         let page_guid = doc.node(page).unwrap().guid;
@@ -241,15 +241,15 @@ mod key_tests {
             panic!("publish")
         };
         assert!(
-            snapshot.iter().any(|c| matches!(c, figcraft_collab::Change::Create { id, props, .. } if *id == page && props.iter().any(|(p, v)| *p == Prop::Guid && *v == figcraft_collab::Json::of(&page_guid).unwrap()))),
+            snapshot.iter().any(|c| matches!(c, bellcraft_collab::Change::Create { id, props, .. } if *id == page && props.iter().any(|(p, v)| *p == Prop::Guid && *v == bellcraft_collab::Json::of(&page_guid).unwrap()))),
             "the exact minted token for a capable server: {snapshot:?}"
         );
-        doc.node_mut(page).unwrap().guid = figcraft_doc::NodeGuid::ZERO;
+        doc.node_mut(page).unwrap().guid = bellcraft_doc::NodeGuid::ZERO;
         let Admin::Publish { snapshot, .. } = super::upload("Up", &doc, ServerReads { node_guid: true, repeat: false }).unwrap() else {
             panic!("publish")
         };
         assert!(
-            snapshot.iter().any(|c| matches!(c, figcraft_collab::Change::Create { id, props, .. } if *id == page && props.iter().any(|(p, v)| *p == Prop::Guid && *v == figcraft_collab::Json::of(&figcraft_doc::NodeGuid::ZERO).unwrap()))),
+            snapshot.iter().any(|c| matches!(c, bellcraft_collab::Change::Create { id, props, .. } if *id == page && props.iter().any(|(p, v)| *p == Prop::Guid && *v == bellcraft_collab::Json::of(&bellcraft_doc::NodeGuid::ZERO).unwrap()))),
             "an explicit zero stays zero: {snapshot:?}"
         );
     }
@@ -258,13 +258,13 @@ mod key_tests {
     /// couldn't decode the property, and dropping it would publish another drawing.
     #[test]
     fn an_upload_with_a_repeat_needs_a_server_that_reads_repeats() {
-        use figcraft_doc::NodeKind;
+        use bellcraft_doc::NodeKind;
         let mut doc = Document::new("Up");
         let page = doc.first_page().unwrap();
         let g = doc.create(page, NodeKind::Group, "G", 0.0, 0.0, 10.0, 10.0).unwrap();
         let tokens = ServerReads { node_guid: true, repeat: false };
         assert!(super::upload("Up", &doc, tokens).is_ok(), "nothing repeated: uploads");
-        doc.node_mut(g).unwrap().repeat = Some(Box::new(figcraft_doc::Repeat { kind: figcraft_doc::RepeatKind::Radial, count: 8, offset: 20.0 }));
+        doc.node_mut(g).unwrap().repeat = Some(Box::new(bellcraft_doc::Repeat { kind: bellcraft_doc::RepeatKind::Radial, count: 8, offset: 20.0 }));
         assert_eq!(super::upload("Up", &doc, tokens).err().as_deref(), Some(NO_REPEATS), "an older server is refused");
         assert!(super::upload("Up", &doc, ServerReads::ALL).is_ok(), "a server that reads repeats takes it");
     }

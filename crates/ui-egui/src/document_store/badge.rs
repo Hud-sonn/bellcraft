@@ -39,7 +39,7 @@ pub fn save_state_badge(ctx: &egui::Context, state: SaveState, mirrored: bool) -
     let asks = matches!(state, SaveState::Conflict(_));
     let (corner, x) = if mirrored { (Align2::LEFT_TOP, CORNER_ROOM) } else { (Align2::RIGHT_TOP, -CORNER_ROOM) };
     let shown =
-        Area::new(Id::unique("figcraft_document_save_state")).order(Order::Middle).anchor(corner, [x, 0.0]).interactable(asks).show(ctx, |ui| {
+        Area::new(Id::unique("bellcraft_document_save_state")).order(Order::Middle).anchor(corner, [x, 0.0]).interactable(asks).show(ctx, |ui| {
             ui.set_height(crate::tabs::HEIGHT);
             ui.horizontal_centered(|ui| {
                 if asks {
@@ -139,7 +139,7 @@ pub fn opening_message(opening: Opening) -> &'static str {
         Opening::Incomplete => tr(
             "This document can't be opened in full here: some of its layers, images, versions or branches couldn't be read. It stays closed, as saving it would lose them. Nothing was changed.",
         ),
-        Opening::NewerVersion => tr("A newer version of FigCraft keeps the documents here. Reload the page to get it. Nothing was changed."),
+        Opening::NewerVersion => tr("A newer version of BellCraft keeps the documents here. Reload the page to get it. Nothing was changed."),
     }
 }
 
@@ -167,5 +167,5 @@ pub fn stopped_message(changes: LastChanges, unsaved: usize, kept: Option<usize>
         (LastChanges::Lost, None) if unsaved > 1 => tr("Neither this document's last changes nor the other unsaved files could be saved."),
         (LastChanges::Lost, None) => tr("This document's last changes couldn't be saved."),
     };
-    format!("{} {next}", tr("FigCraft stopped because of an internal error."))
+    format!("{} {next}", tr("BellCraft stopped because of an internal error."))
 }

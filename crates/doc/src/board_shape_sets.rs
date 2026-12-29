@@ -1,9 +1,9 @@
 //! The sets board shapes come in, which the More shapes panel shows and searches, and the outlines
 //! only those sets have: architecture and network symbols, UML activity and state symbols, and
-//! journey and site map blocks, all drawn for FigCraft.
+//! journey and site map blocks, all drawn for BellCraft.
 
-use figcraft_geom::kurbo::{Ellipse, RoundedRect};
-use figcraft_geom::{BezPath, Rect, Shape};
+use bellcraft_geom::kurbo::{Ellipse, RoundedRect};
+use bellcraft_geom::{BezPath, Rect, Shape};
 
 use crate::BoardShape;
 use crate::board::{circle, with_lines};

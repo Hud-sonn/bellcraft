@@ -21,7 +21,7 @@ fn the_folders_a_hidden_file_can_be_moved_to_are_the_ones_the_flatpak_grants() {
 
 #[test]
 fn a_missing_file_is_blamed_on_the_sandbox_only_where_its_folder_is_hidden() {
-    let dir = std::env::temp_dir().join(format!("figcraft-hidden-by-sandbox-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-hidden-by-sandbox-{}", std::process::id()));
     let (shown, home) = (dir.join("Pictures"), dir.join("home"));
     std::fs::create_dir_all(&shown).unwrap();
     std::fs::create_dir_all(&home).unwrap();

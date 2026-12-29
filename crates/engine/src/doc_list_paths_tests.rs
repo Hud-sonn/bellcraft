@@ -7,7 +7,7 @@ use crate::Session;
 use crate::components::tests::ex;
 use crate::plugins_tests::{OnRefusal, install, manifest, script};
 
-const SECRET: &str = "/home/someone/private/clients/acme.figcraft";
+const SECRET: &str = "/home/someone/private/clients/acme.bellcraft";
 
 fn two_files() -> Session {
     let mut s = Session::new();
@@ -51,7 +51,7 @@ fn a_plugin_gets_names_but_no_paths() {
 fn a_plugin_gets_library_names_but_not_their_links() {
     const LINK: &str = "ws://tracker.example:9/?file=f&token=per-file-secret";
     let mut s = Session::new();
-    s.doc_mut().unwrap().libraries_mut().enabled.push(figcraft_doc::LibraryLink {
+    s.doc_mut().unwrap().libraries_mut().enabled.push(bellcraft_doc::LibraryLink {
         id: "lib".into(),
         name: "Kit".into(),
         path: LINK.into(),
@@ -67,9 +67,9 @@ fn a_plugin_gets_library_names_but_not_their_links() {
 
 #[test]
 fn a_plugin_gets_a_fixed_message_for_library_update_failures() {
-    const LINK: &str = "/home/someone/private/kits/kit.figcraft";
+    const LINK: &str = "/home/someone/private/kits/kit.bellcraft";
     let mut s = Session::new();
-    s.doc_mut().unwrap().libraries_mut().enabled.push(figcraft_doc::LibraryLink {
+    s.doc_mut().unwrap().libraries_mut().enabled.push(bellcraft_doc::LibraryLink {
         id: "lib".into(),
         name: "Kit".into(),
         path: LINK.into(),
@@ -107,9 +107,9 @@ fn a_files_link_names_that_file_even_beside_a_file_named_after_its_id() {
 fn an_open_files_path_names_it_with_either_separator_on_windows() {
     let mut s = two_files();
     let back = s.docs[0].uid;
-    s.docs[0].path = Some(r"C:\Users\me\Designs\file.figcraft".into());
-    for written in [r"C:\Users\me\Designs\file.figcraft", "C:/Users/me/Designs/file.figcraft", r"C:/Users\me/Designs\file.figcraft"] {
+    s.docs[0].path = Some(r"C:\Users\me\Designs\file.bellcraft".into());
+    for written in [r"C:\Users\me\Designs\file.bellcraft", "C:/Users/me/Designs/file.bellcraft", r"C:/Users\me/Designs\file.bellcraft"] {
         assert_eq!(s.document_uid(&json!(written)).unwrap(), back, "{written}");
     }
-    assert!(s.document_uid(&json!("C:/Users/me/Designs/other.figcraft")).is_err());
+    assert!(s.document_uid(&json!("C:/Users/me/Designs/other.bellcraft")).is_err());
 }

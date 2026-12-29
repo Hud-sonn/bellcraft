@@ -61,7 +61,7 @@ fn generate_from_the_composer(answer: &str, typed: &str) -> Option<crate::FigApp
 
 /// [`generate_from_the_composer`] with a model whose answer ends for `finish` ("length": cut off).
 fn generate_ending(answer: &str, finish: &'static str, typed: &str) -> Option<crate::FigApp> {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     crate::rename_layers_tests::connect_ending(&mut app, answer.to_string(), finish)?;
     app.chat.draft = typed.to_string();
     app.run("vector.generate", json!({"prompt": typed.trim()}))?;
@@ -102,7 +102,7 @@ fn an_answer_cut_off_at_the_length_limit_says_what_the_importer_found_and_places
     assert_eq!(layers_on_page(&app), 0, "nothing placed");
     assert_eq!(app.chat.draft, "a settings gear");
     let said = app.ui.toast.as_ref().map(|(m, _)| m.clone()).unwrap_or_default();
-    assert!(said.contains(figcraft_agent::CUT_SHORT) && said.contains("can't be imported"), "{said}");
+    assert!(said.contains(bellcraft_agent::CUT_SHORT) && said.contains("can't be imported"), "{said}");
 }
 
 #[test]

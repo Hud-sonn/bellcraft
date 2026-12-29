@@ -63,7 +63,7 @@ fn image_filters_import_from_current_container_and_skip_ambiguous_data() {
     let (doc, warnings) = import(&bytes, "ImageFilters.fig").unwrap();
     let get = |name: &str| {
         let node = doc.nodes().find(|node| node.name == name).unwrap();
-        let figcraft_doc::color::PaintKind::Image(image) = &node.fills[0].kind else { panic!("{name} is not an image fill") };
+        let bellcraft_doc::color::PaintKind::Image(image) = &node.fills[0].kind else { panic!("{name} is not an image fill") };
         image
     };
     let current = get("Current");
@@ -85,7 +85,7 @@ fn image_filters_import_from_current_container_and_skip_ambiguous_data() {
         assert!(warnings.iter().any(|w| w.contains(field)), "missing {field} warning: {warnings:?}");
     }
     assert!(!warnings.iter().any(|w| w.contains("approximate renderer")), "{warnings:?}");
-    assert_eq!(current.filters.model, figcraft_doc::color::ImageFilterModel::DesignArchive);
+    assert_eq!(current.filters.model, bellcraft_doc::color::ImageFilterModel::DesignArchive);
 }
 
 #[test]
@@ -112,17 +112,17 @@ fn warnings_naming_unknown_filter_fields_are_capped() {
 #[test]
 fn image_adjustments_survive_a_fig_export() {
     let (mut doc, _) = import(&image_filter_fixture(), "ImageFilters.fig").unwrap();
-    let filters_of = |doc: &figcraft_doc::Document, name: &str| {
+    let filters_of = |doc: &bellcraft_doc::Document, name: &str| {
         let node = doc.nodes().find(|node| node.name == name).unwrap();
-        let figcraft_doc::color::PaintKind::Image(image) = &node.fills[0].kind else { panic!("{name} is not an image fill") };
+        let bellcraft_doc::color::PaintKind::Image(image) = &node.fills[0].kind else { panic!("{name} is not an image fill") };
         image.filters
     };
     // Values a document can hold and the file can't: out of range, and not a number.
-    let ids: Vec<figcraft_doc::NodeId> = doc.ids().collect();
+    let ids: Vec<bellcraft_doc::NodeId> = doc.ids().collect();
     for id in ids {
         let Some(node) = doc.node_mut(id) else { continue };
         let name = node.name.clone();
-        let Some(figcraft_doc::color::PaintKind::Image(image)) = node.fills.first_mut().map(|p| &mut p.kind) else { continue };
+        let Some(bellcraft_doc::color::PaintKind::Image(image)) = node.fills.first_mut().map(|p| &mut p.kind) else { continue };
         match name.as_str() {
             "Legacy" => image.filters.exposure = 5.0,
             "Explicit neutral" => image.filters.contrast = f32::NAN,

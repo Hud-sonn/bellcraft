@@ -3,13 +3,13 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use figcraft_color::{BlendMode, Paint, PaintKind};
-use figcraft_doc::{
+use bellcraft_color::{BlendMode, Paint, PaintKind};
+use bellcraft_doc::{
     Blur, BlurType, BoolOp, Brush, Document, Effect, EffectKind, ExportFormat, ExportSetting, Glass, GridAlign, GridKind, LayoutGrid,
     MAX_BLUR_RADIUS, MaskType, Node, NodeId, NodeKind, Noise, NoiseMode, Shadow, StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, Texture,
     VariableType, WidthPoint, WidthPreset, WidthProfile,
 };
-use figcraft_engine::cmd::lists::{moved_index, removed_index};
+use bellcraft_engine::cmd::lists::{moved_index, removed_index};
 use serde_json::{Value, json};
 
 use crate::a11y::{self, Tip};
@@ -287,14 +287,14 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     ui.painter().line_segment([tabs.left_bottom(), tabs.right_bottom()], Stroke::new(1.0, t.border));
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
-        if app.session.tool.tool == figcraft_engine::ToolId::Comment {
+        if app.session.tool.tool == bellcraft_engine::ToolId::Comment {
             crate::comments::panel(app, ui);
             ui.add_space(80.0);
             return;
         }
         match app.ui.right_tab {
             // The Frame tool shows the frame presets.
-            RightTab::Design if app.session.tool.tool == figcraft_engine::ToolId::Frame => crate::frame_presets::panel(app, ui),
+            RightTab::Design if app.session.tool.tool == bellcraft_engine::ToolId::Frame => crate::frame_presets::panel(app, ui),
             RightTab::Design => design(app, ui),
             RightTab::Prototype => crate::proto_panel::prototype(app, ui),
             RightTab::Inspect => inspect(app, ui),
@@ -336,7 +336,7 @@ fn design(app: &mut FigApp, ui: &mut Ui) {
     let shown = crate::selection_cache::moved(ds).filter(|_| ds.text_preview.is_none()).map_or_else(|| doc.clone(), |(b, _)| b);
     let vector_edit = ds.vector_edit.clone();
     if sel.is_empty() {
-        if app.session.tool.tool == figcraft_engine::ToolId::Scale {
+        if app.session.tool.tool == bellcraft_engine::ToolId::Scale {
             crate::scale_panel::note_no_selection(ui);
         }
         page_section(app, ui, &doc);
@@ -359,7 +359,7 @@ fn design(app: &mut FigApp, ui: &mut Ui) {
         Some(ve) => crate::vector_panel::points(app, ui, &shown, &ve),
         None => {
             crate::section_panel::section(app, ui, &shown, &sel);
-            if app.session.tool.tool == figcraft_engine::ToolId::Scale {
+            if app.session.tool.tool == bellcraft_engine::ToolId::Scale {
                 crate::scale_panel::section(app, ui, &shown, &sel);
                 widgets::separator(ui);
             }
@@ -403,11 +403,11 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
     let Ok(page) = app.session.page() else { return };
     let bg = match doc.node(page).map(|n| &n.kind) {
         Some(NodeKind::Page { background, .. }) => *background,
-        _ => figcraft_color::Color::DEFAULT_PAGE,
+        _ => bellcraft_color::Color::DEFAULT_PAGE,
     };
     widgets::section_header(ui, tr("Page"), &[], false);
     // The new colour and, from a scrub, whether the scrub is over (live edits stay one undo step).
-    let mut new_color: Option<(figcraft_color::Color, Option<bool>)> = None;
+    let mut new_color: Option<(bellcraft_color::Color, Option<bool>)> = None;
     // The colour variable the background follows in the page's mode (#2343), as a fill shows one.
     let bound = crate::variable_ui::bound_name(doc, &[page], "background");
     row(ui, 32.0, |ui| {
@@ -425,7 +425,7 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
                 // A typed colour keeps the page's opacity unless it carries one: 4 or 8 hex digits
                 // (`FF000080`; `FF0000FF` asks for opaque).
                 if let Some(h) = widgets::text_field_inline(child, Id::unique("pagebg"), &bg.to_hex(), text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-                    && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
+                    && let Some(c) = bellcraft_color::Color::from_hex_or_name(&h)
                 {
                     let digits = h.trim().trim_start_matches('#');
                     let carries_alpha = matches!(digits.len(), 4 | 8) && digits.chars().all(|ch| ch.is_ascii_hexdigit());
@@ -467,7 +467,7 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
     row(ui, 32.0, |ui| {
         let resp = widgets::dropdown(ui, doc.color_profile.label(), 140.0, None);
         menu_popup(&resp).show(|ui| {
-            for p in figcraft_color::ColorProfile::ALL {
+            for p in bellcraft_color::ColorProfile::ALL {
                 if menu_item(ui, p.label(), "") {
                     if p != doc.color_profile {
                         app.ui.color_profile = Some(p);
@@ -479,7 +479,7 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
     });
     widgets::separator(ui);
     // Local variables & styles.
-    let vars = doc.variables.variables.iter().filter(|v| !figcraft_engine::library::is_remote_variable(doc, &v.id)).count();
+    let vars = doc.variables.variables.iter().filter(|v| !bellcraft_engine::library::is_remote_variable(doc, &v.id)).count();
     widgets::section_header(ui, tr("Local variables"), &[], vars == 0);
     row(ui, 32.0, |ui| {
         let r = widgets::dropdown(ui, &trf("Open variables ({count})", &[("count", &vars)]), 200.0, Some(Icon::Variable));
@@ -490,7 +490,7 @@ fn page_section(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
         }
     });
     widgets::separator(ui);
-    widgets::section_header(ui, tr("Local styles"), &[], figcraft_engine::library::local_styles(doc).next().is_none());
+    widgets::section_header(ui, tr("Local styles"), &[], bellcraft_engine::library::local_styles(doc).next().is_none());
     crate::style_picker::local_styles(app, ui, doc);
     widgets::separator(ui);
     widgets::section_header(ui, tr("Check designs"), &[], false);
@@ -626,7 +626,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         if widgets::icon_button_at(ui, ui.scope_id().with("frame_fit_contents"), fit_r, Icon::FitContents, fit_tip) {
             app.run("object.resizeToFit", json!({"ids": sel}));
         }
-        if figcraft_engine::devinspect::has_status(doc, sel[0]) {
+        if bellcraft_engine::devinspect::has_status(doc, sel[0]) {
             crate::section_panel::status_icon(app, ui, doc, sel, flip(fit_ltr.translate(vec2(26.0, 0.0))));
         }
     }
@@ -661,7 +661,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
             ui.data_mut(|d| d.insert_temp(query_id, query.clone()));
             egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                 let mut cat = "";
-                let found = figcraft_engine::cmd::create::FRAME_PRESETS
+                let found = bellcraft_engine::cmd::create::FRAME_PRESETS
                     .iter()
                     .filter(|(c, name, pw, ph)| crate::frame_presets::preset_matches(&query, c, name, *pw, *ph));
                 for (c, name, pw, ph) in found {
@@ -692,9 +692,9 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
         (Icon::Union, tr("Boolean groups"), "bool.union"),
     ];
     // Layers in boolean groups, or one boolean group: the operation they use (checked in the menu).
-    let current = figcraft_engine::booleans::shown_op(doc, sel);
+    let current = bellcraft_engine::booleans::shown_op(doc, sel);
     // A component or component set already selected has nothing to create (#892).
-    let can_create = figcraft_engine::cmd::component::can_create(doc, sel);
+    let can_create = bellcraft_engine::cmd::component::can_create(doc, sel);
     for (icon, label, cmd) in actions.into_iter().rev().filter(|a| a.2 != "component.create" || can_create) {
         // With several layers the component button is a dropdown: a small chevron sits beside its icon.
         let dropdown = cmd == "component.create" && sel.len() > 1;
@@ -756,10 +756,10 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
             let multiple = crate::i18n::command("component.createMultiple", "Create multiple components");
             let set = crate::i18n::command("component.createSet", "Create component set");
             // Like the layers menu, leave out what the selection can't use.
-            let can_set = figcraft_engine::cmd::component::can_create_set(doc, sel);
+            let can_set = bellcraft_engine::cmd::component::can_create_set(doc, sel);
             let mut entries = vec![("component.create", &create)];
             // One component per layer: left out when one of them already is a component (#892).
-            if figcraft_engine::cmd::component::can_create_multiple(doc, sel) {
+            if bellcraft_engine::cmd::component::can_create_multiple(doc, sel) {
                 entries.push(("component.createMultiple", &multiple));
             }
             if can_set {
@@ -791,7 +791,7 @@ fn header(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
 /// layer is a mask already (#3234). The release label names the Use as mask key, which takes
 /// the masks off too when they are all that is selected.
 fn mask_action(doc: &Document, sel: &[NodeId]) -> (&'static str, &'static str) {
-    if !figcraft_engine::cmd::structure::releases_mask(doc, sel) {
+    if !bellcraft_engine::cmd::structure::releases_mask(doc, sel) {
         return (tr("Use as mask"), "object.mask");
     }
     // The command's own label: the catalog's, so static (it ends in no "…" to add).
@@ -827,7 +827,7 @@ pub(crate) struct InInstance {
 }
 
 pub(crate) fn in_instance(ctx: &egui::Context, doc: &Arc<Document>, sel: &[NodeId]) -> InInstance {
-    use figcraft_engine::components::{inside_instance, owning_instance};
+    use bellcraft_engine::components::{inside_instance, owning_instance};
     crate::selection_cache::cached(ctx, "in instance", doc, sel, &[], || InInstance {
         any: sel.iter().any(|i| owning_instance(doc, *i).is_some()),
         nested: sel.iter().any(|i| inside_instance(doc, *i)),
@@ -867,8 +867,8 @@ pub(crate) struct PositionValues {
 /// differ only vertically still show, and add to, their common horizontal constraint.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub(crate) struct SelConstraints {
-    pub horizontal: Option<figcraft_doc::HConstraint>,
-    pub vertical: Option<figcraft_doc::VConstraint>,
+    pub horizontal: Option<bellcraft_doc::HConstraint>,
+    pub vertical: Option<bellcraft_doc::VConstraint>,
 }
 
 /// What the X field shows of a layer (in its frame's space: groups have none of their own); a
@@ -883,14 +883,14 @@ fn y_of(doc: &Document, n: &Node) -> f64 {
 
 /// The layer's rotation on the page (its own angle plus its parents'), what the field shows.
 fn rot_of(doc: &Document, n: &Node) -> f64 {
-    (figcraft_geom::rotation_degrees(doc.world_transform(n.id)) * 100.0).round() / 100.0
+    (bellcraft_geom::rotation_degrees(doc.world_transform(n.id)) * 100.0).round() / 100.0
 }
 
 pub(crate) fn position_values(ctx: &egui::Context, doc: &Arc<Document>, sel: &[NodeId]) -> PositionValues {
     let parent = |n: &Node| n.parent.and_then(|p| doc.node(p));
     crate::selection_cache::cached(ctx, "position", doc, sel, &[], || PositionValues {
-        can_align: figcraft_engine::cmd::arrange::can_align(doc, sel),
-        align_blocked: figcraft_engine::cmd::arrange::align_blocked_by_auto_layout(doc, sel),
+        can_align: bellcraft_engine::cmd::arrange::can_align(doc, sel),
+        align_blocked: bellcraft_engine::cmd::arrange::align_blocked_by_auto_layout(doc, sel),
         x: common(doc, sel, |n| x_of(doc, n)),
         y: common(doc, sel, |n| y_of(doc, n)),
         rot: common(doc, sel, |n| rot_of(doc, n)),
@@ -910,7 +910,7 @@ pub(crate) fn position_values(ctx: &egui::Context, doc: &Arc<Document>, sel: &[N
 /// Whether the Design panel offers Tidy up for `sel`: three or more layers forming a row, a column
 /// or a full grid, none in an auto layout flow (`can_tidy`).
 pub(crate) fn tidy_available(ctx: &egui::Context, doc: &Arc<Document>, sel: &[NodeId]) -> bool {
-    crate::selection_cache::cached(ctx, "tidy", doc, sel, &[], || figcraft_engine::tidy::can_tidy(doc, sel))
+    crate::selection_cache::cached(ctx, "tidy", doc, sel, &[], || bellcraft_engine::tidy::can_tidy(doc, sel))
 }
 
 /// Draw alignment and distribution, X/Y and rotation with flip/rotate controls, the
@@ -1078,7 +1078,7 @@ impl Pin {
     /// Whether constraints `c` light this part: a mixed axis and scale light none of that axis's
     /// parts (its dropdown says which).
     pub(crate) fn lit(self, c: SelConstraints) -> bool {
-        use figcraft_doc::{HConstraint as H, VConstraint as V};
+        use bellcraft_doc::{HConstraint as H, VConstraint as V};
         match self {
             Pin::Left => matches!(c.horizontal, Some(H::Left | H::LeftRight)),
             Pin::Right => matches!(c.horizontal, Some(H::Right | H::LeftRight)),
@@ -1093,7 +1093,7 @@ impl Pin {
     /// pins its side; with Shift it adds or takes away that side, keeping the opposite one (both
     /// sides pinned stretch with the frame). `c` is the selection's constraints.
     pub(crate) fn click(self, c: SelConstraints, shift: bool) -> Value {
-        use figcraft_doc::{HConstraint as H, VConstraint as V};
+        use bellcraft_doc::{HConstraint as H, VConstraint as V};
         let (h, v) = (c.horizontal, c.vertical);
         match self {
             Pin::Left | Pin::Right => {

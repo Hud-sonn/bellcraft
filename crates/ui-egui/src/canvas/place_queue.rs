@@ -11,8 +11,8 @@ use std::sync::{Arc, mpsc};
 use std::task::{Context as TaskContext, Poll, Waker};
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Stroke, StrokeKind, vec2};
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_geom::Point;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_geom::Point;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -114,11 +114,11 @@ pub(super) fn input(app: &mut FigApp, ctx: &egui::Context, resp: &egui::Response
 }
 
 /// The box on the screen a drag from `from` to `to` places an image of proportions `aspect`
-/// (width over height) in: the engine's [`figcraft_engine::cmd::create::drag_box`], which places
+/// (width over height) in: the engine's [`bellcraft_engine::cmd::create::drag_box`], which places
 /// it. Without the proportions, the dragged area itself.
 pub(crate) fn drag_box(from: Pos2, to: Pos2, aspect: Option<f32>) -> Rect {
     let p = |p: Pos2| Point::new(f64::from(p.x), f64::from(p.y));
-    let b = figcraft_engine::cmd::create::drag_box(p(from), p(to), aspect.map_or(0.0, f64::from));
+    let b = bellcraft_engine::cmd::create::drag_box(p(from), p(to), aspect.map_or(0.0, f64::from));
     Rect::from_min_max(Pos2::new(b.x0 as f32, b.y0 as f32), Pos2::new(b.x1 as f32, b.y1 as f32))
 }
 
@@ -153,7 +153,7 @@ fn place_next(app: &mut FigApp, from: Pos2, to: Pos2) {
 }
 
 /// The layer under `at` (screen) that a click fills with the next image: one that takes an image
-/// fill ([`figcraft_engine::cmd::create::accepts_image_fill`]), except a frame (the image goes
+/// fill ([`bellcraft_engine::cmd::create::accepts_image_fill`]), except a frame (the image goes
 /// over it), text and a line. A shape inside a boolean draws only as part of it: the outermost
 /// boolean around it takes the image.
 fn shape_at(app: &FigApp, at: Pos2) -> Option<NodeId> {
@@ -163,7 +163,7 @@ fn shape_at(app: &FigApp, at: Pos2) -> Option<NodeId> {
     let id = ds.doc.ancestors(hit).iter().rev().find(boolean).copied().unwrap_or(hit);
     let kind = &ds.doc.node(id)?.kind;
     let fills =
-        figcraft_engine::cmd::create::accepts_image_fill(kind) && !kind.is_frame_like() && !matches!(kind, NodeKind::Text(_) | NodeKind::Line);
+        bellcraft_engine::cmd::create::accepts_image_fill(kind) && !kind.is_frame_like() && !matches!(kind, NodeKind::Text(_) | NodeKind::Line);
     fills.then_some(id)
 }
 
@@ -311,7 +311,7 @@ fn thumb(app: &mut FigApp, ctx: &egui::Context) -> (Option<egui::TextureHandle>,
 /// draws it as stored, as the document does; otherwise it is made as [`make`] makes it.
 fn start_thumb(services: &mut dyn crate::Services, ctx: &egui::Context, file: Value, key: String) -> Thumb {
     if file["data"].is_string()
-        && let Some(data) = file_bytes(&file).and_then(|b| figcraft_engine::cmd::create::image_to_place(b).ok())
+        && let Some(data) = file_bytes(&file).and_then(|b| bellcraft_engine::cmd::create::image_to_place(b).ok())
         && data.width > 0
         && data.height > 0
         && let Some(bytes) = data.bytes()
@@ -345,8 +345,8 @@ pub(crate) fn decoded(size: [usize; 2], rgba: &[u8], image: [u32; 2]) -> Option<
     (fits && shaped).then(|| egui::ColorImage::from_rgba_unmultiplied(size, rgba))
 }
 
-/// JPEG `bytes` without their EXIF segments: the orientation in them is one FigCraft doesn't
-/// apply ([`figcraft_format::keeps_stored_orientation`]), but another decoder may. Any other
+/// JPEG `bytes` without their EXIF segments: the orientation in them is one BellCraft doesn't
+/// apply ([`bellcraft_format::keeps_stored_orientation`]), but another decoder may. Any other
 /// image as it is.
 pub(crate) fn as_stored(bytes: &[u8]) -> Vec<u8> {
     if !bytes.starts_with(&[0xFF, 0xD8]) {
@@ -382,7 +382,7 @@ fn make(ctx: &egui::Context, file: Value, key: String) -> Thumb {
         let _ = tx.send(preview(&file, &key, side, u64::MAX));
         wake.request_repaint();
     };
-    match std::thread::Builder::new().name("figcraft-place-thumb".into()).stack_size(figcraft_render::RENDER_STACK).spawn(work) {
+    match std::thread::Builder::new().name("bellcraft-place-thumb".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(work) {
         Ok(_) => Thumb::Making(rx),
         Err(_) => made(ctx, None),
     }
@@ -408,14 +408,14 @@ fn made(ctx: &egui::Context, preview: Option<Preview>) -> Thumb {
 
 /// Queued `file`'s picture at most `side` pixels across, decoded only when it has no more than
 /// `max_pixels`, and its proportions. Both come from the image as the import keeps it
-/// ([`figcraft_engine::cmd::create::image_to_place`]), so a preview has the placed image's shape.
+/// ([`bellcraft_engine::cmd::create::image_to_place`]), so a preview has the placed image's shape.
 fn preview(file: &Value, key: &str, side: f64, max_pixels: u64) -> Option<Preview> {
-    let data = figcraft_engine::cmd::create::image_to_place(file_bytes(file)?).ok().filter(|d| d.width > 0 && d.height > 0)?;
+    let data = bellcraft_engine::cmd::create::image_to_place(file_bytes(file)?).ok().filter(|d| d.width > 0 && d.height > 0)?;
     let aspect = aspect_of([data.width, data.height]);
     let image = (u64::from(data.width) * u64::from(data.height) <= max_pixels)
         .then(|| {
-            let profile = figcraft_color::ColorProfile::Srgb;
-            figcraft_render::images::shown(key, Some(&data), &figcraft_color::ImageFilters::default(), profile, side)
+            let profile = bellcraft_color::ColorProfile::Srgb;
+            bellcraft_render::images::shown(key, Some(&data), &bellcraft_color::ImageFilters::default(), profile, side)
                 .map(|pix| crate::render_worker::screen_image(&pix, profile))
         })
         .flatten();
@@ -428,7 +428,7 @@ fn file_bytes(file: &Value) -> Option<Vec<u8>> {
     use base64::Engine as _;
     match (file["data"].as_str(), file["path"].as_str()) {
         (Some(data), _) => base64::engine::general_purpose::STANDARD.decode(data.split_once(',').map_or(data, |(_, b)| b).trim()).ok(),
-        (None, Some(path)) => figcraft_engine::file_access::read_capped(path, figcraft_doc::ImageData::MAX_BYTES).ok(),
+        (None, Some(path)) => bellcraft_engine::file_access::read_capped(path, bellcraft_doc::ImageData::MAX_BYTES).ok(),
         _ => None,
     }
 }

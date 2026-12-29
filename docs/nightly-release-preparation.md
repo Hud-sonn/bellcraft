@@ -1,4 +1,4 @@
-# FigCraft nightlies on Windows, Linux and macOS
+# BellCraft nightlies on Windows, Linux and macOS
 
 The unsigned producer (`nightly.yml`) runs daily at 02:30 UTC on `main` or by manual dispatch.
 When a scheduled producer succeeds on its first attempt, `nightly-dispatch.yml` sends its run ID
@@ -6,10 +6,10 @@ and attempt to `nightly-sign.yml` on the protected `nightly-signer` branch. The 
 the request independently. A reviewed manual actor must dispatch the signer for manual builds or reruns.
 
 The installed policy [`.github/nightly-signing-policy.json`](../.github/nightly-signing-policy.json) is the v3 policy
-for FigCraft. `producer_workflow_id` is the registered `nightly.yml` workflow id, read with:
+for BellCraft. `producer_workflow_id` is the registered `nightly.yml` workflow id, read with:
 
 ```bash
-gh api repos/storytold/figcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/storytold/bellcraft/actions/workflows/nightly.yml --jq .id
 ```
 
 **Shared workflow trust.** Both callers use the mutable `storytold/craft-common-actions`
@@ -18,7 +18,7 @@ policy. The unsigned producer forwards no signing secrets. Its isolated attester
 OIDC and attestation permissions, while compilation has only read access. The signer forwards
 the named Apple, Azure and Linux signing secrets to `nightly-release.yml@main`. A change on
 shared `main` can therefore change the code receiving these secrets without any change to
-FigCraft's protected branch.
+BellCraft's protected branch.
 
 At branch advance and again before **each** signer dispatch, including automatic dispatches,
 resolve and record the shared revision. Review every intervening shared `main` commit that
@@ -42,7 +42,7 @@ the actual workflow SHA with the reviewed revision. If it differs or cannot be v
 stop the rollout and investigate any signing activity.
 
 ```bash
-gh api "repos/storytold/figcraft/actions/runs/$run_id/attempts/$attempt" \
+gh api "repos/storytold/bellcraft/actions/runs/$run_id/attempts/$attempt" \
   --jq '.referenced_workflows[] | [.path, .sha] | @tsv'
 ```
 
@@ -52,7 +52,7 @@ names it, the signer's guard requires it and its caller passes `app-name`. The b
 fast-forwards to reviewed main commits, through the nightly-signer settings script's `advance` (no
 queued signer run, a trust-closure scan, then the full diff of `.github/` and `packaging/`), and the
 existing `release` environment must admit `nightly-signer` alongside `release` before the first
-dispatch (a repository settings change, not a workflow one). The FigCraft part of the trust closure covers all of `.github/`
+dispatch (a repository settings change, not a workflow one). The BellCraft part of the trust closure covers all of `.github/`
 and `packaging/`, including `packaging/env.sh`, which `import-cert.sh` sources with the Apple keys.
 On that branch only the reviewed `nightly-sign.yml` caller may reach an environment: no app workflow
 binds one, nothing else calls `nightly-release.yml`, and the only caller of the shared stable
@@ -61,7 +61,7 @@ contract tests check the in-repo part on every main PR; the settings scan also r
 Stable releases still come only from `refs/heads/release`. History does not carry over a switch
 between `release` and `nightly-signer`, so the switch happens before the first publication.
 
-**Shared pipeline.** The shared workflows use the FigCraft row in `nightly-apps.json`.
+**Shared pipeline.** The shared workflows use the BellCraft row in `nightly-apps.json`.
 [craft-common-actions #541](https://github.com/storytold/craft-common-actions/pull/541) adds
 the Intel macOS target when requested alongside the reviewed Apple silicon bundle.
 
@@ -92,7 +92,7 @@ between scheduled builds, with time to drain outstanding runs before the next 02
 
    ```bash
    for wf in nightly.yml nightly-dispatch.yml nightly-sign.yml; do
-     gh api --paginate "repos/storytold/figcraft/actions/workflows/$wf/runs?per_page=100" \
+     gh api --paginate "repos/storytold/bellcraft/actions/workflows/$wf/runs?per_page=100" \
        --jq '.workflow_runs[] | select(.status != "completed") | [.path, .id, .status, .head_sha] | @tsv' \
        || exit 1
    done
@@ -120,14 +120,14 @@ between scheduled builds, with time to drain outstanding runs before the next 02
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1412112308` | `gh api repos/storytold/figcraft --jq .id` |
-| `producer_workflow_id` | `429731005` | `gh api repos/storytold/figcraft/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
+| `repository_id` | `1412112308` | `gh api repos/storytold/bellcraft --jq .id` |
+| `producer_workflow_id` | `429731005` | `gh api repos/storytold/bellcraft/actions/workflows/nightly.yml` (path `.github/workflows/nightly.yml`, state `active`) |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `main` for both revisions and `nightly-unsigned.yml@main` for the producer workflow | Shared workflow references in both callers |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `github-actions[bot]` | Producer's `manual-actors` and the completion dispatcher |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | four rows | Storytold stable signing identities (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`, `macos-x86_64`; both macOS rows use the same Apple team) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `379864519`), `gate / gate (artcraft-k8s-main)` | Workflow list API and latest `main` push CI run |
-| `candidate_policy.sonar` | `storytold` / `storytold_figcraft`, app `12526` | `sonar-project.properties` |
+| `candidate_policy.sonar` | `storytold` / `storytold_bellcraft`, app `12526` | `sonar-project.properties` |
 | Sonar `issue_types` / `debt` | `VULNERABILITY` / `[]` | Refresh from SonarCloud before advancing `nightly-signer` |
 
 The candidate check refuses whenever main's unresolved vulnerability set differs from `debt`, whether
@@ -137,12 +137,12 @@ those values and `producer_workflow_id` in the same reviewed change that `nightl
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml` runs the scheduled and manual unsigned producer
-  `FigCraft unsigned nightly` on `main`. It receives no signing secrets.
+  `BellCraft unsigned nightly` on `main`. It receives no signing secrets.
 - `.github/workflows/nightly-dispatch.yml` checks completed producer events and requests
   signing only for successful first attempts of scheduled runs.
 - `.github/workflows/nightly-sign.yml` accepts `workflow_dispatch` from the dispatcher or a manual actor
   on `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual
-  branch, including same-name tags. Its constant whole-run concurrency (`figcraft-nightly-release`) is
+  branch, including same-name tags. Its constant whole-run concurrency (`bellcraft-nightly-release`) is
   distinct from stable and cancellation is off. The caller explicitly forwards the reviewed
   signing secrets. Only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
@@ -162,29 +162,29 @@ the compilation step:
 | macOS (Apple silicon) | `bash packaging/macos/nightly.sh --arch aarch64` on a native Apple silicon Mac | `packaging/macos/nightly-sign.sh --arch aarch64`, checked by `packaging/macos/nightly-verify.sh` |
 | macOS (Intel) | `bash packaging/macos/nightly.sh --arch x86_64` on a native Intel Mac | `packaging/macos/nightly-sign.sh --arch x86_64`, checked by `packaging/macos/nightly-verify.sh` |
 
-Inputs, all required: `FIGCRAFT_BUILD_CHANNEL=nightly-v1`, `FIGCRAFT_VERSION`
-(`X.Y.Z-nightly.YYYYMMDD.<run>.<attempt>.g<sha12>`), `FIGCRAFT_BUILD_SHA` (40 hex) and
-`FIGCRAFT_BUILD_DATE` (the run's UTC date), with an absolute `CARGO_TARGET_DIR` and `DIST`;
+Inputs, all required: `BELLCRAFT_BUILD_CHANNEL=nightly-v1`, `BELLCRAFT_VERSION`
+(`X.Y.Z-nightly.YYYYMMDD.<run>.<attempt>.g<sha12>`), `BELLCRAFT_BUILD_SHA` (40 hex) and
+`BELLCRAFT_BUILD_DATE` (the run's UTC date), with an absolute `CARGO_TARGET_DIR` and `DIST`;
 `CRAFT_FONTS_DIR`/`CRAFT_FONTS_REQUIRED=1` are optional. The build script refuses a nightly without
 an exact version, so the feed identity and the binary cannot disagree. `packaging/nightly-common.sh`
-runs `<> --version` after the build and expects `FigCraft <version> (nightly-v1)`; the Launcher's form
+runs `<> --version` after the build and expects `BellCraft <version> (nightly-v1)`; the Launcher's form
 `--launch-profile nightly-v1 --profile-root <dir> --version` is answered before any window opens.
 
 **The profile.** A nightly build refuses to start without `--launch-profile nightly-v1
 --profile-root <absolute dir>` and keeps every piece of user state there: preferences and recent
 files, recovery copies, installed plugins and the suite's font store. It never reads or writes
-`~/.config/FigCraft` (macOS: `~/Library/Application Support/FigCraft`, Windows: `%APPDATA%\FigCraft`),
+`~/.config/BellCraft` (macOS: `~/Library/Application Support/BellCraft`, Windows: `%APPDATA%\BellCraft`),
 a portable copy's `config/`, or the shared `craft-fonts` store; the validator refuses a root that
 overlaps any stable folder, a link or an alias. The Linux formats reach it through one launcher
 (`packaging/linux/nightly-launch.sh`) that every package format installs as its entry point, with the
-profile at `$XDG_DATA_HOME/figcraft-nightly/profile`.
+profile at `$XDG_DATA_HOME/bellcraft-nightly/profile`.
 
 ## Local regression checks
 
 `python3 packaging/nightly-release-tests.py` verifies the nightly workflow and policy contracts locally:
 - Exact context guards on `nightly.yml` and `nightly-sign.yml` (reading every `if:` form and continuation line).
 - Daily 02:30 UTC producer schedule, manual dispatch triggers and completion dispatcher on `main`.
-- Signer root concurrency serialization (`figcraft-nightly-release`, `cancel-in-progress: false`).
+- Signer root concurrency serialization (`bellcraft-nightly-release`, `cancel-in-progress: false`).
 - No cache actions, cache setup options or `environment:` in the app callers. The producer passes
   no secrets and the signer forwards exactly the reviewed names without `secrets: inherit`.
 - Matching `uses` and `tooling-revision` references to `main` across both callers and the installed policy.

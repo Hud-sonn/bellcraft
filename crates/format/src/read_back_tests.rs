@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use figcraft_doc::color::{ImageScaleMode, Paint};
-use figcraft_doc::{Document, LibraryManifest, NodeKind, PublishedLibrary};
+use bellcraft_doc::color::{ImageScaleMode, Paint};
+use bellcraft_doc::{Document, LibraryManifest, NodeKind, PublishedLibrary};
 
 use super::*;
 use crate::{Branch, BranchState, LeftOut, Version, add_image, load_limited, save_bytes_with_history};

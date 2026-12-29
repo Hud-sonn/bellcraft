@@ -57,10 +57,10 @@ mod video_tests;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use figcraft_doc::color::{ImageFilterModel, Paint, PaintKind};
-use figcraft_doc::geom::{Affine, BezPath, Rect, Shape};
-use figcraft_doc::proto::Flow;
-use figcraft_doc::{
+use bellcraft_doc::color::{ImageFilterModel, Paint, PaintKind};
+use bellcraft_doc::geom::{Affine, BezPath, Rect, Shape};
+use bellcraft_doc::proto::Flow;
+use bellcraft_doc::{
     BoolOp, Document, ImageData, LayoutMode, Node, NodeId, NodeKind, PropDef, Style, StyleKind, VariableType, VectorNetwork, WindingRule,
 };
 use serde_json::Value;
@@ -131,7 +131,7 @@ pub fn is_variables_json(v: &Value) -> bool {
 /// The collections and variables of a local variables response (or its `meta`), checked like a
 /// file's, with the warnings about what was skipped (and when it holds no variables at all, or
 /// fewer than its collections list); None when `v` isn't one.
-pub fn read_variables(v: &Value) -> Option<(figcraft_doc::Variables, Vec<String>)> {
+pub fn read_variables(v: &Value) -> Option<(bellcraft_doc::Variables, Vec<String>)> {
     variables::source(v)?;
     let mut cx = Ctx::new(Document::new("Variables"), &no_images);
     cx.variables(v);
@@ -334,9 +334,9 @@ fn restore_stroke(n: &mut Node, original: &Value) -> bool {
     #[derive(serde::Deserialize)]
     struct Original {
         kind: NodeKind,
-        fills: Vec<figcraft_doc::color::Paint>,
-        strokes: Vec<figcraft_doc::color::Paint>,
-        stroke: figcraft_doc::StrokeProps,
+        fills: Vec<bellcraft_doc::color::Paint>,
+        strokes: Vec<bellcraft_doc::color::Paint>,
+        stroke: bellcraft_doc::StrokeProps,
     }
     let Ok(mut o) = serde_json::from_value::<Original>(original.clone()) else { return false };
     match &mut o.kind {
@@ -657,7 +657,7 @@ impl<'a> Ctx<'a> {
                 && let Some(local) = scope.and_then(|scope| scope.layer(rid))
                 && let Some(n) = self.doc.node_mut(id)
             {
-                n.plugin_data.insert(figcraft_doc::FIGMA_LIBRARY_LAYER.into(), local.into());
+                n.plugin_data.insert(bellcraft_doc::FIGMA_LIBRARY_LAYER.into(), local.into());
             }
             if primary && self.keep_identity {
                 self.record_identity(id, rid, ty, j);
@@ -785,7 +785,7 @@ impl<'a> Ctx<'a> {
                 // Children of groups and booleans are placed in the enclosing frame's space; the
                 // absolute bounds settle which space the file used.
                 let err = |xf: Affine| {
-                    let r = figcraft_doc::geom::transform_rect_bbox(xf, box_rect);
+                    let r = bellcraft_doc::geom::transform_rect_bbox(xf, box_rect);
                     (r.x0 - b.x0).abs() + (r.y0 - b.y0).abs() + (r.x1 - b.x1).abs() + (r.y1 - b.y1).abs()
                 };
                 let (a, c) = (space.frame * rel, space.world * rel);
@@ -811,9 +811,9 @@ impl<'a> Ctx<'a> {
         }
         n.is_mask = flag(j, "isMask").unwrap_or(false);
         n.mask_type = match text(j, "maskType") {
-            Some("VECTOR") => figcraft_doc::MaskType::Vector,
-            Some("LUMINANCE") => figcraft_doc::MaskType::Luminance,
-            _ => figcraft_doc::MaskType::Alpha,
+            Some("VECTOR") => bellcraft_doc::MaskType::Vector,
+            Some("LUMINANCE") => bellcraft_doc::MaskType::Luminance,
+            _ => bellcraft_doc::MaskType::Alpha,
         };
         // The JSON lists every paint; a missing list means none (text keeps its default black).
         match props::paints(self, j, "fills") {
@@ -879,7 +879,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// The `board` field (a FigCraft extension): what the object is on a board. A sticky, shape,
+    /// The `board` field (a BellCraft extension): what the object is on a board. A sticky, shape,
     /// code block (`language`), table or mind map node is set at once; a connector (a vector), a connector's label
     /// (a frame) or a stamp (a frame, `stamp` its kind) once every layer is in and what it names or
     /// sits on can be found; anything else, or junk, is ignored with a warning.
@@ -889,7 +889,7 @@ impl<'a> Ctx<'a> {
         let pending = match text(b, "type") {
             Some("connector") => matches!(n.kind, NodeKind::Vector { .. }),
             Some("label") => frame,
-            Some("stamp") => frame && text(b, "stamp").and_then(figcraft_doc::Stamp::from_id).is_some(),
+            Some("stamp") => frame && text(b, "stamp").and_then(bellcraft_doc::Stamp::from_id).is_some(),
             _ => false,
         };
         if pending {
@@ -899,21 +899,21 @@ impl<'a> Ctx<'a> {
         let item = match text(b, "type") {
             Some("sticky") if frame => {
                 let author = text(b, "author").unwrap_or("").trim();
-                Some(figcraft_doc::BoardItem::Sticky { author: author.chars().filter(|c| !c.is_control()).take(64).collect() })
+                Some(bellcraft_doc::BoardItem::Sticky { author: author.chars().filter(|c| !c.is_control()).take(64).collect() })
             }
             Some("shape") if frame => text(b, "shape")
-                .and_then(figcraft_doc::BoardShape::from_id)
-                .map(|shape| figcraft_doc::BoardItem::Shape { shape, fit: Default::default() }),
+                .and_then(bellcraft_doc::BoardShape::from_id)
+                .map(|shape| bellcraft_doc::BoardItem::Shape { shape, fit: Default::default() }),
             Some("codeBlock") if frame => {
-                text(b, "language").and_then(figcraft_doc::CodeLanguage::from_id).map(|language| figcraft_doc::BoardItem::CodeBlock { language })
+                text(b, "language").and_then(bellcraft_doc::CodeLanguage::from_id).map(|language| bellcraft_doc::BoardItem::CodeBlock { language })
             }
-            Some("table") if frame => Some(figcraft_doc::BoardItem::Table),
+            Some("table") if frame => Some(bellcraft_doc::BoardItem::Table),
             Some("mindNode") if frame => {
                 let folded = b.get("folded").and_then(Value::as_bool) == Some(true);
                 if folded && !list(b, "keptHidden").is_empty() {
                     self.pending_kept.push((n.id, b));
                 }
-                Some(figcraft_doc::BoardItem::MindNode { folded, kept_hidden: Default::default() })
+                Some(bellcraft_doc::BoardItem::MindNode { folded, kept_hidden: Default::default() })
             }
             _ => None,
         };
@@ -941,25 +941,25 @@ impl<'a> Ctx<'a> {
         let (labels, connectors): (Vec<_>, Vec<_>) = pending.into_iter().partition(|(_, b)| text(b, "type") == Some("label"));
         let mut redrawn = BTreeSet::new();
         for (id, b) in connectors {
-            let end = |e: &Value| -> Option<figcraft_doc::End> {
+            let end = |e: &Value| -> Option<bellcraft_doc::End> {
                 let Some(rest_id) = text(e, "node") else {
                     let (x, y) = (num(e, "x")?, num(e, "y")?);
                     let c = |v: f64| v.clamp(-MAX_COORD, MAX_COORD);
-                    return (x.is_finite() && y.is_finite()).then(|| figcraft_doc::End::Point { x: c(x), y: c(y) });
+                    return (x.is_finite() && y.is_finite()).then(|| bellcraft_doc::End::Point { x: c(x), y: c(y) });
                 };
                 let node = *self.ids.get(rest_id).filter(|node| **node != id)?;
-                let side = text(e, "side").and_then(figcraft_doc::Side::from_id).unwrap_or_default();
+                let side = text(e, "side").and_then(bellcraft_doc::Side::from_id).unwrap_or_default();
                 let at = list(e, "at").iter().map(Value::as_f64).collect::<Option<Vec<f64>>>().and_then(|v| match v.as_slice() {
                     [x, y] if x.is_finite() && y.is_finite() => Some([x.clamp(0.0, 1.0), y.clamp(0.0, 1.0)]),
                     _ => None,
                 });
-                Some(figcraft_doc::End::Node { node, side, at })
+                Some(bellcraft_doc::End::Node { node, side, at })
             };
             let ends = b.get("from").and_then(end).zip(b.get("to").and_then(end));
-            let routing = text(b, "routing").and_then(figcraft_doc::Routing::from_id).unwrap_or_default();
+            let routing = text(b, "routing").and_then(bellcraft_doc::Routing::from_id).unwrap_or_default();
             // A mind map's branch joins two layers; one with a free end is a plain connector.
             let branch = flag(b, "branch") == Some(true) && ends.is_some_and(|(f, t)| f.node().is_some() && t.node().is_some());
-            let item = ends.map(|(from, to)| figcraft_doc::BoardItem::Connector(figcraft_doc::Connector { from, to, routing, path: None, branch }));
+            let item = ends.map(|(from, to)| bellcraft_doc::BoardItem::Connector(bellcraft_doc::Connector { from, to, routing, path: None, branch }));
             let attached = item.is_some();
             self.set_board(id, item);
             // A triangle cap the file keeps as reversed (written as a triangle, the format's nearest).
@@ -968,8 +968,8 @@ impl<'a> Ctx<'a> {
                 && let Some(n) = self.doc.node_mut(id)
             {
                 for (reversed, cap) in [(start, &mut n.stroke.cap_start), (end, &mut n.stroke.cap_end)] {
-                    if reversed && *cap == figcraft_doc::StrokeCap::TriangleArrow {
-                        *cap = figcraft_doc::StrokeCap::ReversedTriangle;
+                    if reversed && *cap == bellcraft_doc::StrokeCap::TriangleArrow {
+                        *cap = bellcraft_doc::StrokeCap::ReversedTriangle;
                     }
                 }
             }
@@ -983,34 +983,34 @@ impl<'a> Ctx<'a> {
         for (id, b) in labels {
             let connector = text(b, "connector").and_then(|c| self.ids.get(c)).copied().filter(|c| {
                 let (c, label) = (self.doc.node(*c), self.doc.node(id));
-                c.is_some_and(|c| matches!(c.board, Some(figcraft_doc::BoardItem::Connector(_))) && c.parent == label.and_then(|l| l.parent))
+                c.is_some_and(|c| matches!(c.board, Some(bellcraft_doc::BoardItem::Connector(_))) && c.parent == label.and_then(|l| l.parent))
             });
-            self.set_board(id, connector.map(|connector| figcraft_doc::BoardItem::Label { connector }));
+            self.set_board(id, connector.map(|connector| bellcraft_doc::BoardItem::Label { connector }));
             if let Some(c) = connector.filter(|c| redrawn.contains(c)) {
                 connector_path::centre_label(&mut self.doc, id, c);
             }
         }
         // Every stamp first, so one stamp never takes another for what it sits on.
-        let stamps: Vec<_> = stamps.into_iter().filter_map(|(id, b)| Some((id, text(b, "stamp").and_then(figcraft_doc::Stamp::from_id)?))).collect();
+        let stamps: Vec<_> = stamps.into_iter().filter_map(|(id, b)| Some((id, text(b, "stamp").and_then(bellcraft_doc::Stamp::from_id)?))).collect();
         for &(id, stamp) in &stamps {
             if let Some(n) = self.doc.node_mut(id) {
-                n.board = Some(figcraft_doc::BoardItem::Stamp { stamp, author: String::new(), on: None });
+                n.board = Some(bellcraft_doc::BoardItem::Stamp { stamp, author: String::new(), on: None });
             }
         }
-        // As `figcraft_doc::stamp_target_of` decides for a stamp moved here: one in a sticky or
+        // As `bellcraft_doc::stamp_target_of` decides for a stamp moved here: one in a sticky or
         // shape sits on it, any other on the topmost layer beside it under its middle. What lies
         // beside the stamps is filed by place once per parent, and the boxes looked at are bounded
         // in all: past that, a stamp sits on nothing, with a note.
-        let mut beside: std::collections::HashMap<NodeId, figcraft_doc::StampTargets> = std::collections::HashMap::new();
+        let mut beside: std::collections::HashMap<NodeId, bellcraft_doc::StampTargets> = std::collections::HashMap::new();
         let (mut budget, mut unresolved) = (MAX_STAMP_LOOKUPS, 0usize);
         for (id, _) in stamps {
             let doc = &self.doc;
             let Some(parent) = doc.node(id).and_then(|n| n.parent) else { continue };
-            let on = if figcraft_doc::stamp_holder(doc, parent) {
+            let on = if bellcraft_doc::stamp_holder(doc, parent) {
                 Some(parent)
             } else {
-                let root = figcraft_doc::stamp_search_root(doc, parent);
-                let targets = beside.entry(root).or_insert_with(|| figcraft_doc::StampTargets::new(doc, root));
+                let root = bellcraft_doc::stamp_search_root(doc, parent);
+                let targets = beside.entry(root).or_insert_with(|| bellcraft_doc::StampTargets::new(doc, root));
                 match doc.world_bounds(id).map(|b| b.center()) {
                     Some(middle) => targets.find_for(doc, id, middle, &mut budget).unwrap_or_else(|| {
                         unresolved += 1;
@@ -1019,7 +1019,7 @@ impl<'a> Ctx<'a> {
                     None => None,
                 }
             };
-            if let Some(figcraft_doc::BoardItem::Stamp { on: slot, .. }) = self.doc.node_mut(id).and_then(|n| n.board.as_mut()) {
+            if let Some(bellcraft_doc::BoardItem::Stamp { on: slot, .. }) = self.doc.node_mut(id).and_then(|n| n.board.as_mut()) {
                 *slot = on;
             }
         }
@@ -1030,14 +1030,14 @@ impl<'a> Ctx<'a> {
         // ids): those it names that came in.
         for (id, b) in std::mem::take(&mut self.pending_kept) {
             let kept: BTreeSet<NodeId> = list(b, "keptHidden").iter().filter_map(Value::as_str).filter_map(|r| self.ids.get(r).copied()).collect();
-            if let Some(figcraft_doc::BoardItem::MindNode { kept_hidden, .. }) = self.doc.node_mut(id).and_then(|n| n.board.as_mut()) {
+            if let Some(bellcraft_doc::BoardItem::MindNode { kept_hidden, .. }) = self.doc.node_mut(id).and_then(|n| n.board.as_mut()) {
                 *kept_hidden = kept;
             }
         }
     }
 
     /// Make layer `id` board item `item`; `None` (it didn't resolve) leaves it a plain layer, with a warning.
-    fn set_board(&mut self, id: NodeId, item: Option<figcraft_doc::BoardItem>) {
+    fn set_board(&mut self, id: NodeId, item: Option<bellcraft_doc::BoardItem>) {
         match (item, self.doc.node_mut(id)) {
             (Some(item), Some(n)) => n.board = Some(item),
             (_, n) => {
@@ -1094,10 +1094,10 @@ impl<'a> Ctx<'a> {
                     if self.fig_sources.is_some()
                         && n.is_mask
                         && network.regions.is_empty()
-                        && (n.mask_type == figcraft_doc::MaskType::Vector || n.fills.iter().any(|p| p.visible))
+                        && (n.mask_type == bellcraft_doc::MaskType::Vector || n.fills.iter().any(|p| p.visible))
                         && let Some(contour) = closed_mask_contour(&network)
                     {
-                        network.regions.push(figcraft_doc::Region { loops: vec![contour], ..Default::default() });
+                        network.regions.push(bellcraft_doc::Region { loops: vec![contour], ..Default::default() });
                     }
                     n.kind = NodeKind::Vector { network: network.into() };
                     return false;
@@ -1136,7 +1136,7 @@ impl<'a> Ctx<'a> {
                 self.warn("very long vector paths were skipped");
                 continue;
             }
-            match figcraft_doc::geom::svg_path(d) {
+            match bellcraft_doc::geom::svg_path(d) {
                 Ok(bp) if sane(&bp) && out.elements().len() + bp.elements().len() <= MAX_PATH_ELEMENTS => {
                     winding.get_or_insert(if text(p, "windingRule") == Some("EVENODD") { WindingRule::EvenOdd } else { WindingRule::NonZero });
                     out.extend(bp);
@@ -1477,8 +1477,8 @@ impl<'a> Ctx<'a> {
     }
 
     /// An instance imported as `frame` because its main (`main`, a REST id) isn't in the file
-    /// keeps that main's library key ([`figcraft_doc::FIGMA_MAIN_KEY`]) and its property values
-    /// ([`figcraft_doc::FIGMA_MAIN_PROPS`]), so `library.relink` can make it an instance again.
+    /// keeps that main's library key ([`bellcraft_doc::FIGMA_MAIN_KEY`]) and its property values
+    /// ([`bellcraft_doc::FIGMA_MAIN_PROPS`]), so `library.relink` can make it an instance again.
     /// Whether the response gave the main a key.
     fn keep_main_key(&mut self, frame: NodeId, main: Option<&str>, j: &Value) -> bool {
         if self.fig_sources.is_some() && !self.keep_identity {
@@ -1498,10 +1498,10 @@ impl<'a> Ctx<'a> {
             n.plugin_data.insert("fig.main".into(), m.into());
         }
         if let Some(key) = &key {
-            n.plugin_data.insert(figcraft_doc::FIGMA_MAIN_KEY.into(), key.clone());
+            n.plugin_data.insert(bellcraft_doc::FIGMA_MAIN_KEY.into(), key.clone());
         }
         if !props.is_empty() {
-            n.plugin_data.insert(figcraft_doc::FIGMA_MAIN_PROPS.into(), Value::Object(props).to_string());
+            n.plugin_data.insert(bellcraft_doc::FIGMA_MAIN_PROPS.into(), Value::Object(props).to_string());
         }
         key.is_some()
     }
@@ -1622,7 +1622,7 @@ impl<'a> Ctx<'a> {
             let main_key = self.keep_identity.then(|| self.doc.node(c)?.plugin_data.get("fig.key").cloned()).flatten();
             if let Some(n) = self.doc.node_mut(inst) {
                 if let Some(k) = main_key {
-                    n.plugin_data.insert(figcraft_doc::FIGMA_MAIN_KEY.into(), k);
+                    n.plugin_data.insert(bellcraft_doc::FIGMA_MAIN_KEY.into(), k);
                 }
                 n.kind = NodeKind::Instance { component: c, props };
                 linked.push((inst, j));

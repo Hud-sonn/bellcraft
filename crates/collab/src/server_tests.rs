@@ -1,6 +1,6 @@
 //! The server's ordering and validation, and the client's reconciliation, message by message.
 
-use figcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
+use bellcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
 
 use crate::change::{Change, DocProp, Entry, Json, Prop};
 use crate::message::{CatchUp, ClientMsg, Hello, PROTOCOL, Presence, ServerMsg, Signal, client_version, reads_design_review, reads_node_guid};
@@ -308,7 +308,7 @@ fn remote_batches_apply_under_pending_ones() {
     let mut b = join(&mut s);
     // a renames the frame and b moves it, at the same time; b's lands first.
     let rename = edit(&mut a, |d| d.get_mut(frame).unwrap().name = "A's name".into());
-    let mv = edit(&mut b, |d| d.get_mut(frame).unwrap().transform = figcraft_geom::Affine::translate((50.0, 0.0)));
+    let mv = edit(&mut b, |d| d.get_mut(frame).unwrap().transform = bellcraft_geom::Affine::translate((50.0, 0.0)));
     let out_b = s.receive(b.id(), mv);
     for m in for_client(&out_b, a.id()) {
         a.receive(m, &NoRecompute).unwrap();
@@ -647,7 +647,7 @@ fn a_repeat_edit_queued_over_a_reconnect_is_replayed_whole() {
     let mut group = None;
     let _lost = edit(&mut c, |d| {
         let g = d.create(frame, NodeKind::Group, "Ring", 0.0, 0.0, 10.0, 10.0).unwrap();
-        d.get_mut(g).unwrap().repeat = Some(Box::new(figcraft_doc::Repeat { kind: figcraft_doc::RepeatKind::Radial, count: 8, offset: 20.0 }));
+        d.get_mut(g).unwrap().repeat = Some(Box::new(bellcraft_doc::Repeat { kind: bellcraft_doc::RepeatKind::Radial, count: 8, offset: 20.0 }));
         group = Some(g);
     });
     let group = group.unwrap();
@@ -693,7 +693,7 @@ fn a_client_strips_repeats_until_the_server_says_it_reads_them() {
         }),
         _ => panic!("not a batch"),
     };
-    let repeat = |count| Some(Box::new(figcraft_doc::Repeat { kind: figcraft_doc::RepeatKind::Radial, count, offset: 20.0 }));
+    let repeat = |count| Some(Box::new(bellcraft_doc::Repeat { kind: bellcraft_doc::RepeatKind::Radial, count, offset: 20.0 }));
     let msg = edit(&mut c, |d| {
         let g = d.create(frame, NodeKind::Group, "G", 0.0, 0.0, 10.0, 10.0).unwrap();
         d.get_mut(g).unwrap().repeat = repeat(8);
@@ -941,13 +941,13 @@ fn plugin_data_reaches_only_the_peers_that_read_it() {
 
     // Junk is refused: a key with a control character, a value past the limit.
     let id = "org.example.sync".to_string();
-    for (batch_id, key, value) in [(9, "bad\u{7}", "v".to_string()), (10, "big", "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE + 1))] {
+    for (batch_id, key, value) in [(9, "bad\u{7}", "v".to_string()), (10, "big", "x".repeat(bellcraft_doc::plugin_store::MAX_PLUGIN_VALUE + 1))] {
         let changes = vec![Change::Put { entry: Entry::PluginData(id.clone(), key.into()), value: Json::of(&value).unwrap() }];
         let out = s.receive(capable.id(), ClientMsg::Changes { base_seq: s.seq(), batch_id, changes });
         assert!(for_client(&out, capable.id()).iter().any(|m| matches!(m, ServerMsg::Reject { .. })), "{key}");
     }
     // So is a batch whose keys together pass what one plugin may keep.
-    let full = "x".repeat(figcraft_doc::plugin_store::MAX_PLUGIN_VALUE);
+    let full = "x".repeat(bellcraft_doc::plugin_store::MAX_PLUGIN_VALUE);
     let put = |k: usize| Change::Put { entry: Entry::PluginData("org.example.full".into(), format!("k{k}")), value: Json::of(&full).unwrap() };
     let out = s.receive(capable.id(), ClientMsg::Changes { base_seq: s.seq(), batch_id: 11, changes: (0..4).map(put).collect() });
     assert!(for_client(&out, capable.id()).iter().any(|m| matches!(m, ServerMsg::Reject { .. })));
@@ -961,7 +961,7 @@ fn plugin_data_reaches_only_the_peers_that_read_it() {
 /// without the repeat (still in step), and a catch-up it can decode: never a delta snapshot.
 #[test]
 fn a_repeat_reaches_only_the_peers_that_read_it() {
-    use figcraft_doc::{Repeat, RepeatKind};
+    use bellcraft_doc::{Repeat, RepeatKind};
     let (d, _, frame) = doc();
     let mut s = Server::new(d, "tok", Limits::default());
     let mut capable = join(&mut s);
@@ -1020,7 +1020,7 @@ fn a_repeat_reaches_only_the_peers_that_read_it() {
 /// group its refused deletion brings back comes without its repeat, and the peer applies it.
 #[test]
 fn a_repair_for_an_older_peer_leaves_out_the_repeat() {
-    use figcraft_doc::{Repeat, RepeatKind};
+    use bellcraft_doc::{Repeat, RepeatKind};
     let (mut d, page, frame) = doc();
     let group = d.create(page, NodeKind::Group, "Ring", 200.0, 0.0, 10.0, 10.0).unwrap();
     d.create(group, NodeKind::Rectangle, "Petal", 0.0, 0.0, 10.0, 10.0).unwrap();
@@ -1061,7 +1061,7 @@ fn a_repair_for_an_older_peer_leaves_out_the_repeat() {
 /// for everyone who reads repeats (a restart in between included).
 #[test]
 fn an_older_peers_undo_brings_a_repeated_group_back_repeated() {
-    use figcraft_doc::{Repeat, RepeatKind};
+    use bellcraft_doc::{Repeat, RepeatKind};
     let (mut d, page, _) = doc();
     let group = d.create(page, NodeKind::Group, "Ring", 200.0, 0.0, 10.0, 10.0).unwrap();
     d.create(group, NodeKind::Rectangle, "Petal", 0.0, 0.0, 10.0, 10.0).unwrap();
@@ -1105,7 +1105,7 @@ fn an_older_peers_undo_brings_a_repeated_group_back_repeated() {
 #[test]
 fn an_older_peers_branch_undo_brings_a_repeated_group_back_repeated() {
     use crate::message::{BranchEvent, BranchReq};
-    use figcraft_doc::{Repeat, RepeatKind};
+    use bellcraft_doc::{Repeat, RepeatKind};
     let (d, page, _) = doc();
     let mut s = Server::new(d, "tok", Limits::default());
     let capable = join(&mut s);

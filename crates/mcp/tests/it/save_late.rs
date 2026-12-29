@@ -1,6 +1,6 @@
 //! #3926: a save whose reply comes too late is waited for, and its own outcome returned.
 
-use figcraft_mcp::{Backend, call_tool};
+use bellcraft_mcp::{Backend, call_tool};
 use serde_json::{Value, json};
 
 /// An app whose `file.save` fails with `error`. `save.status` reports `ours` in turn (the last
@@ -22,7 +22,7 @@ impl Backend for LateSave {
         match method {
             "save.status" if !self.ours.is_empty() => {
                 if params["ticket"].as_str() != self.ticket.as_deref() {
-                    return Ok(json!({"state": "done", "ok": true, "result": {"path": "other.figcraft"}}));
+                    return Ok(json!({"state": "done", "ok": true, "result": {"path": "other.bellcraft"}}));
                 }
                 let status = self.ours[self.asked.min(self.ours.len() - 1)].clone();
                 self.asked += 1;
@@ -63,9 +63,9 @@ fn save(ours: Vec<Value>) -> (bool, String) {
 #[test]
 fn a_save_still_being_written_is_waited_for() {
     let (failed, text) =
-        save(vec![json!({"state": "saving"}), json!({"state": "done", "ok": true, "result": {"path": "big.figcraft", "bytes": 300}})]);
+        save(vec![json!({"state": "saving"}), json!({"state": "done", "ok": true, "result": {"path": "big.bellcraft", "bytes": 300}})]);
     assert!(!failed, "{text}");
-    assert!(text.contains("big.figcraft"), "its own outcome, not another client's save: {text}");
+    assert!(text.contains("big.bellcraft"), "its own outcome, not another client's save: {text}");
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn a_save_that_failed_while_being_written_says_why() {
 fn a_save_that_never_started_keeps_its_own_error() {
     // Another client's save finished meanwhile; this one expired in the queue.
     let (failed, text) = save(vec![json!({"state": "unknown"})]);
-    assert!(failed && text.contains(LATE) && !text.contains("other.figcraft"), "{text}");
+    assert!(failed && text.contains(LATE) && !text.contains("other.bellcraft"), "{text}");
     let (failed, text) = save(Vec::new());
     assert!(failed && text.contains(LATE), "an app that can't say: {text}");
 }
@@ -86,8 +86,8 @@ fn a_save_that_never_started_keeps_its_own_error() {
 #[test]
 fn a_status_the_app_could_not_give_at_first_is_asked_again() {
     let (failed, text) =
-        save(vec![json!({"fails": "control request queue is full"}), json!({"state": "done", "ok": true, "result": {"path": "big.figcraft"}})]);
-    assert!(!failed && text.contains("big.figcraft"), "{text}");
+        save(vec![json!({"fails": "control request queue is full"}), json!({"state": "done", "ok": true, "result": {"path": "big.bellcraft"}})]);
+    assert!(!failed && text.contains("big.bellcraft"), "{text}");
 }
 
 #[test]

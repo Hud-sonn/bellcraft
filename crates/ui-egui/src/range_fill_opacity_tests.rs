@@ -6,9 +6,9 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, Pos2, pos2};
-use figcraft_color::{BlendMode, Paint};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_color::{BlendMode, Paint};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -21,7 +21,7 @@ fn edited_text(start: usize, end: usize) -> (Ui, NodeId) {
     let red = json!({"type": "solid", "color": "#FF0000", "blend": "multiply", "showInExport": false});
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 5, "textFills": [red]})).unwrap();
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, t, Some(start), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(start), false).unwrap();
     s.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = end;
     ui_of(s)
 }
@@ -69,7 +69,7 @@ fn caret_shows_the_fill_of_its_run_and_an_edit_stays_in_that_run() {
     assert_eq!(paint_at(&u, t, 0).opacity, 0.5);
     assert_eq!(paint_at(&u, t, 4).opacity, 0.5);
     assert_eq!(paint_at(&u, t, 5), other);
-    figcraft_engine::textedit::set_caret(&mut u.app.session, 6, false).unwrap();
+    bellcraft_engine::textedit::set_caret(&mut u.app.session, 6, false).unwrap();
     assert_eq!(range_opacity(&mut u).1, "100%");
 }
 
@@ -84,11 +84,11 @@ fn open_caret_picker(u: &mut Ui, t: NodeId) {
 #[test]
 fn caret_picker_recolours_only_the_first_fill_of_its_run() {
     let (mut u, t) = edited_text(2, 2);
-    let fills = [Paint::solid(figcraft_color::Color::BLACK), paint_at(&u, t, 2)];
+    let fills = [Paint::solid(bellcraft_color::Color::BLACK), paint_at(&u, t, 2)];
     u.app.session.execute("text.style", &json!({"id": t, "start": 0, "end": 11, "textFills": fills})).unwrap();
     u.app.session.execute("text.style", &json!({"id": t, "start": 0, "end": 5, "fontSize": 64})).unwrap();
     open_caret_picker(&mut u, t);
-    let picked = figcraft_color::Color::WHITE;
+    let picked = bellcraft_color::Color::WHITE;
     u.app.session.tool.picked = Some(picked);
     u.frame(vec![]);
     let doc = u.app.session.doc().unwrap();
@@ -103,9 +103,9 @@ fn empty_caret_picker_adds_a_fill_only_when_a_colour_is_chosen() {
     let other = paint_at(&u, t, 5);
     open_caret_picker(&mut u, t);
     assert!(crate::colorpicker::range_fills(u.app.session.doc().unwrap(), t, 0).unwrap().is_empty());
-    u.app.session.tool.picked = Some(figcraft_color::Color::WHITE);
+    u.app.session.tool.picked = Some(bellcraft_color::Color::WHITE);
     u.frame(vec![]);
-    assert_eq!(paint_at(&u, t, 0), Paint::solid(figcraft_color::Color::WHITE));
+    assert_eq!(paint_at(&u, t, 0), Paint::solid(bellcraft_color::Color::WHITE));
     assert_eq!(paint_at(&u, t, 5), other);
 }
 
@@ -167,7 +167,7 @@ fn typing_an_opacity_sets_only_the_selected_characters_first_paint_in_one_undo_s
     assert_eq!(u.app.session.undo_depth().0, steps + 1, "one undo step");
     let te = u.app.session.ds().unwrap().text_edit.clone().expect("the text is still edited");
     assert_eq!((te.anchor, te.caret), (1, 4), "with the characters still selected");
-    figcraft_engine::textedit::end(&mut u.app.session).unwrap();
+    bellcraft_engine::textedit::end(&mut u.app.session).unwrap();
     assert_eq!(u.app.session.undo_depth().0, steps + 1, "leaving the text adds no step");
     u.app.session.execute("edit.undo", &json!({})).unwrap();
     let after: Vec<Paint> = (0..11).map(|i| paint_at(&u, t, i)).collect();
@@ -181,8 +181,8 @@ fn the_undo_shortcut_takes_back_the_latest_opacity_edit_and_keeps_the_typing() {
     let mut s = Session::new();
     let t = NodeId(s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, t, Some(5), false).unwrap();
-    figcraft_engine::textedit::insert(&mut s, "!").unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(5), false).unwrap();
+    bellcraft_engine::textedit::insert(&mut s, "!").unwrap();
     let te = s.ds_mut().unwrap().text_edit.as_mut().unwrap();
     (te.anchor, te.caret) = (0, 5);
     let (mut u, t) = ui_of(s);
@@ -233,8 +233,8 @@ fn edited_mixed_opacity() -> (Ui, NodeId) {
         u.app.session.execute("text.style", &json!({"id": t, "start": start, "end": end, "textFills": [paint]})).unwrap();
     }
     // Those fills are a step of their own: editing starts again over them.
-    figcraft_engine::textedit::end(&mut u.app.session).unwrap();
-    figcraft_engine::textedit::begin(&mut u.app.session, t, Some(3), false).unwrap();
+    bellcraft_engine::textedit::end(&mut u.app.session).unwrap();
+    bellcraft_engine::textedit::begin(&mut u.app.session, t, Some(3), false).unwrap();
     u.app.session.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = 8;
     (u, t)
 }
@@ -242,7 +242,7 @@ fn edited_mixed_opacity() -> (Ui, NodeId) {
 #[test]
 fn caret_run_opacity_drag_continues_past_the_neighbors_opacity() {
     let (mut u, t) = edited_mixed_opacity();
-    figcraft_engine::textedit::set_caret(&mut u.app.session, 2, false).unwrap();
+    bellcraft_engine::textedit::set_caret(&mut u.app.session, 2, false).unwrap();
     let seen = scrub_opacity(&mut u, t, 3, 100.0);
     assert!(seen.contains(&0.6), "{seen:?}");
     assert_eq!(paint_at(&u, t, 4).opacity, 0.75);
@@ -308,8 +308,8 @@ fn typing_before_an_opacity_edit_reaches_the_other_variants_in_a_step_of_its_own
     s.execute("component.combineVariants", &json!({"ids": variants})).unwrap();
     s.execute("component.multiEditVariants", &json!({"on": true})).unwrap();
     s.execute("select.set", &json!({"ids": [labels[0]]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, labels[0], Some(1), false).unwrap();
-    figcraft_engine::textedit::insert(&mut s, "!").unwrap();
+    bellcraft_engine::textedit::begin(&mut s, labels[0], Some(1), false).unwrap();
+    bellcraft_engine::textedit::insert(&mut s, "!").unwrap();
     s.ds_mut().unwrap().text_edit.as_mut().unwrap().anchor = 0;
     let (mut u, t) = ui_of(s);
     let chars = |u: &Ui, id: NodeId| u.app.session.doc().unwrap().node(id).unwrap().kind.text().unwrap().characters.clone();
@@ -333,33 +333,33 @@ fn typing_before_an_opacity_edit_reaches_the_other_variants_in_a_step_of_its_own
 /// with none draws nothing there).
 #[test]
 fn fifty_percent_draws_only_the_selected_glyphs_half_transparent_on_the_canvas_and_in_a_png() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let f = NodeId(s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 400, "height": 100})).unwrap()["id"].as_u64().unwrap());
     s.execute("node.set", &json!({"ids": [f], "props": {"fills": ["#FFFFFF"]}})).unwrap();
     let t = NodeId(s.execute("text.create", &json!({"text": "HHHHHH", "x": 10, "y": 10, "parent": f})).unwrap()["id"].as_u64().unwrap());
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 6, "fontSize": 48, "textFills": ["#0000FF"]})).unwrap();
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
     s.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = 3;
     let (mut u, t) = ui_of(s);
     // A text in a frame has more sections above its Fill: a screen tall enough to show it.
     u.screen.y = 1400.0;
     type_opacity(&mut u, "50%");
     assert!((paint_at(&u, t, 0).opacity - 0.5).abs() < 1e-6, "{:?}", paint_at(&u, t, 0));
-    assert_eq!(figcraft_engine::textedit::selected_range(&u.app.session), Some((t, 0, 3)), "still selected");
-    if figcraft_text::layout_node(u.app.session.doc().unwrap().node(t).unwrap()).is_none_or(|(l, _)| l.glyphs.is_empty()) {
+    assert_eq!(bellcraft_engine::textedit::selected_range(&u.app.session), Some((t, 0, 3)), "still selected");
+    if bellcraft_text::layout_node(u.app.session.doc().unwrap().node(t).unwrap()).is_none_or(|(l, _)| l.glyphs.is_empty()) {
         return;
     }
     // What the canvas shows: the view of the document it draws (the text being edited included).
     let ds = u.app.session.ds().unwrap();
-    let view = figcraft_render::View { origin: (0.0, 0.0), scale: 1.0, width: 400, height: 100 };
-    let canvas = figcraft_render::render_view(&u.app.canvas_document(ds).0, ds.page, &view, &Default::default()).unwrap();
-    let canvas = image::RgbaImage::from_raw(canvas.width(), canvas.height(), figcraft_render::to_rgba8(&canvas)).unwrap();
-    figcraft_engine::textedit::end(&mut u.app.session).unwrap();
+    let view = bellcraft_render::View { origin: (0.0, 0.0), scale: 1.0, width: 400, height: 100 };
+    let canvas = bellcraft_render::render_view(&u.app.canvas_document(ds).0, ds.page, &view, &Default::default()).unwrap();
+    let canvas = image::RgbaImage::from_raw(canvas.width(), canvas.height(), bellcraft_render::to_rgba8(&canvas)).unwrap();
+    bellcraft_engine::textedit::end(&mut u.app.session).unwrap();
     let doc = u.app.session.doc().unwrap().clone();
-    let setting = figcraft_doc::ExportSetting::default();
-    let (png, _) = figcraft_engine::cmd::file::export_file(&doc, &[f], &setting, 1.0).unwrap();
+    let setting = bellcraft_doc::ExportSetting::default();
+    let (png, _) = bellcraft_engine::cmd::file::export_file(&doc, &[f], &setting, 1.0).unwrap();
     let png = image::load_from_memory(&png).unwrap().to_rgba8();
     for (name, img) in [("canvas", &canvas), ("png", &png)] {
         // Blue ink: solid (as drawn at 100%) or half (blue over white at 50%).
@@ -390,7 +390,7 @@ fn clicking_another_layer_commits_opacity_to_the_original_range() {
         let b = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 200, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let t = NodeId(s.execute("text.create", &json!({"text": "Hello world", "x": 0, "y": 0})).unwrap()["id"].as_u64().unwrap());
         s.execute("select.set", &json!({"ids": [t]})).unwrap();
-        figcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
+        bellcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
         s.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = 5;
         let (mut u, t) = ui_of(s);
         let b_fill = u.app.session.doc().unwrap().node(b).unwrap().fills.clone();
@@ -501,7 +501,7 @@ fn type_and_navigate(name: &str, role: Role, before: &str, with: Vec<Event>) {
     s.execute("page.select", &json!({"id": first})).unwrap();
     let t = NodeId(s.execute("text.create", &json!({"text": "Hello world", "x": 0, "y": 0})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, t, Some(1), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(1), false).unwrap();
     s.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = 4;
     let (mut u, t) = ui_of(s);
     let at = control_at(&mut u, name, role);
@@ -577,11 +577,11 @@ fn edits_made_elsewhere_during_a_scrub(batched: bool) {
     let r = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 200, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap());
     let t = NodeId(s.execute("text.create", &json!({"text": "Hello world", "x": 0, "y": 0})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
-    figcraft_engine::textedit::begin(&mut s, t, Some(1), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(1), false).unwrap();
     s.ds_mut().unwrap().text_edit.as_mut().unwrap().caret = 4;
     let (mut u, t) = ui_of(s);
     let name = |u: &Ui| u.app.session.doc().unwrap().node(r).unwrap().name.clone();
-    let red = |p: &Paint| matches!(p.kind, figcraft_color::PaintKind::Solid { color } if (color.r, color.g, color.b) == (1.0, 0.0, 0.0));
+    let red = |p: &Paint| matches!(p.kind, bellcraft_color::PaintKind::Solid { color } if (color.r, color.g, color.b) == (1.0, 0.0, 0.0));
     let (centre, _) = range_opacity(&mut u);
     let from = pos2(centre.x - 22.0, centre.y);
     let press = |pressed, pos| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };

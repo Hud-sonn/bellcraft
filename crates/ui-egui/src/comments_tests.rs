@@ -6,7 +6,7 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Event, Key, Modifiers, Pos2, pos2, vec2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::comments::{cluster, insert_mention, mention_matches, mention_query, start_draft};
@@ -269,9 +269,9 @@ fn popover(u: &Ui) -> egui::Rect {
 }
 
 /// The text of a text layer.
-fn characters(u: &Ui, id: figcraft_doc::NodeId) -> String {
+fn characters(u: &Ui, id: bellcraft_doc::NodeId) -> String {
     match &u.app.session.doc().unwrap().node(id).unwrap().kind {
-        figcraft_doc::NodeKind::Text(t) => t.characters.clone(),
+        bellcraft_doc::NodeKind::Text(t) => t.characters.clone(),
         _ => panic!("not text"),
     }
 }
@@ -498,7 +498,7 @@ fn a_moved_thread_resumes_with_its_draft_after_narrow_properties_closes() {
     assert!(u.ctx.read_response(field).is_none(), "the thread yields the strip to the canvas");
     assert_eq!(comments(&u)["open"], c);
     let label = id(&u.run("text.create", json!({"text": "Buy", "x": 100, "y": 100})));
-    figcraft_engine::textedit::begin(&mut u.app.session, label, Some(3), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut u.app.session, label, Some(3), false).unwrap();
     let canvas = crate::a11y::canvas_id(&u.ctx).unwrap();
     u.ctx.memory_mut(|m| m.request_focus(canvas));
     u.app.ui.mobile_panel = None;
@@ -522,7 +522,7 @@ fn escape_in_the_presenter_closes_its_thread_while_the_editor_edits_text() {
     key(&mut u, Key::C, Modifiers::SHIFT);
     click(&mut u, presented_min() + vec2(100.0, 100.0) + vec2(14.0, -14.0));
     assert_eq!(comments(&u)["open"], c);
-    figcraft_engine::textedit::begin(&mut u.app.session, label, Some(0), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut u.app.session, label, Some(0), false).unwrap();
     u.frame(vec![]);
     // The edit is in the editor, which can't take the presenter's keys.
     key(&mut u, Key::Escape, Modifiers::NONE);
@@ -669,7 +669,7 @@ fn the_presenter_shows_the_frames_comments() {
 
 /// A presenter on a 400 x 300 frame (at page 50, 40) with a second frame, the comment mode on.
 /// Returns the harness, the frame, the other frame and the presented frame's top-left on screen.
-fn present_comment_mode() -> (Ui, figcraft_doc::NodeId, figcraft_doc::NodeId, Pos2) {
+fn present_comment_mode() -> (Ui, bellcraft_doc::NodeId, bellcraft_doc::NodeId, Pos2) {
     let mut s = Session::new();
     let f = id(&s.execute("node.create", &json!({"type": "frame", "x": 50, "y": 40, "width": 400, "height": 300})).unwrap());
     let other = id(&s.execute("node.create", &json!({"type": "frame", "x": 700, "y": 0, "width": 400, "height": 300})).unwrap());
@@ -694,7 +694,7 @@ fn row(u: &Ui, thread: u64) -> Option<egui::Rect> {
 
 /// Screens A (navigating to B), B (opening overlay O, which navigates to D), D and E (not in the
 /// flow), each with a comment; A presented in the comment mode.
-fn present_flow() -> (Ui, [figcraft_doc::NodeId; 5], [u64; 4]) {
+fn present_flow() -> (Ui, [bellcraft_doc::NodeId; 5], [u64; 4]) {
     let mut s = Session::new();
     let frame =
         |s: &mut Session, x: f64| id(&s.execute("node.create", &json!({"type": "frame", "x": x, "y": 0, "width": 400, "height": 300})).unwrap());
@@ -703,7 +703,7 @@ fn present_flow() -> (Ui, [figcraft_doc::NodeId; 5], [u64; 4]) {
     let o = frame(&mut s, 1200.0);
     let d = frame(&mut s, 1800.0);
     let e = frame(&mut s, 2400.0);
-    let link = |s: &mut Session, from: figcraft_doc::NodeId, action: Value| {
+    let link = |s: &mut Session, from: bellcraft_doc::NodeId, action: Value| {
         s.execute("proto.interaction.add", &json!({"id": from, "trigger": {"type": "onClick"}, "action": action})).unwrap();
     };
     link(&mut s, a, json!({"type": "navigate", "dest": b}));
@@ -722,7 +722,7 @@ fn present_flow() -> (Ui, [figcraft_doc::NodeId; 5], [u64; 4]) {
 /// Start (navigating through its layers to a section, to a layer inside Target and opening Both as
 /// an overlay), the section (frames S1 then S2 in reading order), Target with a layer in it, and
 /// Both (which S1 navigates to). Returns the session and [start, s1, s2, target, both].
-fn flow_with_section() -> (Session, [figcraft_doc::NodeId; 5]) {
+fn flow_with_section() -> (Session, [bellcraft_doc::NodeId; 5]) {
     let mut s = Session::new();
     let ex = |s: &mut Session, c: &str, p: Value| id(&s.execute(c, &p).unwrap());
     let start = ex(&mut s, "node.create", json!({"type": "frame", "x": 0, "y": 0, "width": 400, "height": 300}));
@@ -732,7 +732,7 @@ fn flow_with_section() -> (Session, [figcraft_doc::NodeId; 5]) {
     let target = ex(&mut s, "node.create", json!({"type": "frame", "x": 1200, "y": 0, "width": 400, "height": 300}));
     let inner = ex(&mut s, "node.create", json!({"type": "rectangle", "parent": target, "x": 10, "y": 10, "width": 50, "height": 50}));
     let both = ex(&mut s, "node.create", json!({"type": "frame", "x": 1800, "y": 0, "width": 400, "height": 300}));
-    let link = |s: &mut Session, from: figcraft_doc::NodeId, action: Value| {
+    let link = |s: &mut Session, from: bellcraft_doc::NodeId, action: Value| {
         s.execute("proto.interaction.add", &json!({"id": from, "trigger": {"type": "onClick"}, "action": action})).unwrap();
     };
     for (k, action) in
@@ -928,8 +928,8 @@ fn the_presenters_search_finds_a_thread_by_the_name_of_its_frame_inside_a_sectio
     assert!(row(&u, c).is_none(), "other text doesn't");
     // The editor's list still matches the section's name.
     let doc = u.app.session.doc().unwrap();
-    let q = figcraft_engine::cmd::comment::Query { text: &section_name, ..Default::default() };
-    assert_eq!(figcraft_engine::cmd::comment::query(doc, &q, "Me", None).len(), 1);
+    let q = bellcraft_engine::cmd::comment::Query { text: &section_name, ..Default::default() };
+    assert_eq!(bellcraft_engine::cmd::comment::query(doc, &q, "Me", None).len(), 1);
 }
 
 #[test]
@@ -1170,7 +1170,7 @@ fn a_comment_posted_in_the_overlap_anchors_to_the_presented_frame() {
 fn a_draft_that_fails_to_post_keeps_its_text() {
     let (mut h, _) = crate::live_tests::Harness::new();
     // A view-only link: the session refuses every edit, a comment too.
-    crate::live_server_tests::joined(&mut h, figcraft_engine::live::Access::View);
+    crate::live_server_tests::joined(&mut h, bellcraft_engine::live::Access::View);
     h.frames(2);
     start_draft(&mut h.app, 150.0, 150.0);
     h.frame(vec![]);

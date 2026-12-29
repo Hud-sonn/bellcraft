@@ -36,7 +36,7 @@ fn healthy(s: &Session) {
 
 /// A scratch directory for one test.
 fn dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("figcraft-lib-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("bellcraft-lib-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -111,18 +111,18 @@ fn publish_to(s: &mut Session, path: &str) -> String {
 fn saved_and_read_back(doc: &Document, lib: &PublishedLibrary) {
     let m = &lib.manifest;
     // Saved and read back: the author's file and a reader of the library see the same manifest.
-    let bytes = figcraft_format::save_bytes(doc, None).unwrap();
-    let (back, issues) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(doc, None).unwrap();
+    let (back, issues) = bellcraft_format::load_bytes(&bytes).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     assert_eq!(back.published.as_ref().map(|p| &p.manifest), Some(m));
-    let read = figcraft_format::read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
+    let read = bellcraft_format::read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
     assert_eq!(read.manifest, *m);
     assert_eq!(read.doc.node_count(), lib.doc.node_count());
     // Older files and files never published have no library; readers that don't know libraries
     // are unaffected (the entries are extra archive members).
-    let plain = figcraft_format::save_bytes(&Document::new("x"), None).unwrap();
-    assert!(figcraft_format::read_library(std::io::Cursor::new(&plain)).unwrap().is_none());
-    assert!(figcraft_format::load_bytes(&plain).unwrap().0.published.is_none());
+    let plain = bellcraft_format::save_bytes(&Document::new("x"), None).unwrap();
+    assert!(bellcraft_format::read_library(std::io::Cursor::new(&plain)).unwrap().is_none());
+    assert!(bellcraft_format::load_bytes(&plain).unwrap().0.published.is_none());
 }
 
 /// `publish_manifest_roundtrip`: a republish bumps only what changed.
@@ -160,7 +160,7 @@ fn publish_manifest_roundtrip() {
     let doc = s.doc().unwrap();
     let lib = doc.published.clone().unwrap();
     let m = &lib.manifest;
-    assert!(figcraft_format::is_valid_library_id(&m.id));
+    assert!(bellcraft_format::is_valid_library_id(&m.id));
     assert_eq!(m.description, "Our kit");
     assert!(m.component(k.button).is_some_and(|a| a.published && a.version == 1));
     assert!(m.component(k.card).is_some_and(|a| a.published));
@@ -274,7 +274,7 @@ fn update_review_shows_each_publishers_note() {
     let d = dir("notes");
     let mut s = Session::new();
     let mut libs = Vec::new();
-    for (file, note) in [("alpha.figcraft", "Rounder buttons"), ("beta.figcraft", "New brand blue")] {
+    for (file, note) in [("alpha.bellcraft", "Rounder buttons"), ("beta.bellcraft", "New brand blue")] {
         let path = path_str(&d.join(file));
         let mut lib = Session::new();
         let k = kit(&mut lib);
@@ -320,7 +320,7 @@ fn detaching_a_library_instance_counts_it(s: &mut Session, d: &std::path::Path, 
     assert_eq!((detached[0].library.as_str(), detached[0].count), (lid, 1));
     let report = crate::library_server::detached(s.doc().unwrap(), lid).expect("a report");
     assert_eq!(report.components, [(detached[0].key, 1)]);
-    let again = path_str(&d.join("app-detached.figcraft"));
+    let again = path_str(&d.join("app-detached.bellcraft"));
     ex(s, "file.saveAs", json!({"path": again}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": again}));
@@ -336,7 +336,7 @@ fn detaching_a_library_instance_counts_it(s: &mut Session, d: &std::path::Path, 
 #[test]
 fn inserting_library_instances_counts_them() {
     let d = dir("inserted");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -386,7 +386,7 @@ fn inserting_library_instances_counts_them() {
     let report = crate::library_server::inserted(s.doc().unwrap(), &lid).expect("a report");
     assert_eq!(report.components.iter().map(|c| c.1).collect::<Vec<_>>(), [5]);
     // Kept with the file.
-    let saved = path_str(&d.join("app.figcraft"));
+    let saved = path_str(&d.join("app.bellcraft"));
     ex(&mut s, "file.saveAs", json!({"path": saved}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": saved}));
@@ -402,7 +402,7 @@ fn inserting_library_instances_counts_them() {
 #[test]
 fn add_place_and_update_keep_overrides() {
     let d = dir("flow");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     let k = kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -452,7 +452,7 @@ fn add_place_and_update_keep_overrides() {
     let card_inst = library_updates_flow(&mut s, &mut lib, &k, &lid, [b, b_label, remote_button, main]);
 
     // Saved and reopened, the document keeps its links, copies and records.
-    let user_path = path_str(&d.join("app.figcraft"));
+    let user_path = path_str(&d.join("app.bellcraft"));
     ex(&mut s, "file.saveAs", json!({"path": user_path}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": user_path}));
@@ -479,7 +479,7 @@ fn go_to_main(s: &mut Session, id: NodeId) -> Value {
 #[test]
 fn going_to_a_library_main_opens_the_library_file() {
     let d = dir("go-to-main");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     let k = kit(&mut lib);
     let mut chips = Vec::new();
@@ -538,7 +538,7 @@ fn going_to_a_library_main_opens_the_library_file() {
     assert!(s.message.take().is_some_and(|m| m.contains("isn't in this file any more")));
 
     ex(&mut s, "file.close", json!({"index": 1, "force": true}));
-    std::fs::rename(&lib_path, d.join("moved.figcraft")).unwrap();
+    std::fs::rename(&lib_path, d.join("moved.bellcraft")).unwrap();
     s.active = 0;
     let e = s.execute("component.goToMain", &json!({"id": card})).unwrap_err();
     assert!(e.to_string().contains("isn't at"), "{e}");
@@ -554,7 +554,7 @@ fn going_to_a_library_main_opens_the_library_file() {
 #[test]
 fn library_styles_apply_and_import_with_pages() {
     let d = dir("styles");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -571,7 +571,7 @@ fn library_styles_apply_and_import_with_pages() {
     assert_eq!(s.doc().unwrap().styles.len(), 1);
     assert!(s.execute("library.applyStyle", &json!({"library": lid, "style": "Nope", "ids": [r]})).is_err());
     let inst = idv(&ex(&mut s, "library.place", json!({"library": lid, "component": "Card", "x": 0, "y": 100})));
-    let path = path_str(&d.join("user.figcraft"));
+    let path = path_str(&d.join("user.bellcraft"));
     ex(&mut s, "file.saveAs", json!({"path": path}));
 
     // Importing that file's pages into another document brings the copies along.
@@ -601,35 +601,35 @@ fn library_styles_apply_and_import_with_pages() {
 fn bad_library_files_are_errors() {
     let d = dir("bad");
     let mut s = Session::new();
-    let missing = path_str(&d.join("missing.figcraft"));
+    let missing = path_str(&d.join("missing.bellcraft"));
     assert!(matches!(s.execute("library.add", &json!({"path": missing})), Err(EngineError::Other(_))));
-    let junk = d.join("junk.figcraft");
+    let junk = d.join("junk.bellcraft");
     std::fs::write(&junk, b"not a zip at all").unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&junk)})).is_err());
     std::fs::write(&junk, b"{\"name\": \"json\"}").unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&junk)})).is_err());
-    // A FigCraft file that was never published.
-    let plain = d.join("plain.figcraft");
-    std::fs::write(&plain, figcraft_format::save_bytes(&Document::new("Plain"), None).unwrap()).unwrap();
+    // A BellCraft file that was never published.
+    let plain = d.join("plain.bellcraft");
+    std::fs::write(&plain, bellcraft_format::save_bytes(&Document::new("Plain"), None).unwrap()).unwrap();
     let e = s.execute("library.add", &json!({"path": path_str(&plain)})).unwrap_err();
     assert!(e.to_string().contains("no published library"), "{e}");
     // A truncated library (damaged entries are covered by the format crate's tests).
     let mut lib = Session::new();
     kit(&mut lib);
     ex(&mut lib, "library.publish", json!({}));
-    let good = figcraft_format::save_bytes(lib.doc().unwrap(), None).unwrap();
-    let cut = d.join("cut.figcraft");
+    let good = bellcraft_format::save_bytes(lib.doc().unwrap(), None).unwrap();
+    let cut = d.join("cut.bellcraft");
     std::fs::write(&cut, &good[..good.len() / 2]).unwrap();
     assert!(s.execute("library.add", &json!({"path": path_str(&cut)})).is_err());
     // Oversized files are refused before they are read.
-    let ok = d.join("ok.figcraft");
+    let ok = d.join("ok.bellcraft");
     std::fs::write(&ok, &good).unwrap();
     let mut cache = Cache::default();
     let e = cache.load_limited(&path_str(&ok), 16).unwrap_err();
     assert!(e.to_string().contains("too large"), "{e}");
     assert!(cache.load(&path_str(&ok)).is_ok());
     // Its own library can't be added to a file.
-    let own = d.join("own.figcraft");
+    let own = d.join("own.bellcraft");
     ex(&mut lib, "file.saveAs", json!({"path": path_str(&own)}));
     assert!(lib.execute("library.add", &json!({"path": path_str(&own)})).is_err());
     // Commands naming no library fail cleanly, and nothing was enabled.
@@ -643,7 +643,7 @@ fn bad_library_files_are_errors() {
 #[test]
 fn library_variants_swaps_and_undo() {
     let d = dir("variants");
-    let lib_path = path_str(&d.join("chips.figcraft"));
+    let lib_path = path_str(&d.join("chips.bellcraft"));
     let mut lib = Session::new();
     let mut variants = Vec::new();
     for (i, color) in ["#ff0000", "#00ff00"].iter().enumerate() {
@@ -686,7 +686,7 @@ fn library_variants_swaps_and_undo() {
 #[test]
 fn library_survives_saving_with_versions() {
     let d = dir("versions");
-    let path = path_str(&d.join("kit.figcraft"));
+    let path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     kit(&mut lib);
     let r = ex(&mut lib, "library.publish", json!({}));
@@ -746,37 +746,37 @@ fn library_links_follow_a_moved_folder() {
     std::fs::create_dir_all(a.join("pages")).unwrap();
     let mut lib = Session::new();
     kit(&mut lib);
-    let lid = publish_to(&mut lib, &path_str(&a.join("lib").join("kit.figcraft")));
+    let lid = publish_to(&mut lib, &path_str(&a.join("lib").join("kit.bellcraft")));
 
     let mut s = Session::new();
-    ex(&mut s, "file.saveAs", json!({"path": path_str(&a.join("pages").join("Page.figcraft"))}));
-    ex(&mut s, "library.add", json!({"path": path_str(&a.join("lib").join("kit.figcraft"))}));
+    ex(&mut s, "file.saveAs", json!({"path": path_str(&a.join("pages").join("Page.bellcraft"))}));
+    ex(&mut s, "library.add", json!({"path": path_str(&a.join("lib").join("kit.bellcraft"))}));
     ex(&mut s, "library.place", json!({"library": lid, "component": "Card", "x": 0, "y": 0}));
     ex(&mut s, "file.save", json!({}));
     // The folder moves (or is cloned elsewhere): the library keeps its place next to the page.
     std::fs::rename(&a, &b).unwrap();
     let mut moved = Session::empty();
-    ex(&mut moved, "file.open", json!({"path": path_str(&b.join("pages").join("Page.figcraft"))}));
+    ex(&mut moved, "file.open", json!({"path": path_str(&b.join("pages").join("Page.bellcraft"))}));
     link_found(&mut moved, &lid);
 
     // A file from before relative links: the absolute path is followed.
     let old = d.join("old");
     std::fs::create_dir_all(&old).unwrap();
     let mut doc = Document::new("Old");
-    let abs = path_str(&b.join("lib").join("kit.figcraft"));
+    let abs = path_str(&b.join("lib").join("kit.bellcraft"));
     doc.libraries_mut().enabled.push(LibraryLink { id: lid.clone(), name: "Kit".into(), path: abs, version: 1, ..Default::default() });
-    std::fs::write(old.join("Old.figcraft"), figcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
+    std::fs::write(old.join("Old.bellcraft"), bellcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
     let mut s = Session::empty();
-    ex(&mut s, "file.open", json!({"path": path_str(&old.join("Old.figcraft"))}));
+    ex(&mut s, "file.open", json!({"path": path_str(&old.join("Old.bellcraft"))}));
     link_found(&mut s, &lid);
 
     // A relative path written by hand goes by the document's folder, not the working directory.
     let mut doc = Document::new("Hand");
-    let rel = "../lib/kit.figcraft".to_string();
+    let rel = "../lib/kit.bellcraft".to_string();
     doc.libraries_mut().enabled.push(LibraryLink { id: lid.clone(), name: "Kit".into(), path: rel, version: 1, ..Default::default() });
-    std::fs::write(b.join("pages").join("Hand.figcraft"), figcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
+    std::fs::write(b.join("pages").join("Hand.bellcraft"), bellcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
     let mut s = Session::empty();
-    ex(&mut s, "file.open", json!({"path": path_str(&b.join("pages").join("Hand.figcraft"))}));
+    ex(&mut s, "file.open", json!({"path": path_str(&b.join("pages").join("Hand.bellcraft"))}));
     link_found(&mut s, &lid);
     let _ = std::fs::remove_dir_all(&d);
 }
@@ -832,7 +832,7 @@ fn a_main_matched_by_library_key_maps_layers_by_guid_only_within_one_file() {
 #[test]
 fn a_main_pasted_from_its_library_file_is_an_instance_of_it() {
     let d = dir("paste-main");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut s = Session::new();
     let k = kit(&mut s);
     let sizes: Vec<NodeId> = ["Size=S", "Size=L"]
@@ -947,7 +947,7 @@ fn a_refusal_names_a_renamed_asset_by_its_current_name() {
 #[test]
 fn interaction_timing_bindings_follow_a_placed_component() {
     let d = dir("interaction-vars");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     ex(&mut lib, "variable.createCollection", json!({"name": "Motion"}));
     ex(&mut lib, "variable.create", json!({"collection": "Motion", "name": "speed", "type": "number", "value": 640}));
@@ -972,7 +972,7 @@ fn interaction_timing_bindings_follow_a_placed_component() {
 #[test]
 fn a_code_shader_in_an_effect_style_carries_through_a_library() {
     let d = dir("shader-style");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     let r = idv(&ex(&mut lib, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})));
     let shader = json!({"type": "shader", "pattern": "code", "source": "fract(x + speed * time)", "params": [{"name": "speed", "value": 2}]});
@@ -985,9 +985,9 @@ fn a_code_shader_in_an_effect_style_carries_through_a_library() {
     let r = idv(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})));
     ex(&mut s, "library.applyStyle", json!({"library": lid, "style": "Moving", "ids": [r]}));
     let applied = node(&s, r).effects;
-    let Some(figcraft_doc::EffectKind::Shader(sh)) = applied.first().map(|e| &e.kind) else { panic!("no shader: {applied:?}") };
+    let Some(bellcraft_doc::EffectKind::Shader(sh)) = applied.first().map(|e| &e.kind) else { panic!("no shader: {applied:?}") };
     assert_eq!((sh.source.as_str(), sh.params.len()), ("fract(x + speed * time)", 1));
-    assert!(matches!(sh.code(), Some(Ok(p)) if p.reads(figcraft_doc::ShaderInput::Time)), "it still plays");
+    assert!(matches!(sh.code(), Some(Ok(p)) if p.reads(bellcraft_doc::ShaderInput::Time)), "it still plays");
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -996,7 +996,7 @@ fn a_code_shader_in_an_effect_style_carries_through_a_library() {
 #[test]
 fn guideline_documents_go_with_the_library() {
     let d = dir("guidelines");
-    let path = path_str(&d.join("kit.figcraft"));
+    let path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     kit(&mut lib);
     let voice = idv(&ex(&mut lib, "node.create", json!({"type": "document", "name": "Voice", "markdown": "Short sentences."})));
@@ -1026,7 +1026,7 @@ fn a_cached_team_library_gives_its_guidelines_when_confined() {
     ex(&mut lib, "node.create", json!({"type": "document", "name": "Voice", "markdown": "Short sentences."}));
     ex(&mut lib, "library.publish", json!({}));
     let published = lib.doc().unwrap().published.clone().unwrap();
-    let link = "figcraft://library.test/guidelines";
+    let link = "bellcraft://library.test/guidelines";
     let mut s = Session::new();
     s.libraries.insert(link, Ok(published));
     ex(&mut s, "library.add", json!({"path": link}));
@@ -1045,7 +1045,7 @@ fn a_cached_team_library_gives_its_guidelines_when_confined() {
 #[test]
 fn place_refuses_content_it_was_not_given() {
     let d = dir("place-snapshot");
-    let lib_path = path_str(&d.join("kit.figcraft"));
+    let lib_path = path_str(&d.join("kit.bellcraft"));
     let mut lib = Session::new();
     let k = kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -1089,7 +1089,7 @@ fn place_refuses_content_it_was_not_given() {
 /// other content.
 #[test]
 fn a_snapshot_tag_changes_with_an_images_bytes() {
-    let image = |bytes: Vec<u8>| figcraft_doc::ImageData::new(Arc::new(bytes), 1, 1);
+    let image = |bytes: Vec<u8>| bellcraft_doc::ImageData::new(Arc::new(bytes), 1, 1);
     let mut with = Document::new("Kit");
     with.images.insert("a1b2".into(), image(vec![1, 2, 3]));
     let tag = crate::cmd::library::snapshot_tag;

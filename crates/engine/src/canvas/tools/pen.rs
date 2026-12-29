@@ -181,7 +181,7 @@ impl Session {
         let inv = pw.inverse();
         // Anchors and handles into the parent's space.
         let pts: Vec<(Point, Point, Point)> = pen.points.iter().map(|(p, i, o)| (inv * *p, inv * (*p + *i), inv * (*p + *o))).collect();
-        let mut path = figcraft_geom::BezPath::new();
+        let mut path = bellcraft_geom::BezPath::new();
         for (k, (p, _, _)) in pts.iter().enumerate() {
             if k == 0 {
                 path.move_to(*p);
@@ -195,7 +195,7 @@ impl Session {
             path.curve_to(last.2, first.1, first.0);
             path.close_path();
         }
-        use figcraft_geom::Shape;
+        use bellcraft_geom::Shape;
         let bb = path.bounding_box();
         path.apply_affine(Affine::translate((-bb.x0, -bb.y0)));
         let mut net = VectorNetwork::from_path(&path);
@@ -220,7 +220,7 @@ impl Session {
                 let id = doc.alloc_id();
                 let mut n = Node::new(id, NodeKind::Vector { network: VectorNetwork::default().into() }, "Vector", 0.0, 0.0);
                 n.fills.clear();
-                n.strokes = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+                n.strokes = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
                 n.stroke.align = StrokeAlign::Center;
                 doc.insert(n, parent, None)?;
                 id
@@ -232,7 +232,7 @@ impl Session {
         n.height = bb.height();
         n.transform = Affine::translate((bb.x0, bb.y0));
         if pen.closed && n.fills.is_empty() {
-            n.fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::DEFAULT_SHAPE)];
+            n.fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::DEFAULT_SHAPE)];
         }
         ds.selection = vec![id];
         ds.revision += 1;
@@ -360,7 +360,7 @@ impl Session {
     /// The tip the ink cursor (`Cursor::Ink`) shows at page point `p` at `zoom` (screen pixels per page
     /// unit): the colour a stroke started there takes and its width on screen, or for the Eraser no
     /// colour and the width it reaches. `None` for the other tools.
-    pub fn ink_tip(&self, p: figcraft_geom::Point, zoom: f64) -> Option<(Option<figcraft_color::Color>, f64)> {
+    pub fn ink_tip(&self, p: bellcraft_geom::Point, zoom: f64) -> Option<(Option<bellcraft_color::Color>, f64)> {
         let tool = self.tool.tool;
         if tool == ToolId::Eraser {
             return Some((None, 2.0 * self.tool.board.eraser_reach()));
@@ -372,7 +372,7 @@ impl Session {
 
     /// The colour a Pencil stroke starting at `p` will have: the one chosen for it, else (it goes
     /// into the frame under `p`, else the page) white when that is dark (`pencil_color`).
-    pub(super) fn pencil_color_at(&self, p: figcraft_geom::Point) -> Result<figcraft_color::Color> {
+    pub(super) fn pencil_color_at(&self, p: bellcraft_geom::Point) -> Result<bellcraft_color::Color> {
         if let Some(c) = self.tool.pencil_ink.color {
             return Ok(c);
         }
@@ -427,8 +427,8 @@ fn strokes_near(doc: &Document, id: NodeId, p: Point, tol: f64, depth: usize, ou
 /// Whether `n`'s stroke area, as the renderer paints it (alignment, individual sides, dashes,
 /// width profile, brush, a boolean's result), is within `tol` of local point `lp`.
 fn stroke_covers(doc: &Document, n: &Node, lp: Point, tol: f64) -> bool {
-    use figcraft_geom::kurbo::{ParamCurveNearest, Shape as _};
-    let Some((area, rule)) = figcraft_render::stroke_fill(doc, n) else { return false };
+    use bellcraft_geom::kurbo::{ParamCurveNearest, Shape as _};
+    let Some((area, rule)) = bellcraft_render::stroke_fill(doc, n) else { return false };
     area.bounding_box().inflate(tol, tol).contains(lp)
         && (covers(area.winding(lp), rule) || area.segments().any(|s| s.nearest(lp, 0.01).distance_sq <= tol * tol))
 }
@@ -447,15 +447,15 @@ fn shown_stroke(doc: &Document, page: NodeId, solo: Option<NodeId>, near: &[Node
     // At most 64 pixels a side: the pickup only asks whether the stroke shows around the pointer.
     let side = (2.0 * tol * scale).ceil().clamp(1.0, 64.0);
     let half = side / scale / 2.0;
-    let view = figcraft_render::View { origin: (p.x - half, p.y - half), scale, width: side as u32, height: side as u32 };
-    let opts = figcraft_render::Options { magnified_image_pixels: true, solo, ..Default::default() };
-    let shown = figcraft_render::render_view(doc, page, &view, &opts)?;
+    let view = bellcraft_render::View { origin: (p.x - half, p.y - half), scale, width: side as u32, height: side as u32 };
+    let opts = bellcraft_render::Options { magnified_image_pixels: true, solo, ..Default::default() };
+    let shown = bellcraft_render::render_view(doc, page, &view, &opts)?;
     // One copy, each candidate's paints changed for its renders and put back after.
     let mut probe = doc.clone();
-    let mut changes = |id: NodeId, strokes: Vec<figcraft_color::Paint>| {
+    let mut changes = |id: NodeId, strokes: Vec<bellcraft_color::Paint>| {
         let Ok(n) = probe.get_mut(id) else { return false };
         let before = std::mem::replace(&mut n.strokes, strokes);
-        let changed = figcraft_render::render_view(&probe, page, &view, &opts).is_some_and(|pix| pix.data() != shown.data());
+        let changed = bellcraft_render::render_view(&probe, page, &view, &opts).is_some_and(|pix| pix.data() != shown.data());
         if let Ok(n) = probe.get_mut(id) {
             n.strokes = before;
         }
@@ -469,9 +469,9 @@ fn shown_stroke(doc: &Document, page: NodeId, solo: Option<NodeId>, near: &[Node
 
 /// `p` with every colour it paints moved half way round each channel (never onto itself), its
 /// alpha kept; images and patterns as they are.
-fn shifted(p: &figcraft_color::Paint) -> figcraft_color::Paint {
-    use figcraft_color::PaintKind;
-    let shift = |c: &mut figcraft_color::Color| {
+fn shifted(p: &bellcraft_color::Paint) -> bellcraft_color::Paint {
+    use bellcraft_color::PaintKind;
+    let shift = |c: &mut bellcraft_color::Color| {
         for v in [&mut c.r, &mut c.g, &mut c.b] {
             *v = (*v + 0.5) % 1.0;
         }
@@ -486,8 +486,8 @@ fn shifted(p: &figcraft_color::Paint) -> figcraft_color::Paint {
 }
 
 /// Whether a point with `winding` is inside a path filled by `rule`.
-fn covers(winding: i32, rule: figcraft_render::FillRule) -> bool {
-    if rule == figcraft_render::FillRule::EvenOdd { winding % 2 != 0 } else { winding != 0 }
+fn covers(winding: i32, rule: bellcraft_render::FillRule) -> bool {
+    if rule == bellcraft_render::FillRule::EvenOdd { winding % 2 != 0 } else { winding != 0 }
 }
 
 /// How far apart, in screen pixels, the samples of an ink stroke are kept before it is smoothed.
@@ -501,7 +501,7 @@ const INK_ACCURACY_PX: f64 = 0.75;
 /// A smooth curve through the samples of an ink stroke drawn at `zoom` (screen pixels per page
 /// unit), the hand's tremor and the pixel grid taken out so they leave no kinks (#3224), its sharp
 /// turns kept and nothing shooting off where the stroke turns back or runs nearly straight (#1741).
-pub(super) fn fitted_ink_path(points: &[Point], zoom: f64) -> figcraft_geom::BezPath {
+pub(super) fn fitted_ink_path(points: &[Point], zoom: f64) -> bellcraft_geom::BezPath {
     let px = 1.0 / if zoom.is_finite() && zoom > 1e-6 { zoom } else { 1.0 };
-    figcraft_geom::smooth_stroke(points, INK_SPACING_PX * px, INK_SMOOTHING_PX * px, INK_ACCURACY_PX * px)
+    bellcraft_geom::smooth_stroke(points, INK_SPACING_PX * px, INK_SMOOTHING_PX * px, INK_ACCURACY_PX * px)
 }

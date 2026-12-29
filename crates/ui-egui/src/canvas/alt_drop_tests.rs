@@ -3,8 +3,8 @@
 //! went up; keys let go or pointer moves later in the same frame change neither (#330).
 
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::Session;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;

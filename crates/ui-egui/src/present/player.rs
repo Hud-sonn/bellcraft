@@ -206,7 +206,7 @@ fn field_editor(p: &mut Presenter, ui: &mut Ui, l: &Layout) {
 /// Screen readers read each image shown on the screen (the top overlay, else the frame) by its alt
 /// text ([`crate::a11y::image_alts`]), within the player's own area (`shown_area`: a device bigger
 /// than it).
-fn alt_texts(ui: &Ui, l: &Layout, current: figcraft_doc::NodeId, shown_area: Rect) {
+fn alt_texts(ui: &Ui, l: &Layout, current: bellcraft_doc::NodeId, shown_area: Rect) {
     let (root, place, clip) = l.active(current);
     crate::a11y::image_alts(ui, &l.disp, root, clip.intersect(shown_area), |b| place.rect(b));
 }
@@ -314,15 +314,15 @@ pub(super) fn typing_elsewhere(ctx: &egui::Context) -> bool {
 /// Where each layer of `root` comes when screen readers and Tab go through it: as the Layers panel
 /// lists them, the top of the stack first, except that an auto-layout frame's layers follow its
 /// layout (top to bottom, left to right; a grid's by the cells they take, row by row).
-fn reading_order(doc: &figcraft_doc::Document, root: NodeId) -> std::collections::HashMap<NodeId, usize> {
+fn reading_order(doc: &bellcraft_doc::Document, root: NodeId) -> std::collections::HashMap<NodeId, usize> {
     let mut order = std::collections::HashMap::new();
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
         order.insert(id, order.len());
         let Some(n) = doc.node(id) else { continue };
         let kids: Vec<NodeId> = match &n.layout {
-            Some(al) if al.mode == figcraft_doc::LayoutMode::Grid => {
-                let (cells, _) = figcraft_layout::grid_place(doc, al, &figcraft_layout::flow_children(doc, id));
+            Some(al) if al.mode == bellcraft_doc::LayoutMode::Grid => {
+                let (cells, _) = bellcraft_layout::grid_place(doc, al, &bellcraft_layout::flow_children(doc, id));
                 let mut kids = n.children.clone();
                 // Layers out of the grid (absolute ones) after its cells.
                 kids.sort_by_key(|c| cells.iter().find(|g| g.id == *c).map_or((usize::MAX, 0), |g| (g.row, g.column)));

@@ -3,7 +3,7 @@
 //! in as frames, links them once the library is added.
 
 use base64::Engine as _;
-use figcraft_doc::*;
+use bellcraft_doc::*;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -100,12 +100,12 @@ fn shown_text(doc: &Document, id: NodeId) -> String {
 
 /// Publish the kit (with `publish`'s params) and save it in a folder of its own; its path.
 fn published_kit(folder: &str, publish: Value) -> String {
-    let dir = std::env::temp_dir().join(format!("figcraft-relink-{folder}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-relink-{folder}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut lib = Session::new();
     open(&mut lib, &kit(), "kit.json");
     ex(&mut lib, "library.publish", publish);
-    let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
     ex(&mut lib, "file.saveAs", json!({"path": path}));
     path
 }
@@ -297,10 +297,10 @@ fn a_label_hidden_after_the_import_stays_hidden() {
 
 #[test]
 fn relinking_uses_the_library_layer_id_when_a_label_and_swapped_icon_were_renamed() {
-    let dir = std::env::temp_dir().join(format!("figcraft-relink-renamed-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-relink-renamed-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let library = dir.join("kit.figcraft");
-    let screen = dir.join("screen.figcraft");
+    let library = dir.join("kit.bellcraft");
+    let screen = dir.join("screen.bellcraft");
     let mut kit = Session::new();
     let kit_json = rest(
         "Kit",

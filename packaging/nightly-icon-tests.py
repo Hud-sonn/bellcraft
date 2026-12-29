@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 ICONS = ROOT / "assets/app-icon"
-SPEC = importlib.util.spec_from_file_location("figcraft_nightly_icons", HERE / "nightly-icons.py")
+SPEC = importlib.util.spec_from_file_location("bellcraft_nightly_icons", HERE / "nightly-icons.py")
 ICON = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ICON)
 PROVENANCE = json.loads((ICONS / "nightly-provenance.json").read_text())
@@ -26,7 +26,7 @@ def png_size(data):
 
 class Containers(unittest.TestCase):
     def test_ico_holds_every_frame_at_the_size_it_names(self):
-        data = (ICONS / "figcraft-nightly.ico").read_bytes()
+        data = (ICONS / "bellcraft-nightly.ico").read_bytes()
         reserved, kind, count = struct.unpack("<HHH", data[:6])
         self.assertEqual((reserved, kind), (0, 1))
         self.assertEqual(count, len(ICON.ICO_DIB_SIZES) + len(ICON.ICO_PNG_SIZES))
@@ -49,7 +49,7 @@ class Containers(unittest.TestCase):
         self.assertEqual(sizes, list(ICON.ICO_DIB_SIZES) + list(ICON.ICO_PNG_SIZES))
 
     def test_icns_holds_every_png_slot_at_its_size(self):
-        data = (ICONS / "figcraft-nightly.icns").read_bytes()
+        data = (ICONS / "bellcraft-nightly.icns").read_bytes()
         self.assertEqual(data[:4], b"icns")
         self.assertEqual(struct.unpack(">I", data[4:8])[0], len(data))
         offset = 8
@@ -81,12 +81,22 @@ class Containers(unittest.TestCase):
                 offset += 12 + length
             self.assertEqual(len(zlib.decompress(idat)), (size * 4 + 1) * size, path.name)
 
-    def test_the_nightly_field_is_deeper_and_the_palette_is_the_committed_one(self):
-        self.assertEqual(ICON.PALETTE_FIELD, (0x02, 0xDA, 0x96), "the stable icon's field colour")
-        self.assertEqual(ICON.NIGHTLY_FIELD, tuple(bytes.fromhex(PROVENANCE["method"]["nightly_background"].lstrip("#"))))
-        stable = json.loads((ICONS / "nightly-provenance.json").read_text())["method"]["original_palette"]["background"]
-        self.assertEqual(stable, "#02da96")
-        self.assertLess(sum(ICON.NIGHTLY_FIELD), sum(ICON.PALETTE_FIELD), "a deeper field, not a brighter one")
+    def test_the_nightly_tint_is_the_recorded_green(self):
+        self.assertEqual(ICON.NIGHTLY_TINT, tuple(bytes.fromhex(PROVENANCE["method"]["nightly_tint"].lstrip("#"))))
+        self.assertEqual(ICON.NIGHTLY_TINT, (0x01, 0x96, 0x68))
+        self.assertEqual(ICON.NIGHTLY_TINT_STRENGTH, PROVENANCE["method"]["tint_strength"])
+        self.assertGreater(ICON.NIGHTLY_TINT_STRENGTH, 0.0)
+        self.assertLessEqual(ICON.NIGHTLY_TINT_STRENGTH, 1.0)
+
+    def test_the_tint_moves_an_opaque_grey_towards_green_and_keeps_alpha_and_black(self):
+        row = bytes([200, 200, 200, 255, 0, 0, 0, 255, 200, 200, 200, 0])
+        out = ICON.tint(row, 3)
+        self.assertGreater(out[1], out[0])
+        self.assertGreater(out[1], out[2])
+        self.assertLess(out[0], 200)
+        self.assertEqual(out[3], 255)
+        self.assertEqual(out[4:8], bytes([0, 0, 0, 255]))
+        self.assertEqual(out[11], 0)
 
     def test_the_committed_files_are_what_the_generator_makes(self):
         for name, data in ICON.build().items():

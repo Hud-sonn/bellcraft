@@ -5,9 +5,9 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Event, Pos2, pos2, vec2};
-use figcraft_doc::proto::Flow;
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::Session;
+use bellcraft_doc::proto::Flow;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::{Ui, id};
@@ -44,8 +44,8 @@ fn reopened_with_picker_open(rename: Value, picker: &str) -> (Ui, NodeId) {
     let mut rename = rename;
     rename["start"] = json!(a);
     s.execute("proto.flow.rename", &rename).unwrap();
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (doc, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (doc, _) = bellcraft_format::load_bytes(&bytes).unwrap();
 
     let mut u = Ui::new(Session::with_document(doc));
     u.size = vec2(480.0, 720.0);

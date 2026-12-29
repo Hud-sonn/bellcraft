@@ -8,9 +8,9 @@
 //! through its whole size (as in Figma, with no overflow setting), while content past the frame's
 //! own edges scrolls only as its overflow allows and is otherwise clipped. A responsive prototype's frame is instead resized to the screen
 //! (the device's, else the player's whole area) and laid out again, its constraints and auto layout
-//! responding (`figcraft_engine::cmd::proto::respond`, on the player's copy, from the design each
+//! responding (`bellcraft_engine::cmd::proto::respond`, on the player's copy, from the design each
 //! time). Device bodies are drawn in code in the device's colour. Every frame is rendered through
-//! `figcraft_render::render_node`
+//! `bellcraft_render::render_node`
 //! into a texture. Smart animate interpolates a temporary document between the outgoing and
 //! incoming states ([`smart_interpolate`]) and renders it each animation frame; the other
 //! transitions move or fade the two cached textures ([`transition_frames`]).
@@ -26,13 +26,13 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use figcraft_color::{Color, Paint, PaintKind};
-use figcraft_doc::proto::{
+use bellcraft_color::{Color, Paint, PaintKind};
+use bellcraft_doc::proto::{
     Action, Device, DeviceColor, Direction, Easing, KeyMods, Overflow, OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition, Transition,
     Trigger, match_layers,
 };
-use figcraft_doc::{Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use figcraft_geom::{Affine, Point};
+use bellcraft_doc::{Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use bellcraft_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -68,7 +68,7 @@ pub use chrome::{Pane, PresentTab, PresentWindow, open_window, pane_id, show, sh
 #[cfg(test)]
 pub(crate) use chrome::{own_title_bar, pane_captions, pane_title_bar, pane_window};
 #[cfg(test)]
-use figcraft_doc::proto::name_path;
+use bellcraft_doc::proto::name_path;
 pub(crate) use flow_text::flow_description_plain;
 pub use layout::Place;
 #[cfg(test)]
@@ -137,7 +137,7 @@ pub struct OverlayState {
     pub background: Option<Color>,
     /// The layer that opened it, in page units of the presented frame (so it follows the frame
     /// when the window resizes or the view pans).
-    pub anchor: Option<figcraft_geom::Rect>,
+    pub anchor: Option<bellcraft_geom::Rect>,
     /// Manual position: the overlay's top-left from the anchor's (page units).
     pub offset: Option<[f64; 2]>,
     pub anchor_to: OverlayAnchor,
@@ -153,7 +153,7 @@ struct FrameTex {
     key: (u64, u64, u64),
     tex: egui::TextureHandle,
     /// Page-space rect the texture covers.
-    bounds: figcraft_geom::Rect,
+    bounds: bellcraft_geom::Rect,
     /// The document a whole-frame texture was drawn from: a later revision that draws the frame the
     /// same way keeps the texture ([`same_picture`]). None for a detail.
     doc: Option<Arc<Document>>,
@@ -371,7 +371,7 @@ pub struct Presenter {
     detail_worker: Option<detail::DetailWorker>,
     /// The page area in view and the pixel scale it was drawn at last frame: a change is motion,
     /// which the detail waits out.
-    last_view: Option<(figcraft_geom::Rect, f64)>,
+    last_view: Option<(bellcraft_geom::Rect, f64)>,
     /// Where the pointer is this frame on the page of each root shown (the screen and its open
     /// overlays, each placed on its own): what their code shaders read as `pointer`.
     pointers: Vec<(NodeId, Point)>,
@@ -463,7 +463,7 @@ pub struct Presenter {
     /// The widget field being typed in (a click on it starts it).
     field_edit: Option<FieldEdit>,
     /// The timers widgets asked for on the player's copy (those that fire while presenting).
-    widget_timers: figcraft_engine::widgets::CopyTimers,
+    widget_timers: bellcraft_engine::widgets::CopyTimers,
 }
 
 /// What the player hands a widget's plugin after the frame.
@@ -474,7 +474,7 @@ enum WidgetEvent {
     /// A value typed into a field: the field's text layer and the value.
     Text(NodeId, String),
     /// Typing starts in a field once what came before it ran: the widget, the field's name and
-    /// which of its layers (see [`figcraft_engine::widgets::field_place`]), found again in the
+    /// which of its layers (see [`bellcraft_engine::widgets::field_place`]), found again in the
     /// widget as those callbacks redrew it.
     Edit(NodeId, String, usize),
 }
@@ -488,7 +488,7 @@ pub(crate) struct FieldEdit {
     value: String,
     /// The value it had: ending with it unchanged calls nothing, as on the canvas.
     was: String,
-    options: figcraft_engine::widgets::FieldOptions,
+    options: bellcraft_engine::widgets::FieldOptions,
     /// The box takes the keyboard on its first frame.
     focus: bool,
     /// The box had the keyboard at the end of the last frame (its Escape is then its own).
@@ -498,8 +498,8 @@ pub(crate) struct FieldEdit {
 impl FieldEdit {
     /// Typing into field `layer` of `doc`, as it is now.
     fn new(doc: &Document, layer: NodeId) -> Self {
-        let value = figcraft_engine::widgets::field_value(doc, layer).unwrap_or_default();
-        FieldEdit { layer, was: value.clone(), value, options: figcraft_engine::widgets::field_limits(doc, layer), focus: true, had_focus: false }
+        let value = bellcraft_engine::widgets::field_value(doc, layer).unwrap_or_default();
+        FieldEdit { layer, was: value.clone(), value, options: bellcraft_engine::widgets::field_limits(doc, layer), focus: true, had_focus: false }
     }
 
     /// What ending it hands to the widget: the field and its new value, when it changed.
@@ -598,7 +598,7 @@ impl Presenter {
             pads_held: 0,
             widget_events: Vec::new(),
             field_edit: None,
-            widget_timers: figcraft_engine::widgets::CopyTimers::default(),
+            widget_timers: bellcraft_engine::widgets::CopyTimers::default(),
         }
     }
 
@@ -629,10 +629,10 @@ impl Presenter {
     }
 
     /// Screen rect `r` in page units of the frame shown last.
-    fn page_rect(&self, r: Option<Rect>) -> Option<figcraft_geom::Rect> {
+    fn page_rect(&self, r: Option<Rect>) -> Option<bellcraft_geom::Rect> {
         let (r, (_, place, _)) = (r?, self.shown?);
         let (a, b) = (place.page(r.min), place.page(r.max));
-        Some(figcraft_geom::Rect::new(a.x, a.y, b.x, b.y))
+        Some(bellcraft_geom::Rect::new(a.x, a.y, b.x, b.y))
     }
 }
 

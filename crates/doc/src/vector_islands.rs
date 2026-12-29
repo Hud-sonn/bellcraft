@@ -18,8 +18,8 @@
 //! size of the shapes changes the result. The reading is exact for loops that don't cross
 //! themselves; crossings are found on the curves cut into short straight lines.
 
-use figcraft_geom::kurbo::{CubicBez, ParamCurve};
-use figcraft_geom::{BezPath, Point, Rect, Shape};
+use bellcraft_geom::kurbo::{CubicBez, ParamCurve};
+use bellcraft_geom::{BezPath, Point, Rect, Shape};
 
 use crate::vector::{Region, Segment, VectorNetwork, WindingRule};
 

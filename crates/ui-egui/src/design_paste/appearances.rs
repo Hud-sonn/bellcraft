@@ -3,8 +3,8 @@
 use super::desktop::{CACHE, cache_space};
 use super::{FigApp, STANDARD, tr, trf};
 use base64::Engine as _;
-use figcraft_color::ImageFilters;
-use figcraft_engine::cmd::edit::{design_images, source_renditions};
+use bellcraft_color::ImageFilters;
+use bellcraft_engine::cmd::edit::{design_images, source_renditions};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -46,7 +46,7 @@ fn store_new(root: &Path, path: &Path, bytes: &[u8]) -> bool {
     published
 }
 
-pub(super) fn read(dir: Option<&Path>, doc: &figcraft_doc::Document) -> Value {
+pub(super) fn read(dir: Option<&Path>, doc: &bellcraft_doc::Document) -> Value {
     let Some(root) = dir.filter(|d| safe_folder(d)).map(folder).filter(|f| f.is_dir()) else {
         return Value::Null;
     };
@@ -64,7 +64,7 @@ pub(super) fn read(dir: Option<&Path>, doc: &figcraft_doc::Document) -> Value {
         if !std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_file()) {
             continue;
         }
-        let Ok(bytes) = figcraft_engine::file_access::read_capped(path, budget.min(design_images::MAX_BYTES) as u64) else { continue };
+        let Ok(bytes) = bellcraft_engine::file_access::read_capped(path, budget.min(design_images::MAX_BYTES) as u64) else { continue };
         budget -= bytes.len();
         if bytes.starts_with(b"\x89PNG\r\n\x1a\n")
             && let Some(count) = design_images::rendition_pixels(&bytes).filter(|count| *count <= pixels)
@@ -110,7 +110,7 @@ pub(super) fn save(dir: &Path, rows: &[Value]) -> usize {
         if std::fs::symlink_metadata(&path).is_ok_and(|m| !m.file_type().is_file()) {
             continue;
         }
-        if let Ok(old) = figcraft_engine::file_access::read_capped(&path, design_images::MAX_BYTES as u64) {
+        if let Ok(old) = bellcraft_engine::file_access::read_capped(&path, design_images::MAX_BYTES as u64) {
             if old == bytes {
                 saved += 1;
             }
@@ -156,9 +156,9 @@ fn start(app: &mut FigApp, file: Value) {
     let ctx = app.ui_context.clone();
     let spawned = std::thread::Builder::new().name("source-image-appearances".into()).spawn(move || {
         let task = (|| {
-            let limit = figcraft_engine::svg_input_byte_limit();
+            let limit = bellcraft_engine::svg_input_byte_limit();
             let bytes = if let Some(path) = file["path"].as_str() {
-                figcraft_engine::file_access::read_capped(path, limit as u64).map_err(|_| "The source SVG could not be read.")?
+                bellcraft_engine::file_access::read_capped(path, limit as u64).map_err(|_| "The source SVG could not be read.")?
             } else if let Some(data) = file["data"].as_str().filter(|d| d.len() <= limit.div_ceil(3) * 4) {
                 STANDARD.decode(data).map_err(|_| "The source SVG could not be decoded.")?
             } else {
@@ -248,7 +248,7 @@ mod tests {
     #[test]
     fn cached_appearance_is_private_immutable_and_reusable() {
         let profile = std::env::temp_dir().join(format!(
-            "figcraft-appearance-cache-{}-{}",
+            "bellcraft-appearance-cache-{}-{}",
             std::process::id(),
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
         ));

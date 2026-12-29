@@ -2,7 +2,7 @@
 //! first page that isn't a divider, never just the page it was saved or published on. A link's
 //! `&node=` and a spotlight still decide over it, and nobody already in the file is moved.
 
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -11,7 +11,7 @@ use crate::collab_tests::base;
 use crate::live::{Access, Event, Peer, Presence, Role, Signal};
 use crate::live_tests::{info, push, serve_as, session};
 
-const LINK: &str = "figcraft://join?host=a:1&file=f&token=t";
+const LINK: &str = "bellcraft://join?host=a:1&file=f&token=t";
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
@@ -36,7 +36,7 @@ fn three_pages() -> (Session, [NodeId; 3], NodeId) {
 /// The document a real save writes (the serializer, as publishing a saved file sends it).
 fn saved(s: &Session) -> Document {
     let bytes = crate::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
-    figcraft_format::load_bytes(&bytes).unwrap().0
+    bellcraft_format::load_bytes(&bytes).unwrap().0
 }
 
 /// Join `doc` from a server with `link`: the joiner's session, the file in a tab of its own.

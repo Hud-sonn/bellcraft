@@ -3,7 +3,7 @@ use super::{
     PaintKind, crop_frame, drop_shadow, first_fill, gradient_axis, gradient_stops, image_asset, indent, literal, named, native_gradient_kind, num,
     num6, paints_a_box, pattern_notes, radius, stroke_color, text_paints, tile_scale, visible_fills,
 };
-use figcraft_doc::AutoLayout;
+use bellcraft_doc::AutoLayout;
 
 // ------------------------------------------------------------------ SwiftUI
 
@@ -16,7 +16,7 @@ fn swift_point(p: (f64, f64)) -> String {
 }
 
 /// A gradient fill on a layer of `w` x `h` as a SwiftUI gradient.
-fn swift_gradient(g: &figcraft_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
+fn swift_gradient(g: &bellcraft_color::Gradient, w: f64, h: f64, opacity: f32) -> String {
     let stops = gradient_stops(g, opacity)
         .into_iter()
         .map(|(at, c)| format!("Gradient.Stop(color: {}, location: {})", swift_color(c), num(at)))

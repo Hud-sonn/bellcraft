@@ -2,8 +2,8 @@
 //! constraint, Shift adds or takes away a side, and the square is as wide as it is tall.
 
 use egui::{Event, Id, Modifiers, PointerButton, Rect, vec2};
-use figcraft_doc::{Constraints, HConstraint, NodeId, VConstraint};
-use figcraft_engine::Session;
+use bellcraft_doc::{Constraints, HConstraint, NodeId, VConstraint};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

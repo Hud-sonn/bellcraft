@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 use serde_json::json;
 
 use crate::a11y::{self, Region, RowInfo, Tip};
@@ -21,19 +21,19 @@ pub const RAIL_WIDTH: f32 = 56.0;
 const RAIL_ICON: f32 = 20.0;
 
 /// A boolean operation's icon.
-pub fn op_icon(op: figcraft_doc::BoolOp) -> Icon {
+pub fn op_icon(op: bellcraft_doc::BoolOp) -> Icon {
     match op {
-        figcraft_doc::BoolOp::Union => Icon::Union,
-        figcraft_doc::BoolOp::Subtract => Icon::Subtract,
-        figcraft_doc::BoolOp::Intersect => Icon::Intersect,
-        figcraft_doc::BoolOp::Exclude => Icon::Exclude,
+        bellcraft_doc::BoolOp::Union => Icon::Union,
+        bellcraft_doc::BoolOp::Subtract => Icon::Subtract,
+        bellcraft_doc::BoolOp::Intersect => Icon::Intersect,
+        bellcraft_doc::BoolOp::Exclude => Icon::Exclude,
     }
 }
 
 pub fn node_icon(doc: &Document, id: NodeId) -> Icon {
     let Some(n) = doc.node(id) else { return Icon::Rectangle };
     // An operand combining by an operation other than its group's shows that operation.
-    if let Some(op) = figcraft_engine::booleans::distinct_op(doc, id) {
+    if let Some(op) = bellcraft_engine::booleans::distinct_op(doc, id) {
         return op_icon(op);
     }
     // A shape filled with a video shows the video mark.
@@ -41,20 +41,20 @@ pub fn node_icon(doc: &Document, id: NodeId) -> Icon {
         matches!(n.kind, NodeKind::Rectangle | NodeKind::Ellipse { .. } | NodeKind::Polygon { .. } | NodeKind::Star { .. } | NodeKind::Vector { .. });
     if shape
         && n.fills.iter().any(
-            |f| matches!(&f.kind, figcraft_color::PaintKind::Image(img) if figcraft_render::images::is_video(&img.image, doc.images.get(&img.image))),
+            |f| matches!(&f.kind, bellcraft_color::PaintKind::Image(img) if bellcraft_render::images::is_video(&img.image, doc.images.get(&img.image))),
         )
     {
         return Icon::Video;
     }
     match &n.kind {
         NodeKind::Page { .. } => Icon::Page,
-        NodeKind::Frame if figcraft_engine::components::is_slot(doc, id) => Icon::Slot,
+        NodeKind::Frame if bellcraft_engine::components::is_slot(doc, id) => Icon::Slot,
         NodeKind::Frame if n.markdown.is_some() => Icon::Page,
         NodeKind::Frame => {
             if let Some(l) = &n.layout {
                 match l.mode {
-                    figcraft_doc::LayoutMode::Vertical => Icon::LayoutV,
-                    figcraft_doc::LayoutMode::Grid => Icon::LayoutGrid,
+                    bellcraft_doc::LayoutMode::Vertical => Icon::LayoutV,
+                    bellcraft_doc::LayoutMode::Grid => Icon::LayoutGrid,
                     _ => Icon::LayoutH,
                 }
             } else {
@@ -64,7 +64,7 @@ pub fn node_icon(doc: &Document, id: NodeId) -> Icon {
         NodeKind::Group => Icon::Group,
         NodeKind::Section { .. } => Icon::Section,
         NodeKind::Rectangle => {
-            if n.fills.iter().any(|f| matches!(f.kind, figcraft_color::PaintKind::Image(_))) {
+            if n.fills.iter().any(|f| matches!(f.kind, bellcraft_color::PaintKind::Image(_))) {
                 Icon::Image
             } else {
                 Icon::Rectangle
@@ -121,11 +121,14 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) -> bool {
     // The Agent sits with the file tabs on the desktop: it takes the whole panel while it is open.
     #[cfg(not(target_arch = "wasm32"))]
     items.insert(2, (Icon::Agent, tr("Agent"), Some(LeftTab::Agent)));
+    // The Terminal sits beside the Agent and opens the sidebar wider so an agent's TUI fits.
+    #[cfg(not(target_arch = "wasm32"))]
+    items.insert(2, (Icon::Code, tr("Terminal"), Some(LeftTab::Terminal)));
     // Icon libraries are downloaded, so the browser build has none.
     #[cfg(not(target_arch = "wasm32"))]
     items.insert(2, (Icon::IconLibrary, tr("Icons"), Some(LeftTab::Icons)));
     // More shapes, on boards: their shape sets.
-    if app.session.doc().is_ok_and(figcraft_engine::board::is_board) {
+    if app.session.doc().is_ok_and(bellcraft_engine::board::is_board) {
         items.push((Icon::Polygon, tr("Shapes"), Some(LeftTab::Shapes)));
     }
     if crate::dialogs::plugins_ui::any_docked(app) {
@@ -157,6 +160,9 @@ pub fn rail(app: &mut FigApp, ui: &mut Ui) -> bool {
                     } else {
                         app.ui.left_tab = tb;
                         app.ui.open_left_panel();
+                        if tb == LeftTab::Terminal {
+                            app.ui.left_width = app.ui.left_width.max(380.0);
+                        }
                     }
                     app.ui.versions = Default::default();
                     // Remember whether the window should open on the Agent tab next time.
@@ -186,6 +192,12 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
         crate::chat::panel(app, ui);
         return;
     }
+    // The Terminal tab likewise fills the panel with its own tab strip.
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ui.left_tab == LeftTab::Terminal {
+        crate::terminal_panel::panel(app, ui);
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     let full = ui.max_rect();
     // Header: file name (or "Assets") + branch menu + collapse.
@@ -199,13 +211,14 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
         LeftTab::Plugins => Some(tr("Plugins")),
         // Reached only in the browser build, where the tab has no conversation.
         LeftTab::Agent => Some(tr("Agent")),
+        LeftTab::Terminal => Some(tr("Terminal")),
         LeftTab::Icons => Some(tr("Icons")),
         LeftTab::Shapes => Some(tr("More shapes")),
         LeftTab::File => None,
     } {
         ui.painter().text(pos2(fx(head.min.x + 16.0), head.min.y + 24.0), align, title, semibold(13.0), t.text);
     } else {
-        let main_idx = figcraft_engine::branches::file_tab(&app.session);
+        let main_idx = bellcraft_engine::branches::file_tab(&app.session);
         let on_branch = app.session.ds().ok().is_some_and(|d| d.branch_of.is_some());
         let nr = Rect::from_min_max(pos2(head.min.x + 14.0, head.min.y + 14.0), pos2(head.max.x - 48.0, head.min.y + 34.0));
         let nr = crate::widgets::flip_rect(rtl, head, nr);
@@ -226,7 +239,7 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
             // Dev Mode only inspects: the header shows the file name as a label, and a click
             // refuses the rename with the same message as File ▸ Rename, instead of opening an
             // editor whose commit would be refused (gaps #16).
-            let editable = !(app.ui.right_tab == crate::RightTab::Inspect && !figcraft_engine::devinspect::dev_mode_allows("file.rename"))
+            let editable = !(app.ui.right_tab == crate::RightTab::Inspect && !bellcraft_engine::devinspect::dev_mode_allows("file.rename"))
                 && !crate::menus::hosted_refuses(app, "file.rename");
             if editable {
                 if let (Some(new), _) = crate::widgets::rename_field(ui, Id::unique("filename"), &name, nr, semibold(13.0), start)
@@ -275,6 +288,7 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
         LeftTab::Icons => {}
         LeftTab::Assets => crate::assets_panel::show(app, ui),
         LeftTab::Plugins => crate::dialogs::plugins_ui::docked(app, ui),
+        LeftTab::Terminal => {}
         LeftTab::Shapes => crate::shapes_panel::show(app, ui),
     }
 }
@@ -282,7 +296,7 @@ pub fn left_panel(app: &mut FigApp, ui: &mut Ui) {
 /// Branch and version control trigger below the file name: shows Main or the active branch,
 /// with a menu to switch or create branches, review and merge, save a version, or open history.
 fn branch_header(app: &mut FigApp, ui: &mut Ui, head: Rect, rtl: bool) {
-    use figcraft_engine::branches::BranchState;
+    use bellcraft_engine::branches::BranchState;
 
     enum MenuAction {
         SwitchMain(u64),
@@ -295,7 +309,7 @@ fn branch_header(app: &mut FigApp, ui: &mut Ui, head: Rect, rtl: bool) {
     }
 
     let t = Tokens::get(ui.ctx());
-    let main_idx = figcraft_engine::branches::file_tab(&app.session);
+    let main_idx = bellcraft_engine::branches::file_tab(&app.session);
     let current_branch_id: Option<String> = app.session.ds().ok().and_then(|d| d.branch_of.as_ref().map(|(_, id)| id.clone()));
     let (main_uid, main_name, branches): (u64, String, Vec<(String, String, BranchState)>) = app
         .session
@@ -419,7 +433,7 @@ fn branch_header(app: &mut FigApp, ui: &mut Ui, head: Rect, rtl: bool) {
     match chosen {
         Some(MenuAction::SwitchMain(uid)) => crate::windows::focus_doc(app, ui.ctx(), uid),
         Some(MenuAction::OpenBranch(id)) => {
-            let open_uid = figcraft_engine::branches::tab_of(&app.session, main_uid, &id).and_then(|i| app.session.docs.get(i)).map(|d| d.uid);
+            let open_uid = bellcraft_engine::branches::tab_of(&app.session, main_uid, &id).and_then(|i| app.session.docs.get(i)).map(|d| d.uid);
             if let Some(uid) = open_uid
                 && !app.shows(uid)
             {
@@ -835,7 +849,7 @@ pub(crate) fn list_width(ui: &Ui) -> f32 {
 pub(crate) const NAME_ROOM: f32 = 400.0;
 
 /// A row's name: the layer's, or its kind's label when it has none.
-fn row_name(n: &figcraft_doc::Node) -> &str {
+fn row_name(n: &bellcraft_doc::Node) -> &str {
     if n.name.is_empty() { tr(n.kind.label()) } else { &n.name }
 }
 
@@ -881,16 +895,16 @@ fn listed_rows(doc: &Document, page: NodeId, expanded: &BTreeSet<NodeId>, filter
 }
 
 /// Whether the children of `n` don't show on the canvas (given whether `n` itself doesn't).
-fn hides_children(n: &figcraft_doc::Node, dimmed: bool) -> bool {
+fn hides_children(n: &bellcraft_doc::Node, dimmed: bool) -> bool {
     dimmed || !n.visible || n.hides_contents()
 }
 
-fn vertical_flow(n: &figcraft_doc::Node) -> bool {
-    n.layout.as_ref().is_some_and(|layout| layout.mode == figcraft_doc::LayoutMode::Vertical)
+fn vertical_flow(n: &bellcraft_doc::Node) -> bool {
+    n.layout.as_ref().is_some_and(|layout| layout.mode == bellcraft_doc::LayoutMode::Vertical)
 }
 
 /// Follow a vertical flow from top to bottom; elsewhere start at the top of the stacking order.
-fn panel_children(n: &figcraft_doc::Node) -> impl Iterator<Item = &NodeId> {
+fn panel_children(n: &bellcraft_doc::Node) -> impl Iterator<Item = &NodeId> {
     let mut children = n.children.iter();
     let forward = vertical_flow(n);
     std::iter::from_fn(move || if forward { children.next() } else { children.next_back() })
@@ -917,7 +931,7 @@ fn matching(doc: &Document, id: NodeId, q: &str, out: &mut Vec<Row>) {
         let Some(cn) = doc.node(*c) else { continue };
         let name = if cn.name.is_empty() { cn.kind.label() } else { cn.name.as_str() };
         if name.to_lowercase().contains(q) {
-            let above: Vec<&figcraft_doc::Node> = doc.ancestors(*c).iter().filter_map(|a| doc.node(*a)).filter(|a| !a.is_page()).collect();
+            let above: Vec<&bellcraft_doc::Node> = doc.ancestors(*c).iter().filter_map(|a| doc.node(*a)).filter(|a| !a.is_page()).collect();
             let dimmed = above.iter().any(|a| hides_children(a, false));
             out.push(Row { id: *c, depth: 0, has_kids: false, dimmed, locked_above: above.iter().any(|a| a.locked) });
         }
@@ -1145,7 +1159,7 @@ fn row_color(t: &Tokens, component: bool, shown: bool, normal: Color32, faded: C
 /// The pointer `p` over row `rects` = [row's slot, padded row]: the drop zone it shows (-1 above,
 /// 0 into, 1 below), whether holding there should open the collapsed row, and whether the button
 /// was released.
-fn drop_zone(ui: &mut Ui, p: egui::Pos2, rects: [Rect; 2], x0: f32, id: NodeId, collapsed: bool, n: &figcraft_doc::Node) -> (i8, bool, bool) {
+fn drop_zone(ui: &mut Ui, p: egui::Pos2, rects: [Rect; 2], x0: f32, id: NodeId, collapsed: bool, n: &bellcraft_doc::Node) -> (i8, bool, bool) {
     let [r, rr] = rects;
     let mut open = false;
     let rel = (p.y - r.min.y) / r.height();
@@ -1268,7 +1282,7 @@ fn select_clicked(app: &mut FigApp, rows: &[Row], sel: &[NodeId], id: NodeId, m:
     if let Ok(ds) = app.session.ds_mut()
         && ds.text_edit.is_some()
     {
-        let _ = figcraft_engine::textedit::end(&mut app.session);
+        let _ = bellcraft_engine::textedit::end(&mut app.session);
     }
 }
 
@@ -1326,7 +1340,7 @@ fn name_clip(view: Rect, buttons: Rect, buttons_shown: bool, rtl: bool) -> Rect 
 
 /// Whether row `r`'s layer shows as hidden and as locked: what a sweep in progress sets for the rows
 /// it took in, else the layer's own state. The row joins the sweep when the pointer is on it.
-fn swept_state(ui: &Ui, r: Rect, row: &Row, n: &figcraft_doc::Node, sweep: &mut Option<Sweep>) -> (bool, bool) {
+fn swept_state(ui: &Ui, r: Rect, row: &Row, n: &bellcraft_doc::Node, sweep: &mut Option<Sweep>) -> (bool, bool) {
     // A sweep across the eyes or padlocks takes in the rows the pointer passes.
     if let Some(sw) = sweep.as_mut()
         && !sw.ids.contains(&row.id)
@@ -1348,7 +1362,7 @@ fn eye_lock(
     t: &Tokens,
     rects: [Rect; 2],
     row: &Row,
-    n: &figcraft_doc::Node,
+    n: &bellcraft_doc::Node,
     (hidden, locked): (bool, bool),
     over: bool,
     dev: bool,
@@ -1698,7 +1712,7 @@ fn layers(app: &mut FigApp, ui: &mut Ui) {
             // What is inside the dragged layers, and inside an instance, takes no drop.
             refused |= over
                 && (doc.ancestors(row.id).iter().any(|a| moving.contains(a))
-                    || n.parent.is_some_and(|p| figcraft_engine::components::structure_locked(&doc, p)));
+                    || n.parent.is_some_and(|p| bellcraft_engine::components::structure_locked(&doc, p)));
             if dragging.is_some()
                 && !blocked(row.id)
                 && let Some(p) = ui.input(|i| i.pointer.hover_pos())

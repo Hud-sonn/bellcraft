@@ -232,7 +232,7 @@ pub(crate) fn submenu(ui: &mut Ui, label: &str, content: impl FnOnce(&mut Ui)) {
 
 /// Where [`submenu`] keeps the pass in which a click last landed in one, for [`row_menu`].
 fn submenu_clicked() -> Id {
-    Id::unique("figcraft_submenu_clicked")
+    Id::unique("bellcraft_submenu_clicked")
 }
 
 pub fn menu_item(ui: &mut Ui, label: &str, shortcut: &str) -> bool {

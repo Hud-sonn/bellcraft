@@ -13,10 +13,10 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
 use egui::Context;
-use figcraft_engine::cmd::animation::GifJob;
-use figcraft_engine::cmd::animation::video::Job as VideoJob;
-use figcraft_engine::cmd::file::{CompletedNativeSave, PreparedNativeSave, export_ids};
-use figcraft_engine::file_access::Roots;
+use bellcraft_engine::cmd::animation::GifJob;
+use bellcraft_engine::cmd::animation::video::Job as VideoJob;
+use bellcraft_engine::cmd::file::{CompletedNativeSave, PreparedNativeSave, export_ids};
+use bellcraft_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -71,7 +71,7 @@ impl MotionJob {
         VideoJob::is_call(cmd, p) || GifJob::is_call(cmd, p)
     }
 
-    fn prepare(s: &figcraft_engine::Session, p: &Value) -> figcraft_engine::Result<MotionJob> {
+    fn prepare(s: &bellcraft_engine::Session, p: &Value) -> bellcraft_engine::Result<MotionJob> {
         if GifJob::is_call("motion.export", p) { GifJob::prepare(s, p).map(MotionJob::Gif) } else { VideoJob::prepare(s, p).map(MotionJob::Video) }
     }
 
@@ -82,7 +82,7 @@ impl MotionJob {
         }
     }
 
-    fn run(self, progress: &dyn Fn(u32, u32)) -> figcraft_engine::Result<Value> {
+    fn run(self, progress: &dyn Fn(u32, u32)) -> bellcraft_engine::Result<Value> {
         match self {
             MotionJob::Video(j) => j.run(progress),
             MotionJob::Gif(j) => j.run(progress),
@@ -145,7 +145,7 @@ fn finish(app: &mut FigApp, done: DoneSave) {
         let (uid, roots) = app.async_control.save_again.remove(0);
         let Some(i) = app.session.docs.iter().position(|d| d.uid == uid) else { continue };
         let front = std::mem::replace(&mut app.session.active, i);
-        figcraft_engine::file_access::confined(roots.as_ref(), || app.save_in_background());
+        bellcraft_engine::file_access::confined(roots.as_ref(), || app.save_in_background());
         if front < app.session.docs.len() {
             app.session.active = front;
         }
@@ -166,11 +166,11 @@ pub(crate) fn spawn_motion_export(app: &mut FigApp, path: PathBuf, params: Value
         Ok(job) => job.write_to(path),
         Err(e) => return app.show_error(e.to_string()),
     };
-    let roots = figcraft_engine::file_access::current().or_else(|| app.automation_roots.clone());
+    let roots = bellcraft_engine::file_access::current().or_else(|| app.automation_roots.clone());
     let progress: Arc<[AtomicU32; 2]> = Arc::default();
     let (tx, done) = std::sync::mpsc::channel();
     let (counts, repaint) = (Arc::clone(&progress), app.ui_context.clone());
-    let spawned = std::thread::Builder::new().name("figcraft-video".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
+    let spawned = std::thread::Builder::new().name("bellcraft-video".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(move || {
         let tick = |drawn: u32, all: u32| {
             counts[1].store(all, Ordering::Relaxed);
             counts[0].store(drawn, Ordering::Relaxed);
@@ -179,7 +179,7 @@ pub(crate) fn spawn_motion_export(app: &mut FigApp, path: PathBuf, params: Value
             }
         };
         // A panic is an error, so the export always ends.
-        let result = figcraft_engine::file_access::confined(roots.as_ref(), || figcraft_engine::guard::run("motion.export", || job.run(&tick)));
+        let result = bellcraft_engine::file_access::confined(roots.as_ref(), || bellcraft_engine::guard::run("motion.export", || job.run(&tick)));
         let _ = tx.send(result.map_err(|e| e.to_string()));
         if let Some(ctx) = &repaint {
             ctx.request_repaint();
@@ -249,7 +249,7 @@ pub(crate) fn waits_for_save(app: &FigApp, r: &ControlRequest) -> bool {
 
 /// Write `prepared` (a panic is an error, so the save in flight always ends).
 fn write(prepared: PreparedNativeSave, roots: Option<&Arc<Roots>>) -> Result<CompletedNativeSave, String> {
-    figcraft_engine::file_access::confined(roots, || figcraft_engine::guard::run("file.save", || prepared.write())).map_err(|e| e.to_string())
+    bellcraft_engine::file_access::confined(roots, || bellcraft_engine::guard::run("file.save", || prepared.write())).map_err(|e| e.to_string())
 }
 
 /// Spawn a background native save for the UI Save action (`Cmd/Ctrl+S`). Returns `true` if handled
@@ -258,7 +258,7 @@ fn write(prepared: PreparedNativeSave, roots: Option<&Arc<Roots>>) -> Result<Com
 pub(crate) fn spawn_ui_save(app: &mut FigApp) -> bool {
     if app.async_control.has_in_flight() {
         if let Ok(uid) = app.session.ds().map(|d| d.uid) {
-            let roots = figcraft_engine::file_access::current();
+            let roots = bellcraft_engine::file_access::current();
             let same = |(u, r): &(u64, Option<Arc<Roots>>)| *u == uid && r.as_ref().map(Arc::as_ptr) == roots.as_ref().map(Arc::as_ptr);
             if !app.async_control.save_again.iter().any(same) {
                 app.async_control.save_again.push((uid, roots));
@@ -267,13 +267,13 @@ pub(crate) fn spawn_ui_save(app: &mut FigApp) -> bool {
         return true;
     }
     // The worker writes under the roots this frame runs in (a shortcut an agent sent keeps its own).
-    let roots = figcraft_engine::file_access::current().or_else(|| app.automation_roots.clone());
-    let prepared = figcraft_engine::file_access::confined(roots.as_ref(), || PreparedNativeSave::prepare(&mut app.session, &json!({})));
+    let roots = bellcraft_engine::file_access::current().or_else(|| app.automation_roots.clone());
+    let prepared = bellcraft_engine::file_access::confined(roots.as_ref(), || PreparedNativeSave::prepare(&mut app.session, &json!({})));
     match prepared {
         Ok(Some(prepared)) => {
             let tx = app.async_control.tx.clone();
             let repaint = app.ui_context.clone();
-            let spawned = std::thread::Builder::new().name("figcraft-save".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
+            let spawned = std::thread::Builder::new().name("bellcraft-save".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(move || {
                 let _ = tx.send(DoneSave::Ui(write(prepared, roots.as_ref())));
                 if let Some(ctx) = repaint {
                     ctx.request_repaint();
@@ -375,9 +375,9 @@ fn dispatch_video(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
     let roots = r.roots.or_else(|| app.automation_roots.clone());
     let (id, reply) = (r.id, r.reply);
     let (id_bg, reply_bg, repaint) = (id.clone(), reply.clone(), ctx.clone());
-    let spawned = std::thread::Builder::new().name("figcraft-mcp-video".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
+    let spawned = std::thread::Builder::new().name("bellcraft-mcp-video".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(move || {
         // A panic is an error, so the caller always hears back.
-        let result = figcraft_engine::file_access::confined(roots.as_ref(), || figcraft_engine::guard::run("motion.export", || job.run(&|_, _| {})));
+        let result = bellcraft_engine::file_access::confined(roots.as_ref(), || bellcraft_engine::guard::run("motion.export", || job.run(&|_, _| {})));
         let _ = reply_bg.send(ControlReply { id: id_bg, result: result.map_err(|e| e.to_string()) });
         repaint.request_repaint();
     });
@@ -407,8 +407,8 @@ fn dispatch_render(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
     let id_bg = id.clone();
     let reply_bg = reply.clone();
     let repaint = ctx.clone();
-    let spawned = std::thread::Builder::new().name("figcraft-mcp-render".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
-        let result = figcraft_engine::file_access::confined(roots.as_ref(), || render_png(&doc, &ids, scale, path));
+    let spawned = std::thread::Builder::new().name("bellcraft-mcp-render".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(move || {
+        let result = bellcraft_engine::file_access::confined(roots.as_ref(), || render_png(&doc, &ids, scale, path));
         let _ = reply_bg.send(ControlReply { id: id_bg, result });
         repaint.request_repaint();
     });
@@ -420,7 +420,7 @@ fn dispatch_render(app: &mut FigApp, ctx: &Context, r: ControlRequest) {
 fn dispatch_save(app: &mut FigApp, ctx: &Context, r: ControlRequest) -> Option<ControlRequest> {
     let params = r.params.get("params").cloned().unwrap_or_else(|| json!({}));
     let roots = r.roots.clone().or_else(|| app.automation_roots.clone());
-    let prepared = figcraft_engine::file_access::confined(roots.as_ref(), || {
+    let prepared = bellcraft_engine::file_access::confined(roots.as_ref(), || {
         in_document(app, &r.params, |s| PreparedNativeSave::prepare(s, &params).map_err(|e| e.to_string()))
     });
     match prepared {
@@ -433,7 +433,7 @@ fn dispatch_save(app: &mut FigApp, ctx: &Context, r: ControlRequest) -> Option<C
             let reply_bg = reply.clone();
             let ticket_bg = ticket.clone();
             let repaint = ctx.clone();
-            let spawned = std::thread::Builder::new().name("figcraft-mcp-save".into()).stack_size(figcraft_render::RENDER_STACK).spawn(move || {
+            let spawned = std::thread::Builder::new().name("bellcraft-mcp-save".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(move || {
                 let _ = tx.send(DoneSave::Control { id: id_bg, reply: reply_bg, ticket: ticket_bg, result: write(prepared, roots.as_ref()) });
                 repaint.request_repaint();
             });
@@ -465,7 +465,7 @@ fn dispatch_save(app: &mut FigApp, ctx: &Context, r: ControlRequest) -> Option<C
 mod video_tests {
     use std::path::PathBuf;
 
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
     use serde_json::json;
 
     use crate::{DialogFuture, FigApp, Services};
@@ -497,7 +497,7 @@ mod video_tests {
     /// timeline left as it was.
     #[test]
     fn the_desktop_video_export_takes_the_frame_rate_and_quality_chosen() {
-        let dir = std::env::temp_dir().join(format!("figcraft-video-rate-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-video-rate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::new();
         let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone();
@@ -543,13 +543,13 @@ mod video_tests {
                 assert!(u.app.ui.last_error.is_none(), "{:?}", u.app.ui.last_error);
                 let bytes = std::fs::read(&out).expect("the video, where the save dialog said");
                 if quality == "10" {
-                    low_size = Some((bytes.len(), figcraft_format::video::size(&bytes).unwrap()));
+                    low_size = Some((bytes.len(), bellcraft_format::video::size(&bytes).unwrap()));
                 } else if quality == "95" {
                     let (low, size) = low_size.unwrap();
                     assert!(low < bytes.len(), "{format}: low {low}, high {}", bytes.len());
-                    assert_eq!(figcraft_format::video::size(&bytes), Some(size));
+                    assert_eq!(bellcraft_format::video::size(&bytes), Some(size));
                 }
-                let (secs, frame) = figcraft_format::video::Clip::open(std::sync::Arc::new(bytes)).expect("a video the reader plays").timing();
+                let (secs, frame) = bellcraft_format::video::Clip::open(std::sync::Arc::new(bytes)).expect("a video the reader plays").timing();
                 assert!(
                     (secs - 2.0).abs() < 1e-3 && (frame * f64::from(rate) - 1.0).abs() < 1e-3,
                     "{format} at {rate} fps: {secs} s, {frame} s a frame"
@@ -566,9 +566,9 @@ mod video_tests {
     #[test]
     fn an_agents_mp4_export_runs_on_a_worker_within_its_roots() {
         use crate::control::ControlRequest;
-        use figcraft_engine::file_access::Roots;
+        use bellcraft_engine::file_access::Roots;
         use std::sync::Arc;
-        let dir = std::env::temp_dir().join(format!("figcraft-video-mcp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-video-mcp-{}", std::process::id()));
         let inside = dir.join("inside");
         std::fs::create_dir_all(&inside).unwrap();
         let mut s = Session::new();
@@ -596,14 +596,14 @@ mod video_tests {
         };
         let out = inside.join("slide.mp4");
         assert_eq!(export(&out).unwrap()["frames"], 120, "the command's result");
-        assert!(figcraft_format::video::size(&std::fs::read(&out).unwrap()).is_some(), "a video the reader plays");
+        assert!(bellcraft_format::video::size(&std::fs::read(&out).unwrap()).is_some(), "a video the reader plays");
         let outside = dir.join("outside.mp4");
         assert!(export(&outside).is_err(), "outside its roots");
         assert!(!outside.exists());
         // A WebM runs on a worker too.
         let webm = inside.join("slide.webm");
         assert_eq!(export(&webm).unwrap()["format"], "webm", "the command's result");
-        assert!(figcraft_format::video::size(&std::fs::read(&webm).unwrap()).is_some(), "a video the reader plays");
+        assert!(bellcraft_format::video::size(&std::fs::read(&webm).unwrap()).is_some(), "a video the reader plays");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -612,9 +612,9 @@ mod video_tests {
     #[test]
     fn an_agents_gif_export_runs_on_a_worker_within_its_roots() {
         use crate::control::ControlRequest;
-        use figcraft_engine::file_access::Roots;
+        use bellcraft_engine::file_access::Roots;
         use std::sync::Arc;
-        let dir = std::env::temp_dir().join(format!("figcraft-gif-mcp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-gif-mcp-{}", std::process::id()));
         let inside = dir.join("inside");
         std::fs::create_dir_all(&inside).unwrap();
         let mut s = Session::new();
@@ -655,7 +655,7 @@ mod video_tests {
     /// file is there, and the toast says when it is.
     #[test]
     fn the_menu_exports_the_video_off_the_ui_thread() {
-        let dir = std::env::temp_dir().join(format!("figcraft-video-ui-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-video-ui-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let out = dir.join("slide.mp4");
         let mut s = Session::new();
@@ -674,7 +674,7 @@ mod video_tests {
         assert_eq!(toast(&app), "A video is already being exported");
         super::finish_video(&mut app);
         assert_eq!(toast(&app), "Exported slide.mp4");
-        assert!(figcraft_format::video::size(&std::fs::read(&out).unwrap()).is_some(), "a video the reader plays");
+        assert!(bellcraft_format::video::size(&std::fs::read(&out).unwrap()).is_some(), "a video the reader plays");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -683,7 +683,7 @@ mod video_tests {
     #[test]
     fn the_export_dialogs_webm_runs_off_the_ui_thread_with_the_timelines_sound() {
         use base64::Engine as _;
-        let dir = std::env::temp_dir().join(format!("figcraft-webm-ui-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-webm-ui-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let out = dir.join("slide.webm");
         let mut s = Session::new();
@@ -691,7 +691,7 @@ mod video_tests {
         for (time, x) in [(0, 0), (300, 40)] {
             s.execute("motion.keyframe", &json!({"ids": [r], "property": "Position", "time": time, "value": {"Vec2": {"x": x, "y": 0}}})).unwrap();
         }
-        let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(300, 8000));
+        let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(300, 8000));
         s.execute("motion.audio", &json!({"data": wav})).unwrap();
         let mut app = FigApp::new(s, Box::new(SaveTo(out.clone())));
         crate::menus::export_motion(&mut app, "webm", None);
@@ -701,14 +701,14 @@ mod video_tests {
         super::finish_video(&mut app);
         assert_eq!(toast(&app), "Exported slide.webm", "nothing left out");
         let bytes = std::fs::read(&out).unwrap();
-        assert!(figcraft_format::video::size(&bytes).is_some(), "a video the reader plays");
+        assert!(bellcraft_format::video::size(&bytes).is_some(), "a video the reader plays");
         let go = std::sync::atomic::AtomicBool::new(false);
-        assert!(figcraft_format::audio::decode(&bytes, usize::MAX, &go).is_ok_and(|s| !s.frames.is_empty()), "with its sound");
+        assert!(bellcraft_format::audio::decode(&bytes, usize::MAX, &go).is_ok_and(|s| !s.frames.is_empty()), "with its sound");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// How many pixels of `p` are clearly `want` (`[r, g, b]` each strong or absent).
-    fn count(p: &figcraft_format::video::Picture, want: [bool; 3]) -> usize {
+    fn count(p: &bellcraft_format::video::Picture, want: [bool; 3]) -> usize {
         p.rgba.chunks_exact(4).filter(|px| (0..3).all(|c| if want[c] { px[c] > 160 } else { px[c] < 90 })).count()
     }
 
@@ -720,13 +720,13 @@ mod video_tests {
     #[test]
     fn a_selected_frames_video_shows_that_frame_alone() {
         use crate::export_preview_tests::{click, labelled};
-        use figcraft_format::video::{Clip, Player};
-        let dir = std::env::temp_dir().join(format!("figcraft-frame-video-{}", std::process::id()));
+        use bellcraft_format::video::{Clip, Player};
+        let dir = std::env::temp_dir().join(format!("bellcraft-frame-video-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::new();
-        let id = |v: serde_json::Value| figcraft_doc::NodeId(v["id"].as_u64().unwrap());
+        let id = |v: serde_json::Value| bellcraft_doc::NodeId(v["id"].as_u64().unwrap());
         let frame = |s: &mut Session, x: i32| id(s.execute("frame.create", &json!({"x": x, "y": 0, "width": 320, "height": 180})).unwrap());
-        let square = |s: &mut Session, f: figcraft_doc::NodeId, fill: &str| {
+        let square = |s: &mut Session, f: bellcraft_doc::NodeId, fill: &str| {
             let r = json!({"parent": f.0, "x": 20, "y": 70, "width": 40, "height": 40, "props": {"fill": fill}});
             id(s.execute("shape.rectangle", &r).unwrap())
         };
@@ -740,7 +740,7 @@ mod video_tests {
         let second = frame(&mut s, 2000);
         s.execute("node.set", &json!({"ids": [second.0], "props": {"clipsContent": false}})).unwrap();
         let blue = square(&mut s, second, "#0000ff");
-        let at = s.doc().unwrap().node(blue).map(figcraft_doc::anim::motion::eval::base_position).unwrap();
+        let at = s.doc().unwrap().node(blue).map(bellcraft_doc::anim::motion::eval::base_position).unwrap();
         let (x, y) = (at.x, at.y);
         for (time, dx) in [(0.0, 0.0), (600.0, 400.0)] {
             let value = json!({"Vec2": {"x": x + dx, "y": y}});
@@ -753,7 +753,7 @@ mod video_tests {
             let value = json!({"Vec2": {"x": k, "y": k}});
             s.execute("motion.keyframe", &json!({"ids": [second.0], "property": "Scale", "time": time, "value": value})).unwrap();
         }
-        let at = s.doc().unwrap().node(second).map(figcraft_doc::anim::motion::eval::base_position).unwrap();
+        let at = s.doc().unwrap().node(second).map(bellcraft_doc::anim::motion::eval::base_position).unwrap();
         for (time, dx) in [(300.0, 0.0), (600.0, 320.0)] {
             let value = json!({"Vec2": {"x": at.x + dx, "y": at.y}});
             s.execute("motion.keyframe", &json!({"ids": [second.0], "property": "Position", "time": time, "value": value})).unwrap();
@@ -802,7 +802,7 @@ mod video_tests {
         export_at_offered_rate(&mut u.app);
         u.app.poll_dialog(&u.ctx.clone());
         super::finish_video(&mut u.app);
-        let (w, _) = figcraft_format::video::size(&std::fs::read(&out).unwrap()).expect("a video the reader plays");
+        let (w, _) = bellcraft_format::video::size(&std::fs::read(&out).unwrap()).expect("a video the reader plays");
         assert!(w > 2000, "the page's video spans both frames, not {w} pixels");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -824,7 +824,7 @@ mod video_tests {
         let f = s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 320, "height": 180})).unwrap()["id"].clone();
         s.execute("node.set", &json!({"ids": [f], "props": {"name": "Hero / Desktop"}})).unwrap();
         s.execute("motion.keyframe", &json!({"ids": [f], "property": "Opacity", "time": 0, "value": {"Scalar": 0.5}})).unwrap();
-        let frame = figcraft_doc::NodeId(f.as_u64().unwrap());
+        let frame = bellcraft_doc::NodeId(f.as_u64().unwrap());
         let names = std::rc::Rc::default();
         let mut app = FigApp::new(s, Box::new(Suggested(std::rc::Rc::clone(&names))));
         for format in ["mp4", "webm"] {

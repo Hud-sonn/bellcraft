@@ -1,7 +1,7 @@
 //! Icon libraries without the network: an archive shaped like the real one is unpacked into this
 //! crate's own icons folder, where downloading was never turned on.
 
-use figcraft_color::PaintKind;
+use bellcraft_color::PaintKind;
 use serde_json::json;
 
 use super::{LIBRARIES, dir, downloads_allowed, unpack};
@@ -100,7 +100,7 @@ fn hugeicons_places_round_strokes_and_fills_in_the_chosen_colour() {
     let root = dir().unwrap();
     assert_eq!(unpack(lib, &archive, &root), Ok(2));
     assert_eq!(fa::read_capped(root.join(lib.id).join("LICENSE"), 100).unwrap(), b"MIT");
-    assert!(super::preview(lib, "regular", "old-mark", figcraft_color::Color::BLACK).is_some(), "old names still have a tile");
+    assert!(super::preview(lib, "regular", "old-mark", bellcraft_color::Color::BLACK).is_some(), "old names still have a tile");
     let mut s = Session::new();
     let found = s.execute("icons.search", &json!({"library": lib.id, "query": "mark 01"})).unwrap();
     let name = &found["icons"][0]["name"];
@@ -109,12 +109,12 @@ fn hugeicons_places_round_strokes_and_fills_in_the_chosen_colour() {
     let id = serde_json::from_value(r["id"].clone()).unwrap();
     let doc = s.doc().unwrap();
     let nodes = doc.subtree(id);
-    let colour = figcraft_color::Color::from_hex("#1256AB");
+    let colour = bellcraft_color::Color::from_hex("#1256AB");
     let line = nodes.iter().filter_map(|i| doc.node(*i)).find(|n| !n.strokes.is_empty()).unwrap();
     assert!(line.fills.is_empty(), "the open line has no implicit SVG fill");
     assert_eq!(line.strokes[0].solid_color(), colour);
-    assert_eq!(line.stroke.cap_start, figcraft_doc::StrokeCap::Round);
-    assert_eq!(line.stroke.join, figcraft_doc::StrokeJoin::Round);
+    assert_eq!(line.stroke.cap_start, bellcraft_doc::StrokeCap::Round);
+    assert_eq!(line.stroke.join, bellcraft_doc::StrokeJoin::Round);
     assert!(nodes.iter().filter_map(|i| doc.node(*i)).any(|n| n.fills.iter().any(|f| f.solid_color() == colour)), "the dot keeps its fill");
 }
 

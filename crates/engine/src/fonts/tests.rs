@@ -2,9 +2,9 @@ use serde_json::json;
 
 use super::*;
 use crate::params::id_of;
-use figcraft_doc::{Style, StyleRun, TextStyle};
+use bellcraft_doc::{Style, StyleRun, TextStyle};
 
-fn text(s: &mut Session, family: &str) -> figcraft_doc::NodeId {
+fn text(s: &mut Session, family: &str) -> bellcraft_doc::NodeId {
     let id = id_of(&s.execute("text.create", &json!({"text": "Hamburgefonstiv", "x": 0, "y": 0})).unwrap()["id"]).unwrap();
     if let NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(id).unwrap().kind {
         t.style.font_family = family.into();
@@ -19,17 +19,17 @@ fn families(s: &mut Session) -> Vec<(String, u64)> {
 
 /// An installed family (built in, or found by the system scan), if this machine has any.
 fn installed() -> Option<String> {
-    figcraft_text::scan_system_fonts();
-    figcraft_text::family_names().into_iter().next()
+    bellcraft_text::scan_system_fonts();
+    bellcraft_text::family_names().into_iter().next()
 }
 
 #[test]
 fn lists_families_of_layers_ranges_styles_and_variables_once_each() {
     let mut s = Session::new();
-    text(&mut s, "FigCraft Missing A");
-    let b = text(&mut s, "figcraft missing a");
+    text(&mut s, "BellCraft Missing A");
+    let b = text(&mut s, "bellcraft missing a");
     if let NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(b).unwrap().kind {
-        let style = TextStyle { font_family: "FigCraft Missing B".into(), ..t.style.clone() };
+        let style = TextStyle { font_family: "BellCraft Missing B".into(), ..t.style.clone() };
         t.runs.push(StyleRun { start: 0, end: 3, style });
     }
     let doc = s.doc_mut().unwrap();
@@ -38,25 +38,25 @@ fn lists_families_of_layers_ranges_styles_and_variables_once_each() {
         name: "Heading".into(),
         description: String::new(),
         kind: StyleKind::Text {
-            style: TextStyle { font_family: "FigCraft Missing C".into(), ..TextStyle::default() },
+            style: TextStyle { font_family: "BellCraft Missing C".into(), ..TextStyle::default() },
             paragraph: Default::default(),
         },
         bound: Default::default(),
     });
     s.execute("variable.createCollection", &json!({"name": "Type", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "FigCraft Missing D"})).unwrap();
-    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "FigCraft Missing H"})).unwrap();
+    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "BellCraft Missing D"})).unwrap();
+    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "BellCraft Missing H"})).unwrap();
     let var = s.doc().unwrap().variables.get("Family").unwrap().id.clone();
     s.doc_mut().unwrap().get_mut(b).unwrap().bound.insert("fontFamily".into(), var);
 
     assert_eq!(
         families(&mut s),
         vec![
-            ("FigCraft Missing A".to_string(), 2),
-            ("FigCraft Missing B".to_string(), 1),
-            ("FigCraft Missing C".to_string(), 0),
-            ("FigCraft Missing D".to_string(), 0),
-            ("FigCraft Missing H".to_string(), 0),
+            ("BellCraft Missing A".to_string(), 2),
+            ("BellCraft Missing B".to_string(), 1),
+            ("BellCraft Missing C".to_string(), 0),
+            ("BellCraft Missing D".to_string(), 0),
+            ("BellCraft Missing H".to_string(), 0),
         ]
     );
     assert!(s.ui_requests.iter().any(|r| r.kind == "dialog.missingFonts"));
@@ -71,15 +71,15 @@ fn installed_families_are_not_listed() {
     let mut s = Session::new();
     text(&mut s, &family);
     text(&mut s, &family.to_uppercase());
-    text(&mut s, "FigCraft Missing E");
-    assert_eq!(families(&mut s), vec![("FigCraft Missing E".to_string(), 1)]);
+    text(&mut s, "BellCraft Missing E");
+    assert_eq!(families(&mut s), vec![("BellCraft Missing E".to_string(), 1)]);
 }
 
 #[test]
 fn a_family_found_only_by_the_system_scan_is_not_missing() {
-    figcraft_text::scan_system_fonts();
-    let embedded: Vec<String> = figcraft_text::CRAFT_FONTS.iter().map(|f| f.family.to_lowercase()).collect();
-    let Some(family) = figcraft_text::family_names().into_iter().find(|f| !embedded.contains(&f.to_lowercase())) else {
+    bellcraft_text::scan_system_fonts();
+    let embedded: Vec<String> = bellcraft_text::CRAFT_FONTS.iter().map(|f| f.family.to_lowercase()).collect();
+    let Some(family) = bellcraft_text::family_names().into_iter().find(|f| !embedded.contains(&f.to_lowercase())) else {
         eprintln!("skipped: no system fonts on this machine");
         return;
     };
@@ -93,9 +93,9 @@ fn blank_families_and_aliases_are_handled() {
     let mut s = Session::new();
     text(&mut s, "  ");
     s.execute("variable.createCollection", &json!({"name": "Type"})).unwrap();
-    s.execute("variable.create", &json!({"collection": "Type", "name": "Base", "type": "string", "value": "FigCraft Missing F"})).unwrap();
+    s.execute("variable.create", &json!({"collection": "Type", "name": "Base", "type": "string", "value": "BellCraft Missing F"})).unwrap();
     let base = s.doc().unwrap().variables.get("Base").unwrap().id.clone();
-    let t = text(&mut s, "FigCraft Missing G");
+    let t = text(&mut s, "BellCraft Missing G");
     let doc = s.doc_mut().unwrap();
     // A variable that only aliases another, and one aliasing itself.
     let mut alias = doc.variables.get(&base).unwrap().clone();
@@ -113,13 +113,13 @@ fn blank_families_and_aliases_are_handled() {
     doc.variables.variables.push(alias);
     doc.variables.variables.push(cycle);
     doc.get_mut(t).unwrap().bound.insert("fontFamily".into(), "V:alias".into());
-    let other = text(&mut s, "FigCraft Missing G");
+    let other = text(&mut s, "BellCraft Missing G");
     s.doc_mut().unwrap().get_mut(other).unwrap().bound.insert("fontFamily".into(), "V:cycle".into());
     // The bound layer takes the value its alias resolves to (bindings are applied after the next
     // command); the cycle resolves to nothing.
     let NodeKind::Text(bound) = &s.doc().unwrap().node(t).unwrap().kind else { panic!() };
-    assert_eq!(bound.style.font_family, "FigCraft Missing F");
-    assert_eq!(families(&mut s), vec![("FigCraft Missing F".to_string(), 1), ("FigCraft Missing G".to_string(), 1)]);
+    assert_eq!(bound.style.font_family, "BellCraft Missing F");
+    assert_eq!(families(&mut s), vec![("BellCraft Missing F".to_string(), 1), ("BellCraft Missing G".to_string(), 1)]);
 }
 
 /// Aliases in several modes are followed once per variable: a chain that branches in every mode
@@ -134,17 +134,17 @@ fn branching_alias_chains_are_walked_once_per_variable() {
     let doc = s.doc_mut().unwrap();
     let ids: Vec<String> = doc.variables.variables.iter().map(|v| v.id.clone()).collect();
     for (i, var) in doc.variables.variables.iter_mut().enumerate() {
-        let next = ids.get(i + 1).cloned().unwrap_or_else(|| "FigCraft Missing H".into());
+        let next = ids.get(i + 1).cloned().unwrap_or_else(|| "BellCraft Missing H".into());
         let leaf = |v: String| if i + 1 < ids.len() { VariableValue::Alias(v) } else { VariableValue::String(v) };
         var.values = [("m1".to_string(), leaf(next.clone())), ("m2".to_string(), leaf(next))].into();
     }
-    assert_eq!(string_values(&doc.variables, &ids[0]), vec!["FigCraft Missing H", "FigCraft Missing H"]);
+    assert_eq!(string_values(&doc.variables, &ids[0]), vec!["BellCraft Missing H", "BellCraft Missing H"]);
 }
 
 #[test]
 fn a_missing_family_names_the_family_that_draws_it() {
-    figcraft_text::scan_system_fonts();
-    if figcraft_text::has_family("SF Pro") {
+    bellcraft_text::scan_system_fonts();
+    if bellcraft_text::has_family("SF Pro") {
         eprintln!("skipped: SF Pro is installed");
         return;
     }
@@ -157,18 +157,18 @@ fn a_missing_family_names_the_family_that_draws_it() {
             t.style.font_style = style.into();
         }
     }
-    text(&mut s, "FigCraft Missing Stand-in");
+    text(&mut s, "BellCraft Missing Stand-in");
     let r = s.execute("text.missingFonts", &json!({})).unwrap();
     let shown_in = |family: &str| r["families"].as_array().unwrap().iter().find(|f| f["family"] == family).unwrap()["shownIn"].clone();
     // What it names is what draws its text, in each style it is set in, each family once.
     let drawn = |family: &str, styles: &[&str]| {
-        let families: BTreeSet<String> = styles.iter().filter_map(|st| figcraft_text::find_face(family, st).map(|f| f.family.clone())).collect();
+        let families: BTreeSet<String> = styles.iter().filter_map(|st| bellcraft_text::find_face(family, st).map(|f| f.family.clone())).collect();
         json!(families)
     };
     let regular =
         s.doc().unwrap().nodes().find_map(|n| if let NodeKind::Text(t) = &n.kind { Some(t.style.font_style.clone()) } else { None }).unwrap();
     assert_eq!(shown_in("SF Pro"), drawn("SF Pro", &[&regular, "Bold", ""]));
-    assert_eq!(shown_in("FigCraft Missing Stand-in"), drawn("FigCraft Missing Stand-in", &[&regular]), "other families: the default face's");
+    assert_eq!(shown_in("BellCraft Missing Stand-in"), drawn("BellCraft Missing Stand-in", &[&regular]), "other families: the default face's");
     // Where Inter draws all three styles from one family, that is the one named. (A weight
     // installed as a family of its own, "Inter Bold", is named as well: see the text crate's test.)
     if drawn("Inter", &[&regular, "Bold", ""]) == json!(["Inter"]) {
@@ -187,17 +187,17 @@ fn needs_an_open_document() {
 }
 
 /// Make `id`'s box stale, as if it was measured in another font: `dw` wider than its content.
-fn stale(s: &mut Session, id: figcraft_doc::NodeId, dw: f64) -> f64 {
+fn stale(s: &mut Session, id: bellcraft_doc::NodeId, dw: f64) -> f64 {
     let doc = s.doc_mut().unwrap();
     let n = doc.get_mut(id).unwrap();
-    let want = figcraft_text::auto_size(n).unwrap().0;
+    let want = bellcraft_text::auto_size(n).unwrap().0;
     n.width = want + dw;
     doc.take_dirty();
     want
 }
 
 /// The width of layer `id`.
-fn width(s: &Session, id: figcraft_doc::NodeId) -> f64 {
+fn width(s: &Session, id: bellcraft_doc::NodeId) -> f64 {
     s.doc().unwrap().node(id).unwrap().width
 }
 
@@ -210,11 +210,11 @@ fn refitted(r: &Value) -> Vec<u64> {
 #[test]
 fn refit_measures_stale_text_boxes_again() {
     let mut s = Session::new();
-    let a = text(&mut s, "FigCraft Refit A");
-    let b = text(&mut s, "FigCraft Refit B");
-    let fixed = text(&mut s, "FigCraft Refit A");
+    let a = text(&mut s, "BellCraft Refit A");
+    let b = text(&mut s, "BellCraft Refit B");
+    let fixed = text(&mut s, "BellCraft Refit A");
     if let NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(fixed).unwrap().kind {
-        t.auto_resize = figcraft_doc::TextAutoResize::None;
+        t.auto_resize = bellcraft_doc::TextAutoResize::None;
     }
     s.execute("select.none", &json!({})).unwrap();
     let want_a = stale(&mut s, a, -30.0);
@@ -222,7 +222,7 @@ fn refit_measures_stale_text_boxes_again() {
     s.doc_mut().unwrap().get_mut(fixed).unwrap().width = 7.0;
     s.doc_mut().unwrap().take_dirty();
     // Only the families asked for.
-    let only_a = super::refit(s.doc_mut().unwrap(), None, Some(&["figcraft refit a".to_string()]));
+    let only_a = super::refit(s.doc_mut().unwrap(), None, Some(&["bellcraft refit a".to_string()]));
     assert_eq!(only_a, vec![a]);
     assert_eq!(width(&s, a), want_a);
     assert_eq!(width(&s, b), want_b + 25.0);
@@ -247,7 +247,7 @@ fn refit_measures_stale_text_boxes_again() {
 #[test]
 fn refit_reaches_text_in_instances() {
     let mut s = Session::new();
-    let t = text(&mut s, "FigCraft Refit C");
+    let t = text(&mut s, "BellCraft Refit C");
     let comp = id_of(&s.execute("component.create", &json!({"ids": [t]})).unwrap()["id"]).unwrap();
     let inst = id_of(&s.execute("instance.create", &json!({"component": comp, "x": 300, "y": 0})).unwrap()["id"]).unwrap();
     let copy = s.doc().unwrap().node(inst).unwrap().children[0];
@@ -268,9 +268,9 @@ fn fonts_load_from_files_and_rescans_report_new_families() {
     // A family of its own: a loaded font wins over the installed faces of its family, so loading
     // a built-in one (Inter) would change how every test running beside this one measures text.
     use base64::Engine as _;
-    let data = base64::engine::general_purpose::STANDARD.encode(crate::text_behaviour_tests::synthetic_mono_font("FigCraft Load Test"));
+    let data = base64::engine::general_purpose::STANDARD.encode(crate::text_behaviour_tests::synthetic_mono_font("BellCraft Load Test"));
     let r = s.execute("text.loadFont", &json!({"data": data})).unwrap();
-    assert_eq!(r["families"], json!(["FigCraft Load Test"]));
+    assert_eq!(r["families"], json!(["BellCraft Load Test"]));
     let r = s.execute("text.rescanFonts", &json!({})).unwrap();
     assert!(r["added"].is_array());
 }
@@ -287,12 +287,12 @@ fn a_stand_in_set_by_command_draws_a_missing_family_that_stays_missing() {
     };
     // Where no font is built in or installed the default face is the first one loaded: never the
     // target, which sets wider than the synthetic fonts of other tests so its text refits.
-    load(&mut s, "FigCraft Stand-in Baseline", 500);
-    let target = "FigCraft Stand-in Target";
+    load(&mut s, "BellCraft Stand-in Baseline", 500);
+    let target = "BellCraft Stand-in Target";
     load(&mut s, target, 777);
-    let missing_family = "FigCraft Missing Stand-in Override";
+    let missing_family = "BellCraft Missing Stand-in Override";
     let id = text(&mut s, missing_family);
-    let drawn = || figcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone());
+    let drawn = || bellcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone());
     let default = drawn();
     assert_ne!(default.as_deref(), Some(target));
     let shown_in = |s: &mut Session| {
@@ -300,15 +300,15 @@ fn a_stand_in_set_by_command_draws_a_missing_family_that_stays_missing() {
         r["families"].as_array().unwrap().iter().find(|f| f["family"] == missing_family).map(|f| f["shownIn"].clone())
     };
 
-    let r = s.execute("text.standIn", &json!({"family": missing_family, "use": ["FigCraft Not Installed", target]})).unwrap();
-    assert_eq!(r["use"], json!(["FigCraft Not Installed", target]));
+    let r = s.execute("text.standIn", &json!({"family": missing_family, "use": ["BellCraft Not Installed", target]})).unwrap();
+    assert_eq!(r["use"], json!(["BellCraft Not Installed", target]));
     assert_eq!(r["drawsWith"], json!(target));
-    assert_eq!(r["notInstalled"], json!(["FigCraft Not Installed"]));
+    assert_eq!(r["notInstalled"], json!(["BellCraft Not Installed"]));
     assert_eq!(refitted(&r), vec![id.0], "its auto-sizing text fits the face it now draws in");
     assert_eq!(drawn().as_deref(), Some(target));
     // Still missing, named as it was, and drawn in the stand-in.
     assert_eq!(shown_in(&mut s), Some(json!([target])));
-    assert!(!figcraft_text::has_family(missing_family));
+    assert!(!bellcraft_text::has_family(missing_family));
     let named = match &s.doc().unwrap().node(id).unwrap().kind {
         NodeKind::Text(t) => Some(t.style.font_family.clone()),
         _ => None,
@@ -323,7 +323,7 @@ fn a_stand_in_set_by_command_draws_a_missing_family_that_stays_missing() {
     // Refused: an installed family, nothing installed to draw with, junk.
     for p in [
         json!({"family": target, "use": [target]}),
-        json!({"family": missing_family, "use": ["FigCraft Not Installed"]}),
+        json!({"family": missing_family, "use": ["BellCraft Not Installed"]}),
         json!({"family": missing_family, "use": []}),
         json!({"family": missing_family, "use": [target, ""]}),
         json!({"family": missing_family, "use": [3]}),
@@ -337,7 +337,7 @@ fn a_stand_in_set_by_command_draws_a_missing_family_that_stays_missing() {
 
     // Cleared: the default face again, still missing.
     assert!(s.execute("text.clearStandIn", &json!({})).is_err(), "nothing named: refused, nothing cleared");
-    assert!(s.execute("text.clearStandIn", &json!({"family": "FigCraft Nothing Set"})).is_err());
+    assert!(s.execute("text.clearStandIn", &json!({"family": "BellCraft Nothing Set"})).is_err());
     let r = s.execute("text.clearStandIn", &json!({"family": missing_family})).unwrap();
     assert_eq!(r["cleared"], json!([missing_family]));
     assert_eq!(refitted(&r), vec![id.0]);
@@ -357,21 +357,21 @@ fn a_stand_in_spelt_otherwise_refits_the_text_it_draws() {
         let bytes = crate::text_behaviour_tests::synthetic_mono_font_with_advance(family, advance);
         s.execute("text.loadFont", &json!({"data": base64::engine::general_purpose::STANDARD.encode(bytes)})).unwrap();
     };
-    load(&mut s, "FigCraft Spelt Baseline", 500);
-    let target = "FigCraft Spelt Target";
+    load(&mut s, "BellCraft Spelt Baseline", 500);
+    let target = "BellCraft Spelt Target";
     load(&mut s, target, 777);
-    let id = text(&mut s, "figcraft-missing-spelt otherwise");
+    let id = text(&mut s, "bellcraft-missing-spelt otherwise");
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
-    let measured = |s: &Session| figcraft_text::auto_size(s.doc().unwrap().node(id).unwrap()).unwrap().0;
+    let measured = |s: &Session| bellcraft_text::auto_size(s.doc().unwrap().node(id).unwrap()).unwrap().0;
 
-    let r = s.execute("text.standIn", &json!({"family": "FigCraft Missing Spelt Otherwise", "use": [target]})).unwrap();
+    let r = s.execute("text.standIn", &json!({"family": "BellCraft Missing Spelt Otherwise", "use": [target]})).unwrap();
     assert_eq!(refitted(&r), vec![id.0]);
     assert_ne!(width(&s, id), before, "it draws wider in the stand-in");
     assert_eq!(width(&s, id), measured(&s));
 
-    let r = s.execute("text.clearStandIn", &json!({"family": "figcraft_missing_spelt_otherwise"})).unwrap();
-    assert_eq!(r["cleared"], json!(["FigCraft Missing Spelt Otherwise"]));
+    let r = s.execute("text.clearStandIn", &json!({"family": "bellcraft_missing_spelt_otherwise"})).unwrap();
+    assert_eq!(r["cleared"], json!(["BellCraft Missing Spelt Otherwise"]));
     assert_eq!(refitted(&r), vec![id.0]);
     assert_eq!(width(&s, id), measured(&s));
 }
@@ -389,7 +389,7 @@ fn stand_in_commands_refuse_parameters_of_the_wrong_type() {
         assert!(s.execute("text.clearStandIn", &json!({"all": all})).is_err(), "{all}");
     }
     assert!(s.execute("text.clearStandIn", &json!({"family": "  "})).is_err());
-    let set = figcraft_text::user_stand_ins().0;
+    let set = bellcraft_text::user_stand_ins().0;
     assert!(!set.iter().any(|e| ["3", "true"].contains(&e.family.as_str())), "nothing set under a number or a boolean");
 }
 
@@ -403,10 +403,10 @@ fn a_stand_in_refits_every_open_document_and_its_undo_states() {
         let bytes = crate::text_behaviour_tests::synthetic_mono_font_with_advance(family, advance);
         s.execute("text.loadFont", &json!({"data": base64::engine::general_purpose::STANDARD.encode(bytes)})).unwrap();
     };
-    load(&mut s, "FigCraft Tabs Baseline", 500);
-    let target = "FigCraft Tabs Target";
+    load(&mut s, "BellCraft Tabs Baseline", 500);
+    let target = "BellCraft Tabs Target";
     load(&mut s, target, 777);
-    let missing_family = "FigCraft Missing In Two Tabs";
+    let missing_family = "BellCraft Missing In Two Tabs";
     // The first tab: its text, then an edit after it to undo.
     let a = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
@@ -420,7 +420,7 @@ fn a_stand_in_refits_every_open_document_and_its_undo_states() {
     let second = s.active;
     let fits = |s: &Session, id| {
         let n = s.doc().unwrap().node(id).unwrap();
-        figcraft_text::auto_size(n).is_some_and(|(w, _)| (w - n.width).abs() < 1e-6)
+        bellcraft_text::auto_size(n).is_some_and(|(w, _)| (w - n.width).abs() < 1e-6)
     };
     let before_b = width(&s, b);
     let depth = s.undo_depth();
@@ -432,7 +432,7 @@ fn a_stand_in_refits_every_open_document_and_its_undo_states() {
                     let Some(n) = e.doc.node(id).filter(|n| matches!(&n.kind, NodeKind::Text(t) if t.style.font_family == missing_family)) else {
                         continue;
                     };
-                    let w = figcraft_text::auto_size(n).map(|(w, _)| w);
+                    let w = bellcraft_text::auto_size(n).map(|(w, _)| w);
                     assert_eq!(w, Some(n.width), "{} in a state of {:?}", id.0, e.label);
                 }
             }
@@ -458,7 +458,7 @@ fn a_stand_in_refits_every_open_document_and_its_undo_states() {
     let undone = s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(undone["undone"], json!(true), "the tab's own refit, not the stand-in");
     assert!(fits(&s, b));
-    assert_eq!(figcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone()).as_deref(), Some(target));
+    assert_eq!(bellcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone()).as_deref(), Some(target));
     s.execute("edit.redo", &json!({})).unwrap();
 
     // Cleared: both tabs fit the face that draws again, with no undo step either.
@@ -486,15 +486,15 @@ fn stand_in_fonts(s: &mut Session, prefix: &str) -> String {
 }
 
 /// Layer `id` is as wide as its text draws.
-fn fits(s: &Session, id: figcraft_doc::NodeId) -> bool {
+fn fits(s: &Session, id: bellcraft_doc::NodeId) -> bool {
     let n = s.doc().unwrap().node(id).unwrap();
-    figcraft_text::auto_size(n).is_some_and(|(w, _)| (w - n.width).abs() < 1e-6)
+    bellcraft_text::auto_size(n).is_some_and(|(w, _)| (w - n.width).abs() < 1e-6)
 }
 
 /// The stand-ins set for `family`'s key, if any.
 fn stand_in_of(family: &str) -> Option<Vec<String>> {
-    let key = figcraft_text::stand_in_key(family);
-    figcraft_text::user_stand_ins().0.into_iter().find(|e| figcraft_text::stand_in_key(&e.family) == key).map(|e| e.uses)
+    let key = bellcraft_text::stand_in_key(family);
+    bellcraft_text::user_stand_ins().0.into_iter().find(|e| bellcraft_text::stand_in_key(&e.family) == key).map(|e| e.uses)
 }
 
 /// A batch that sets a stand-in is one undo step whose undo and redo both show text fitted to the
@@ -502,8 +502,8 @@ fn stand_in_of(family: &str) -> Option<Vec<String>> {
 #[test]
 fn a_batch_that_sets_a_stand_in_undoes_to_text_fitted_to_it() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Batch OK");
-    let missing_family = "FigCraft Missing In A Batch";
+    let target = stand_in_fonts(&mut s, "BellCraft Batch OK");
+    let missing_family = "BellCraft Missing In A Batch";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
@@ -532,8 +532,8 @@ fn a_batch_that_sets_a_stand_in_undoes_to_text_fitted_to_it() {
 #[test]
 fn a_failed_batch_or_group_puts_the_stand_ins_back() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Batch Fails");
-    let missing_family = "FigCraft Missing In A Failed Batch";
+    let target = stand_in_fonts(&mut s, "BellCraft Batch Fails");
+    let missing_family = "BellCraft Missing In A Failed Batch";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
@@ -578,13 +578,13 @@ fn a_failed_batch_or_group_puts_the_stand_ins_back() {
 #[test]
 fn a_refused_stand_in_command_changes_nothing() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Refused");
-    let missing_family = "FigCraft Missing Refused";
+    let target = stand_in_fonts(&mut s, "BellCraft Refused");
+    let missing_family = "BellCraft Missing Refused";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
     let doc = s.doc().unwrap().clone();
-    for p in [json!({"family": missing_family, "use": [target, ""]}), json!({"family": missing_family, "use": ["FigCraft Not Installed"]})] {
+    for p in [json!({"family": missing_family, "use": [target, ""]}), json!({"family": missing_family, "use": ["BellCraft Not Installed"]})] {
         assert!(s.execute("text.standIn", &p).is_err());
     }
     assert!(s.execute("text.clearStandIn", &json!({"family": missing_family, "all": true})).is_err());
@@ -599,8 +599,8 @@ fn a_refused_stand_in_command_changes_nothing() {
 #[test]
 fn later_steps_of_a_batch_see_text_fitted_to_the_stand_in() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Batch Steps");
-    let missing_family = "FigCraft Missing Seen In Batch";
+    let target = stand_in_fonts(&mut s, "BellCraft Batch Steps");
+    let missing_family = "BellCraft Missing Seen In Batch";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
@@ -629,15 +629,15 @@ fn later_steps_of_a_batch_see_text_fitted_to_the_stand_in() {
 #[test]
 fn a_gesture_under_way_keeps_text_fitted_to_a_changed_stand_in() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Gesture");
-    let missing_family = "FigCraft Missing During Gesture";
+    let target = stand_in_fonts(&mut s, "BellCraft Gesture");
+    let missing_family = "BellCraft Missing During Gesture";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     let before = width(&s, id);
     let nudge = |s: &mut Session| {
         s.begin_interaction("Move").unwrap();
         s.preview(|doc, _| {
-            doc.get_mut(id).unwrap().transform = figcraft_geom::Affine::translate((5.0, 0.0));
+            doc.get_mut(id).unwrap().transform = bellcraft_geom::Affine::translate((5.0, 0.0));
             Ok(())
         })
         .unwrap();
@@ -677,8 +677,8 @@ fn a_stand_in_leaves_a_live_document_only_viewed_here_as_its_session_has_it() {
     use crate::live::{Access, Event, Role, VIEW_ONLY};
     use crate::live_tests::{info, push, serve_as, session};
     let (mut s, script) = session();
-    let target = stand_in_fonts(&mut s, "FigCraft View Only");
-    let missing_family = "FigCraft Missing View Only";
+    let target = stand_in_fonts(&mut s, "BellCraft View Only");
+    let missing_family = "BellCraft Missing View Only";
     // The shared file: text in the missing family, measured in the default face.
     let (doc, id) = {
         let mut host = Session::new();
@@ -686,7 +686,7 @@ fn a_stand_in_leaves_a_live_document_only_viewed_here_as_its_session_has_it() {
         host.execute("text.refit", &json!({})).unwrap();
         (host.doc().unwrap().clone(), id)
     };
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "bellcraft://join?host=a:1&file=f&token=t"})).unwrap();
     let (_server, me, welcome) = serve_as(&doc, Access::View);
     let mut i = info(Role::Guest, me);
     i.access = Access::View;
@@ -702,7 +702,7 @@ fn a_stand_in_leaves_a_live_document_only_viewed_here_as_its_session_has_it() {
 
     let r = s.execute("text.standIn", &json!({"family": missing_family, "use": [target]})).unwrap();
     assert_eq!(r["refitted"], json!([]), "nothing here to refit");
-    assert_eq!(figcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone()), Some(target.clone()));
+    assert_eq!(bellcraft_text::find_face(missing_family, "Regular").map(|f| f.family.clone()), Some(target.clone()));
     assert_eq!(shown_in(&mut s), Some(json!([target])), "still missing, shown in the stand-in");
     assert_eq!(*s.doc().unwrap(), before, "the session's boxes, untouched");
     assert_eq!(s.doc().unwrap().node(id).unwrap().width, before.node(id).unwrap().width);
@@ -712,15 +712,15 @@ fn a_stand_in_leaves_a_live_document_only_viewed_here_as_its_session_has_it() {
     assert!(shown_in(&mut s).is_some(), "still missing");
     s.live_sync();
     let sent = std::mem::take(&mut script.lock().unwrap().msgs);
-    assert!(!sent.iter().any(|m| matches!(m, figcraft_collab::ClientMsg::Changes { .. })), "nothing sent: {sent:?}");
+    assert!(!sent.iter().any(|m| matches!(m, bellcraft_collab::ClientMsg::Changes { .. })), "nothing sent: {sent:?}");
 }
 
 /// A batch that only sets and clears stand-ins is no undo step: undo and redo stay as they were.
 #[test]
 fn a_batch_of_stand_ins_only_keeps_undo_and_redo() {
     let mut s = Session::new();
-    let target = stand_in_fonts(&mut s, "FigCraft Batch Only");
-    let missing_family = "FigCraft Missing Batch Only";
+    let target = stand_in_fonts(&mut s, "BellCraft Batch Only");
+    let missing_family = "BellCraft Missing Batch Only";
     let id = text(&mut s, missing_family);
     s.execute("text.refit", &json!({})).unwrap();
     s.execute("text.create", &json!({"text": "undone", "x": 0, "y": 300})).unwrap();
@@ -742,14 +742,14 @@ fn a_batch_of_stand_ins_only_keeps_undo_and_redo() {
 fn families_lists_each_used_family_once() {
     let mut s = Session::new();
     let installed = installed();
-    text(&mut s, "FigCraft Missing A");
-    text(&mut s, "figcraft missing a");
+    text(&mut s, "BellCraft Missing A");
+    text(&mut s, "bellcraft missing a");
     if let Some(f) = &installed {
         text(&mut s, f);
     }
     let used = super::families(s.doc().unwrap());
-    assert!(used.contains(&"FigCraft Missing A".to_string()) && installed.is_none_or(|f| used.contains(&f)));
-    assert_eq!(used.iter().filter(|f| f.eq_ignore_ascii_case("FigCraft Missing A")).count(), 1);
+    assert!(used.contains(&"BellCraft Missing A".to_string()) && installed.is_none_or(|f| used.contains(&f)));
+    assert_eq!(used.iter().filter(|f| f.eq_ignore_ascii_case("BellCraft Missing A")).count(), 1);
 }
 
 /// "In this file" counts only what the text draws in: not a text style no layer uses, not a
@@ -758,34 +758,34 @@ fn families_lists_each_used_family_once() {
 #[test]
 fn families_leave_out_fonts_the_text_does_not_draw_in() {
     let mut s = Session::new();
-    let covered = text(&mut s, "FigCraft Base Covered");
+    let covered = text(&mut s, "BellCraft Base Covered");
     if let NodeKind::Text(t) = &mut s.doc_mut().unwrap().get_mut(covered).unwrap().kind {
-        let style = TextStyle { font_family: "FigCraft Range".into(), ..t.style.clone() };
+        let style = TextStyle { font_family: "BellCraft Range".into(), ..t.style.clone() };
         let n = t.char_count();
         t.runs.push(StyleRun { start: 0, end: n, style });
     }
-    let bound = text(&mut s, "FigCraft Unbound");
+    let bound = text(&mut s, "BellCraft Unbound");
     s.doc_mut().unwrap().styles.push(Style {
         id: "S:1".into(),
         name: "Unused".into(),
         description: String::new(),
         kind: StyleKind::Text {
-            style: TextStyle { font_family: "FigCraft Unused Style".into(), ..TextStyle::default() },
+            style: TextStyle { font_family: "BellCraft Unused Style".into(), ..TextStyle::default() },
             paragraph: Default::default(),
         },
         bound: Default::default(),
     });
     s.execute("variable.createCollection", &json!({"name": "Type", "modes": ["Light", "Dark"]})).unwrap();
-    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "FigCraft Light Mode"})).unwrap();
-    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "FigCraft Dark Mode"})).unwrap();
+    s.execute("variable.create", &json!({"collection": "Type", "name": "Family", "type": "string", "value": "BellCraft Light Mode"})).unwrap();
+    s.execute("variable.set", &json!({"variable": "Family", "mode": "Dark", "value": "BellCraft Dark Mode"})).unwrap();
     let var = s.doc().unwrap().variables.get("Family").unwrap().id.clone();
     let doc = s.doc_mut().unwrap();
     doc.get_mut(bound).unwrap().bound.insert("fontFamily".into(), var);
     crate::cmd::styles::apply_bindings(doc);
 
     let used = super::families(s.doc().unwrap());
-    assert!(used.contains(&"FigCraft Range".to_string()) && used.contains(&"FigCraft Light Mode".to_string()), "{used:?}");
-    for unused in ["FigCraft Base Covered", "FigCraft Unbound", "FigCraft Unused Style", "FigCraft Dark Mode"] {
+    assert!(used.contains(&"BellCraft Range".to_string()) && used.contains(&"BellCraft Light Mode".to_string()), "{used:?}");
+    for unused in ["BellCraft Base Covered", "BellCraft Unbound", "BellCraft Unused Style", "BellCraft Dark Mode"] {
         assert!(!used.contains(&unused.to_string()), "{unused} in {used:?}");
     }
 }
@@ -808,10 +808,10 @@ fn styled_text(s: &mut Session, chars: &str, family: &str, style: &str) -> NodeI
 }
 
 /// The glyphs layer `id` draws for its `i`th character, and the face it is set in.
-fn glyphs_of(s: &Session, id: NodeId, i: usize) -> (Vec<figcraft_text::Glyph>, std::sync::Arc<figcraft_text::Face>) {
-    let (layout, _) = figcraft_text::layout_node(s.doc().unwrap().get(id).unwrap()).unwrap();
+fn glyphs_of(s: &Session, id: NodeId, i: usize) -> (Vec<bellcraft_text::Glyph>, std::sync::Arc<bellcraft_text::Face>) {
+    let (layout, _) = bellcraft_text::layout_node(s.doc().unwrap().get(id).unwrap()).unwrap();
     let style = &layout.styles[0];
-    let own = figcraft_text::db().write().unwrap().find(&style.font_family, &style.font_style).unwrap();
+    let own = bellcraft_text::db().write().unwrap().find(&style.font_family, &style.font_style).unwrap();
     (layout.glyphs.iter().filter(|g| g.char_start == i).cloned().collect(), own)
 }
 
@@ -842,8 +842,8 @@ fn fallback_kinds_tell_emoji_scripts_and_single_gaps_apart() {
 #[test]
 fn a_fallback_check_cut_short_says_so() {
     let mut s = Session::new();
-    named_text(&mut s, "ok", "FigCraft Missing First");
-    named_text(&mut s, "ok ✓", "FigCraft Missing Second");
+    named_text(&mut s, "ok", "BellCraft Missing First");
+    named_text(&mut s, "ok ✓", "BellCraft Missing Second");
     let doc = s.doc().unwrap();
     let all = fallback_chars_within(doc, 2, MAX_FALLBACKS);
     assert!(all.complete && all.messages().is_empty(), "{all:?}");
@@ -858,13 +858,13 @@ fn a_fallback_check_cut_short_says_so() {
 /// synthetic one with ASCII only, so the same characters are listed on every machine.
 #[test]
 fn the_font_report_lists_characters_a_face_lacks() {
-    figcraft_text::scan_system_fonts();
-    let family = "FigCraft Fallback Ascii";
-    assert_eq!(figcraft_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(family)), [family]);
+    bellcraft_text::scan_system_fonts();
+    let family = "BellCraft Fallback Ascii";
+    assert_eq!(bellcraft_text::load_font_bytes(crate::text_behaviour_tests::synthetic_mono_font(family)), [family]);
     let report = |s: &mut Session| s.execute("file.fontReport", &json!({})).unwrap();
     let mut s = Session::new();
     named_text(&mut s, "Hamburgefonstiv", family);
-    named_text(&mut s, "ok ✓ ⅐ 中文 😀", "FigCraft Missing Gaps");
+    named_text(&mut s, "ok ✓ ⅐ 中文 😀", "BellCraft Missing Gaps");
     let quiet = report(&mut s);
     assert_eq!((&quiet["fallbackChars"], &quiet["fallbackCharsComplete"]), (&json!([]), &json!(true)), "text without gaps reports nothing");
 
@@ -893,13 +893,13 @@ fn a_cluster_the_shaper_draws_in_its_own_face_is_not_reported() {
     let face = |family: &str| {
         let bytes = crate::text_behaviour_tests::synthetic_mono_font(family);
         std::sync::Arc::new(
-            figcraft_text::Face::from_bytes(figcraft_text::fontdb::FontBytes::Shared(std::sync::Arc::new(bytes)), 0, None, None).unwrap(),
+            bellcraft_text::Face::from_bytes(bellcraft_text::fontdb::FontBytes::Shared(std::sync::Arc::new(bytes)), 0, None, None).unwrap(),
         )
     };
-    let (own, other) = (face("FigCraft Shaped Own"), face("FigCraft Shaped Other"));
-    let glyph = |face: &std::sync::Arc<figcraft_text::Face>, gid| figcraft_text::Glyph {
+    let (own, other) = (face("BellCraft Shaped Own"), face("BellCraft Shaped Other"));
+    let glyph = |face: &std::sync::Arc<bellcraft_text::Face>, gid| bellcraft_text::Glyph {
         face: face.clone(),
-        coords: figcraft_text::no_coords(),
+        coords: bellcraft_text::no_coords(),
         gid,
         x: 0.0,
         y: 0.0,
@@ -909,7 +909,7 @@ fn a_cluster_the_shaper_draws_in_its_own_face_is_not_reported() {
         char_end: 1,
         style: 0,
         rtl: false,
-        warp: figcraft_geom::Affine::IDENTITY,
+        warp: bellcraft_geom::Affine::IDENTITY,
     };
     assert!(!drawn_elsewhere_or_missing(&[glyph(&own, 14)], &own), "shaped with the face's own hyphen");
     assert!(drawn_elsewhere_or_missing(&[glyph(&own, 0)], &own), "a missing glyph");
@@ -923,19 +923,19 @@ fn a_cluster_the_shaper_draws_in_its_own_face_is_not_reported() {
 /// finds no other font for it, as on a machine with none.
 #[test]
 fn a_non_breaking_hyphen_drawn_with_the_face_s_own_hyphen_is_not_reported() {
-    const STYLE: &str = "FigCraft Hyphen Only";
-    figcraft_text::scan_system_fonts();
-    let family = "FigCraft Fallback Hyphen";
+    const STYLE: &str = "BellCraft Hyphen Only";
+    bellcraft_text::scan_system_fonts();
+    let family = "BellCraft Fallback Hyphen";
     let mut chars: Vec<char> = (' '..='~').collect();
     let ascii = chars.clone();
     chars.push('\u{2010}');
-    assert_eq!(figcraft_text::load_font_bytes(synthetic_font(family, STYLE, &chars)), [family]);
+    assert_eq!(bellcraft_text::load_font_bytes(synthetic_font(family, STYLE, &chars)), [family]);
     for _ in 0..64 {
-        let with = figcraft_text::db().write().unwrap().fallbacks_for(STYLE).into_iter().find(|f| f.has_char('\u{2011}'));
+        let with = bellcraft_text::db().write().unwrap().fallbacks_for(STYLE).into_iter().find(|f| f.has_char('\u{2011}'));
         let Some(with) = with else { break };
-        figcraft_text::load_font_bytes(synthetic_font(&with.family, STYLE, &ascii));
+        bellcraft_text::load_font_bytes(synthetic_font(&with.family, STYLE, &ascii));
     }
-    assert!(!figcraft_text::db().write().unwrap().fallbacks_for(STYLE).iter().any(|f| f.has_char('\u{2011}')), "no fallback has U+2011");
+    assert!(!bellcraft_text::db().write().unwrap().fallbacks_for(STYLE).iter().any(|f| f.has_char('\u{2011}')), "no fallback has U+2011");
     let mut s = Session::new();
     let id = styled_text(&mut s, "a\u{2011}b", family, STYLE);
     let (glyphs, own) = glyphs_of(&s, id, 1);
@@ -952,10 +952,10 @@ fn a_non_breaking_hyphen_drawn_with_the_face_s_own_hyphen_is_not_reported() {
 /// `file.fontReport` quiet: 𑂚 (U+1109A), which the shaper decomposes into the face's 𑂙 and 𑂺.
 #[test]
 fn a_character_the_shaper_draws_in_the_face_s_own_glyphs_is_not_reported() {
-    let family = "FigCraft Fallback Decomposed";
+    let family = "BellCraft Fallback Decomposed";
     let mut chars: Vec<char> = (' '..='~').collect();
     chars.extend(['\u{11099}', '\u{110BA}']);
-    assert_eq!(figcraft_text::load_font_bytes(synthetic_font(family, "Regular", &chars)), [family]);
+    assert_eq!(bellcraft_text::load_font_bytes(synthetic_font(family, "Regular", &chars)), [family]);
     let mut s = Session::new();
     let id = named_text(&mut s, "a\u{1109A}", family);
     let (glyphs, own) = glyphs_of(&s, id, 1);
@@ -972,13 +972,13 @@ fn a_character_the_shaper_draws_in_the_face_s_own_glyphs_is_not_reported() {
 /// has it whole, so the line says the text draws missing glyphs, not that no font has them.
 #[test]
 fn a_cluster_a_fallback_draws_only_part_of_is_reported_missing() {
-    const STYLE: &str = "FigCraft Fallback Part";
-    let family = "FigCraft Fallback Base";
+    const STYLE: &str = "BellCraft Fallback Part";
+    let family = "BellCraft Fallback Base";
     let ascii: Vec<char> = (' '..='~').collect();
-    assert_eq!(figcraft_text::load_font_bytes(synthetic_font(family, STYLE, &ascii)), [family]);
-    assert_eq!(figcraft_text::load_font_bytes(synthetic_font("Noto Sans Math", STYLE, &['\u{11099}'])), ["Noto Sans Math"]);
-    let whole = "FigCraft Fallback Whole";
-    assert_eq!(figcraft_text::load_font_bytes(synthetic_font(whole, STYLE, &['\u{0301}', '\u{11099}'])), [whole]);
+    assert_eq!(bellcraft_text::load_font_bytes(synthetic_font(family, STYLE, &ascii)), [family]);
+    assert_eq!(bellcraft_text::load_font_bytes(synthetic_font("Noto Sans Math", STYLE, &['\u{11099}'])), ["Noto Sans Math"]);
+    let whole = "BellCraft Fallback Whole";
+    assert_eq!(bellcraft_text::load_font_bytes(synthetic_font(whole, STYLE, &['\u{0301}', '\u{11099}'])), [whole]);
     let mut s = Session::new();
     let cluster = "\u{11099}\u{0301}";
     let id = styled_text(&mut s, &format!("a{cluster}"), family, STYLE);
@@ -1000,8 +1000,8 @@ fn a_cluster_a_fallback_draws_only_part_of_is_reported_missing() {
 /// instead, on a machine with one (#3957).
 #[test]
 fn an_emoji_the_face_has_is_not_reported_when_a_colour_font_draws_it() {
-    figcraft_text::scan_system_fonts();
-    let families = figcraft_text::load_font_bytes(epaint_default_fonts::NOTO_EMOJI_REGULAR.to_vec());
+    bellcraft_text::scan_system_fonts();
+    let families = bellcraft_text::load_font_bytes(epaint_default_fonts::NOTO_EMOJI_REGULAR.to_vec());
     let Some(family) = families.first() else { panic!("the monochrome emoji font loads") };
     let mut s = Session::new();
     named_text(&mut s, "😀", family);

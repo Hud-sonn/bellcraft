@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
+use bellcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop, Target};
 use crate::frac::{self, FIRST_KEY};
@@ -45,10 +45,10 @@ pub struct Applied {
     /// The generation token of each deleted node as it was when the delete applied — including
     /// nodes moved into, or created inside, a subtree this same batch then deletes (a pre-batch
     /// walk of the delete roots would miss both).
-    pub deleted_guids: std::collections::BTreeMap<NodeId, figcraft_doc::NodeGuid>,
+    pub deleted_guids: std::collections::BTreeMap<NodeId, bellcraft_doc::NodeGuid>,
     /// The repeat of each deleted group that had one, captured likewise: a restoration from a peer
     /// that doesn't read repeats arrives without it, and the server puts it back.
-    pub deleted_repeats: std::collections::BTreeMap<NodeId, Box<figcraft_doc::Repeat>>,
+    pub deleted_repeats: std::collections::BTreeMap<NodeId, Box<bellcraft_doc::Repeat>>,
     /// Changes skipped in [`Mode::Lenient`].
     pub skipped: usize,
 }
@@ -478,9 +478,9 @@ enum Relist {
     All,
 }
 
-fn doc_err(e: figcraft_doc::DocError) -> Error {
+fn doc_err(e: bellcraft_doc::DocError) -> Error {
     match e {
-        figcraft_doc::DocError::NoNode(id) => Error::Unknown(id),
+        bellcraft_doc::DocError::NoNode(id) => Error::Unknown(id),
         other => Error::Invalid(other.to_string()),
     }
 }

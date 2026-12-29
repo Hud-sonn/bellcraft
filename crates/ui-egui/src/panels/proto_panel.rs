@@ -3,13 +3,13 @@
 //! `node.set`.
 
 use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_color::Paint;
-use figcraft_doc::proto::{
+use bellcraft_color::Paint;
+use bellcraft_doc::proto::{
     Action, ConditionalBlock, Direction, Easing, GAMEPAD_BUTTONS, GAMEPAD_NAMES, Interaction, KeyMods, Overflow, OverlayAnchor, OverlayPosition,
     ScrollPosition, Transition, Trigger, is_gamepad_button,
 };
-use figcraft_doc::{Document, Node, NodeId, NodeKind, VariableValue, proto};
-use figcraft_engine::Session;
+use bellcraft_doc::{Document, Node, NodeId, NodeKind, VariableValue, proto};
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -256,7 +256,7 @@ pub fn pick(app: &mut FigApp, ctx: &egui::Context, wires: Vec<(NodeId, usize)>) 
     }
 }
 
-pub fn picked(ctx: &egui::Context, viewport: egui::ViewportId, ds: &figcraft_engine::DocState) -> Vec<(NodeId, usize)> {
+pub fn picked(ctx: &egui::Context, viewport: egui::ViewportId, ds: &bellcraft_engine::DocState) -> Vec<(NodeId, usize)> {
     let id = picked_id(viewport);
     let Some(p) = ctx.data(|d| d.get_temp::<Picked>(id)) else { return Vec::new() };
     let same_layers = ds.selection.iter().all(|s| p.wires.iter().any(|(n, _)| n == s)) && p.wires.iter().all(|(n, _)| ds.selection.contains(n));
@@ -296,7 +296,7 @@ fn dest_path(actions: &[Action], depth: usize) -> Option<Vec<usize>> {
 fn frame_action(doc: &Document, (n, k): (NodeId, usize)) -> Option<(Vec<usize>, &Action)> {
     let actions = &doc.node(n)?.interactions.get(k)?.actions;
     let path = dest_path(actions, 0)?;
-    let a = figcraft_engine::cmd::proto_actions::action_at(actions, &path)?;
+    let a = bellcraft_engine::cmd::proto_actions::action_at(actions, &path)?;
     matches!(a, Action::Navigate { .. } | Action::OpenOverlay { .. } | Action::SwapOverlay { .. }).then_some((path, a))
 }
 
@@ -493,7 +493,7 @@ fn transition_of(label: &str, cur: Transition) -> Transition {
 
 /// Destinations a "Change to" can pick: the variants next to the layer's component.
 fn variants_for(doc: &Document, id: NodeId) -> Vec<NodeId> {
-    let comp = figcraft_engine::components::owning_component(doc, id).or_else(|| match doc.node(id).map(|n| &n.kind) {
+    let comp = bellcraft_engine::components::owning_component(doc, id).or_else(|| match doc.node(id).map(|n| &n.kind) {
         Some(NodeKind::Instance { component, .. }) => Some(*component),
         _ => None,
     });
@@ -576,7 +576,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         "Navigate to" => Action::Navigate { dest: frame_dest?, preserve_scroll: matches!(cur, Some(Action::Navigate { preserve_scroll: true, .. })) },
         "Change to" => {
             let vs = variants_for(doc, node);
-            let mine = figcraft_engine::components::owning_component(doc, node);
+            let mine = bellcraft_engine::components::owning_component(doc, node);
             Action::ChangeTo { dest: vs.iter().copied().find(|v| Some(*v) != mine).or(vs.first().copied())? }
         }
         "Back" => Action::Back,
@@ -598,7 +598,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         "Close overlay" => Action::CloseOverlay,
         "Set variable" => {
             let v = doc.variables.variables.first()?;
-            let value = value_json(&figcraft_engine::cmd::proto_actions::start_value(&doc.variables, v));
+            let value = value_json(&bellcraft_engine::cmd::proto_actions::start_value(&doc.variables, v));
             Action::SetVariable { variable: v.id.clone(), value, expr: None }
         }
         "Set variable mode" => {
@@ -609,7 +609,7 @@ pub(crate) fn action_of(label: &str, doc: &Document, page: NodeId, node: NodeId,
         }
         "Conditional" => Action::Conditional {
             blocks: vec![ConditionalBlock {
-                condition: Some(figcraft_engine::cmd::proto_actions::default_condition(&doc.variables)),
+                condition: Some(bellcraft_engine::cmd::proto_actions::default_condition(&doc.variables)),
                 actions: vec![],
             }],
         },
@@ -867,7 +867,7 @@ fn settings(app: &mut FigApp, ui: &mut Ui, doc: &Document, page: NodeId) {
     row(ui, 32.0, |ui| {
         widgets::swatch(ui, &Paint::solid(bg), 16.0);
         if let Some(h) = widgets::text_field(ui, Id::unique("proto_bg"), &bg.to_hex(), 96.0, "")
-            && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
+            && let Some(c) = bellcraft_color::Color::from_hex_or_name(&h)
         {
             app.run("proto.settings", json!({"background": c.to_css_hex()}));
         }
@@ -881,7 +881,7 @@ const RESPONSIVE_TIP: &str =
 /// A device colour as a swatch paint.
 fn color_paint(c: proto::DeviceColor) -> Paint {
     let [r, g, b] = c.rgb;
-    Paint::solid(figcraft_color::Color::from_rgb8_const(r, g, b))
+    Paint::solid(bellcraft_color::Color::from_rgb8_const(r, g, b))
 }
 
 /// The colours the device comes in: its swatch and a picker (each colour with its swatch).
@@ -1083,7 +1083,7 @@ fn editor_popover(app: &mut FigApp, ctx: &egui::Context, popover: InteractionPop
                     widgets::sublabels(ui, if it.actions.len() > 1 { tr("Actions") } else { tr("Action") }, None);
                     let cx = Cx { doc, page, node, k };
                     crate::proto_editor::action_list(app, ui, &cx, &it.actions, &[]);
-                    if figcraft_doc::proto::walk(&it.actions).any(animates) {
+                    if bellcraft_doc::proto::walk(&it.actions).any(animates) {
                         widgets::separator(ui);
                         animation_rows(app, ui, node, k, it);
                     }
@@ -1124,7 +1124,7 @@ fn trigger_rows(app: &mut FigApp, ui: &mut Ui, doc: &Document, node: NodeId, k: 
         let resp = widgets::dropdown(ui, tr(trigger_kind(&it.trigger)), ui.available_width(), None);
         menu_popup(&resp).show(|ui| {
             // Video triggers only where there's a video.
-            let video = figcraft_engine::cmd::proto_video::has_video(doc, node);
+            let video = bellcraft_engine::cmd::proto_video::has_video(doc, node);
             for (i, l) in TRIGGERS.iter().enumerate().filter(|(i, _)| video || *i < 10) {
                 if i == 4 || i == 5 || i == 9 || i == 10 {
                     ui.separator();
@@ -1483,7 +1483,7 @@ pub(crate) fn action_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, page:
             });
             row(ui, 28.0, |ui| {
                 if widgets::checkbox(ui, background.is_some(), tr("Add background behind overlay")) {
-                    let bg = if background.is_some() { None } else { Some(figcraft_color::Color::new(0.0, 0.0, 0.0, 0.25)) };
+                    let bg = if background.is_some() { None } else { Some(bellcraft_color::Color::new(0.0, 0.0, 0.0, 0.25)) };
                     set_action(app, slot, Action::OpenOverlay { dest, position, close_on_outside, background: bg, offset, anchor });
                 }
             });
@@ -1496,7 +1496,7 @@ pub(crate) fn action_fields(app: &mut FigApp, ui: &mut Ui, doc: &Document, page:
                         app.picker_control(target, &sw);
                     }
                     if let Some(h) = widgets::text_field(ui, slot.id("proto_ovbg"), &bg.to_hex(), 96.0, "")
-                        && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
+                        && let Some(c) = bellcraft_color::Color::from_hex_or_name(&h)
                     {
                         set_action(app, slot, Action::OpenOverlay { dest, position, close_on_outside, background: Some(c), offset, anchor });
                     }

@@ -41,7 +41,7 @@ fn the_picker_saves_lists_places_and_deletes_your_templates() {
     u.frame(vec![]);
 
     save(&mut u, "Standup");
-    assert_eq!(figcraft_engine::board_own_templates::names(&u.app.session).collect::<Vec<_>>(), ["Standup"]);
+    assert_eq!(bellcraft_engine::board_own_templates::names(&u.app.session).collect::<Vec<_>>(), ["Standup"]);
     assert!(u.app.ui.menu_input.is_none(), "saved, the dialog closes");
 
     // The same name asks before replacing it.
@@ -63,7 +63,7 @@ fn the_picker_saves_lists_places_and_deletes_your_templates() {
     // Its Delete button, in its picture's top-right corner, removes it.
     let card = open_at_first_own_card(&mut u);
     click(&mut u, card + egui::vec2(118.0, 18.0));
-    assert!(figcraft_engine::board_own_templates::names(&u.app.session).next().is_none(), "deleted");
+    assert!(bellcraft_engine::board_own_templates::names(&u.app.session).next().is_none(), "deleted");
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn a_name_another_window_saved_since_asks_before_replacing_it() {
     let kept = std::sync::Arc::new(std::sync::Mutex::new(vec![other.clone()]));
     let store = kept.clone();
     u.app.session.template_store =
-        Some(std::sync::Arc::new(move |change: &mut dyn FnMut(Vec<serde_json::Value>) -> figcraft_engine::Result<Vec<serde_json::Value>>| {
+        Some(std::sync::Arc::new(move |change: &mut dyn FnMut(Vec<serde_json::Value>) -> bellcraft_engine::Result<Vec<serde_json::Value>>| {
             let mut list = store.lock().unwrap();
             *list = change(list.clone())?;
             Ok(list.clone())

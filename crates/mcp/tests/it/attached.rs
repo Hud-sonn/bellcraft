@@ -4,7 +4,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 
-use figcraft_mcp::{Attached, Backend, Headless, Server};
+use bellcraft_mcp::{Attached, Backend, Headless, Server};
 use serde_json::{Value, json};
 
 fn fake_app() -> u16 {
@@ -178,7 +178,7 @@ fn recovers_by_ticket(broken: &'static str) {
                 writeln!(stream.get_mut(), "{broken}").unwrap();
             } else {
                 assert_eq!(request["params"]["ticket"], ticket);
-                let status = json!({"state": "done", "ok": true, "result": {"path": "large.figcraft"}});
+                let status = json!({"state": "done", "ok": true, "result": {"path": "large.bellcraft"}});
                 writeln!(stream.get_mut(), "{}", json!({"id": request["id"], "ok": true, "result": status})).unwrap();
             }
         }
@@ -186,7 +186,7 @@ fn recovers_by_ticket(broken: &'static str) {
     let mut s = Server::new(Box::new(Attached::port(port).unwrap()));
     let result = call(&mut s, "save_file", json!({}));
     assert_eq!(result["isError"], false, "{broken}: {result}");
-    assert!(result["content"][0]["text"].as_str().unwrap().contains("large.figcraft"), "{broken}: {result}");
+    assert!(result["content"][0]["text"].as_str().unwrap().contains("large.bellcraft"), "{broken}: {result}");
     app.join().unwrap();
 }
 

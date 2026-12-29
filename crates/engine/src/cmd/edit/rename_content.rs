@@ -17,7 +17,7 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, Node, NodeId, NodeKind};
+use bellcraft_doc::{Document, Node, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::agent::AgentModel;
@@ -52,7 +52,7 @@ const DEFAULT_BASES: &[&str] = &[
 ];
 
 /// The `plugin_data` key marking a name given by hand.
-pub use figcraft_doc::NAMED_BY_HAND_KEY as NAMED_KEY;
+pub use bellcraft_doc::NAMED_BY_HAND_KEY as NAMED_KEY;
 /// Most layers a selection may hold for one rename (all of them are read).
 pub const MAX_LAYERS: usize = 5_000;
 /// Most layers one rename changes.

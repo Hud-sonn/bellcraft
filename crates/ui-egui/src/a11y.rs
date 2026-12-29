@@ -22,7 +22,7 @@
 use craft_ui::runtime::overlay::{self, OpenFilter};
 use egui::accesskit::{self, Role, Toggled};
 use egui::{Context, CornerRadius, Event, FocusDirection, Id, Key, LayerId, Modifiers, Order, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
-use figcraft_engine::keymap;
+use bellcraft_engine::keymap;
 
 use crate::FigApp;
 use crate::i18n::tr;
@@ -255,11 +255,14 @@ pub fn scroll_focus(nav: &mut Nav, ui: &Ui) {
 #[derive(Clone, Default)]
 struct Shared {
     canvas: Option<Id>,
+    /// The Terminal panel's grid widget while it is drawn: it takes every key itself (Escape,
+    /// Tab, arrows and F-keys belong to the shell or agent running in it).
+    terminal: Option<Id>,
     /// A control on the canvas that keeps the canvas's keys while it has the keyboard (the option
     /// the arrows reach in the board text's @mention picker: typing goes on in the text).
     canvas_part: Option<Id>,
     /// The root `Ui::scope_id` of the frame. A resizable panel's real `__resize` widget is
-    /// `root_scope.with(<panel salt>).with("__resize")`; FigCraft's panels are fixed, so its own
+    /// `root_scope.with(<panel salt>).with("__resize")`; BellCraft's panels are fixed, so its own
     /// `panel_edge` and `pages_edge` IDs are the ones to exclude today.
     root_scope: Option<Id>,
     keyboard: bool,
@@ -274,13 +277,19 @@ struct Shared {
 
 /// Run `f` on the running window's temporary `Shared` accessibility state.
 fn shared<R>(ctx: &Context, f: impl FnOnce(&mut Shared) -> R) -> R {
-    let id = Id::unique(("figcraft_a11y", ctx.viewport_id()));
+    let id = Id::unique(("bellcraft_a11y", ctx.viewport_id()));
     ctx.data_mut(|d| f(d.get_temp_mut_or_default::<Shared>(id)))
 }
 
 /// The canvas's widget id, once it has been drawn.
 pub fn canvas_id(ctx: &Context) -> Option<Id> {
     shared(ctx, |s| s.canvas)
+}
+
+/// Marks `id` as the Terminal panel's grid: while it has the keyboard, the region navigation
+/// keys (Escape, Tab, arrows, F6) are left alone so the terminal program receives them.
+pub fn terminal(ctx: &Context, id: Id) {
+    shared(ctx, |s| s.terminal = Some(id));
 }
 
 /// Whether a widget other than the canvas has the keyboard (a field, a focused button): the
@@ -298,7 +307,7 @@ pub fn set_canvas_part(ctx: &Context, id: Option<Id>) {
 
 /// The frame number a field last spent its Escape on.
 fn escape_spent_id() -> Id {
-    Id::unique("figcraft_a11y_escape_spent")
+    Id::unique("bellcraft_a11y_escape_spent")
 }
 
 /// Marks this frame's Escape as spent by a field ending its edit: the popover the field sits in
@@ -379,6 +388,12 @@ fn keys(app: &mut FigApp, ctx: &Context) {
     }
     // Dialogs, the Actions palette and the presenter keep egui's own keyboard handling.
     if blocked(app) {
+        app.ui.nav.pending = None;
+        return;
+    }
+    // A terminal with the keyboard takes every key itself: its program (a shell readline, an
+    // agent's TUI) needs Escape, Tab, arrows and the function keys, not BellCraft's navigation.
+    if focused.is_some_and(|f| shared(ctx, |s| s.terminal == Some(f))) {
         app.ui.nav.pending = None;
         return;
     }
@@ -744,7 +759,7 @@ fn step_within(app: &mut FigApp, ctx: &Context, region: Region, step: i32) {
 /// them, are left out).
 fn focusables(ctx: &Context, nav: &Nav, region: Region) -> Vec<(Id, Rect)> {
     let canvas = nav.last.canvas;
-    // Both the real resize widgets (should a panel ever become resizable) and FigCraft's own
+    // Both the real resize widgets (should a panel ever become resizable) and BellCraft's own
     // custom panel and pages-list edges, which must never enter the F6/Tab order.
     let mut edges = vec![Id::unique(("panel_edge", "left")), Id::unique(("panel_edge", "right")), Id::unique("pages_edge")];
     if let Some(root) = shared(ctx, |s| s.root_scope) {
@@ -1069,9 +1084,9 @@ pub fn image_at(ui: &Ui, id: Id, rect: Rect, label: &str) {
 /// hidden or fully transparent layers and what they hold, invisible or fully transparent fills,
 /// masks that only mask (and what they hold), and what clipping frames or `clip` cut away. A text's
 /// fills are what its characters show.
-pub fn image_alts(ui: &Ui, doc: &figcraft_doc::Document, root: figcraft_doc::NodeId, clip: Rect, to_screen: impl Fn(figcraft_geom::Rect) -> Rect) {
+pub fn image_alts(ui: &Ui, doc: &bellcraft_doc::Document, root: bellcraft_doc::NodeId, clip: Rect, to_screen: impl Fn(bellcraft_geom::Rect) -> Rect) {
     // Each shown layer's clip on the page (None: nothing clips it), as the prototype hotspots work it out.
-    let mut clips: std::collections::HashMap<figcraft_doc::NodeId, Option<figcraft_geom::Rect>> = std::collections::HashMap::new();
+    let mut clips: std::collections::HashMap<bellcraft_doc::NodeId, Option<bellcraft_geom::Rect>> = std::collections::HashMap::new();
     for id in doc.subtree(root) {
         let Some(n) = doc.node(id) else { continue };
         let parent_clip = match n.parent.filter(|_| id != root) {
@@ -1090,7 +1105,7 @@ pub fn image_alts(ui: &Ui, doc: &figcraft_doc::Document, root: figcraft_doc::Nod
         let Some(rect) = shown.map(|b| to_screen(b).intersect(clip)).filter(|r| r.is_positive()) else { continue };
         // A text's fills are what its characters show: each different list its runs show, once.
         let mut lists = vec![];
-        if let figcraft_doc::NodeKind::Text(t) = &n.kind {
+        if let bellcraft_doc::NodeKind::Text(t) = &n.kind {
             for (.., st) in t.spans() {
                 let f = st.fills.as_ref().unwrap_or(&n.fills);
                 if !lists.contains(&f) {
@@ -1103,7 +1118,7 @@ pub fn image_alts(ui: &Ui, doc: &figcraft_doc::Document, root: figcraft_doc::Nod
         }
         for (j, fills) in lists.into_iter().enumerate() {
             for (k, f) in fills.iter().enumerate() {
-                if let figcraft_color::PaintKind::Image(img) = &f.kind
+                if let bellcraft_color::PaintKind::Image(img) = &f.kind
                     && f.visible
                     && f.opacity > 0.0
                     && !img.alt.is_empty()
@@ -1122,10 +1137,10 @@ pub fn image_alts(ui: &Ui, doc: &figcraft_doc::Document, root: figcraft_doc::Nod
 /// aren't read. `to_screen` places a page rectangle.
 pub fn board_objects(
     ui: &Ui,
-    doc: &figcraft_doc::Document,
-    page: figcraft_doc::NodeId,
-    selection: &[figcraft_doc::NodeId],
-    to_screen: impl Fn(figcraft_geom::Rect) -> Rect,
+    doc: &bellcraft_doc::Document,
+    page: bellcraft_doc::NodeId,
+    selection: &[bellcraft_doc::NodeId],
+    to_screen: impl Fn(bellcraft_geom::Rect) -> Rect,
 ) {
     board_level(ui, doc, page, ui.unique_id(), selection, &to_screen);
 }
@@ -1133,18 +1148,18 @@ pub fn board_objects(
 /// `parent`'s readable children, in reading order, as nodes in `container`.
 fn board_level(
     ui: &Ui,
-    doc: &figcraft_doc::Document,
-    parent: figcraft_doc::NodeId,
+    doc: &bellcraft_doc::Document,
+    parent: bellcraft_doc::NodeId,
     container: Id,
-    selection: &[figcraft_doc::NodeId],
-    to_screen: &dyn Fn(figcraft_geom::Rect) -> Rect,
+    selection: &[bellcraft_doc::NodeId],
+    to_screen: &dyn Fn(bellcraft_geom::Rect) -> Rect,
 ) {
     let mut shown = vec![];
     readable(doc, parent, &mut shown);
     for (id, (role, kind, name, description), b) in reading_order(shown) {
         let node = ui.scope_id().with(("board_object", id));
         // Locked itself or inside a locked layer, as the canvas treats it.
-        let (selected, locked) = (selection.contains(&id), figcraft_engine::tools::locked_in(doc, id));
+        let (selected, locked) = (selection.contains(&id), bellcraft_engine::tools::locked_in(doc, id));
         // Platform adapters report selection only for list and tree items, so it's also said.
         let description = [description.as_str(), if selected { tr("selected") } else { "" }, if locked { tr("locked") } else { "" }]
             .into_iter()
@@ -1164,19 +1179,19 @@ fn board_level(
                 n.set_description(description);
             }
         });
-        if role == Role::Region && matches!(doc.node(id).map(|n| &n.kind), Some(figcraft_doc::NodeKind::Section { contents_hidden: false })) {
+        if role == Role::Region && matches!(doc.node(id).map(|n| &n.kind), Some(bellcraft_doc::NodeKind::Section { contents_hidden: false })) {
             board_level(ui, doc, id, node, selection, to_screen);
         }
     }
 }
 
 /// A board object as it's read: its layer, how it reads, and where it is on the page.
-type Readable = (figcraft_doc::NodeId, (Role, &'static str, String, String), figcraft_geom::Rect);
+type Readable = (bellcraft_doc::NodeId, (Role, &'static str, String, String), bellcraft_geom::Rect);
 
 /// Adds `parent`'s shown board objects to `out`, with those in its shown groups and frames, which
 /// read as part of `parent`.
-fn readable(doc: &figcraft_doc::Document, parent: figcraft_doc::NodeId, out: &mut Vec<Readable>) {
-    use figcraft_doc::NodeKind;
+fn readable(doc: &bellcraft_doc::Document, parent: bellcraft_doc::NodeId, out: &mut Vec<Readable>) {
+    use bellcraft_doc::NodeKind;
     let Some(p) = doc.node(parent) else { return };
     for &c in &p.children {
         let Some(n) = doc.node(c).filter(|n| n.visible && n.opacity > 0.0) else { continue };
@@ -1184,7 +1199,7 @@ fn readable(doc: &figcraft_doc::Document, parent: figcraft_doc::NodeId, out: &mu
             if let Some(b) = shown_bounds(doc, c) {
                 out.push((c, object, b));
             }
-        } else if matches!(n.board, None | Some(figcraft_doc::BoardItem::Stack { .. })) && matches!(n.kind, NodeKind::Group | NodeKind::Frame) {
+        } else if matches!(n.board, None | Some(bellcraft_doc::BoardItem::Stack { .. })) && matches!(n.kind, NodeKind::Group | NodeKind::Frame) {
             // A sticky stack's notes read one by one, as they do when it's fanned out.
             readable(doc, c, out);
         }
@@ -1193,7 +1208,7 @@ fn readable(doc: &figcraft_doc::Document, parent: figcraft_doc::NodeId, out: &mu
 
 /// Where layer `id` shows on the page: its bounds within every frame around it that clips its
 /// content. None: it's clipped away entirely.
-fn shown_bounds(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId) -> Option<figcraft_geom::Rect> {
+fn shown_bounds(doc: &bellcraft_doc::Document, id: bellcraft_doc::NodeId) -> Option<bellcraft_geom::Rect> {
     let mut b = doc.world_bounds(id)?;
     for a in doc.ancestors(id) {
         if !doc.node(a).is_some_and(|n| n.clip && !n.is_page()) {
@@ -1204,15 +1219,15 @@ fn shown_bounds(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId) -> Optio
         if b.x0 >= c.x1 || b.x1 <= c.x0 || b.y0 >= c.y1 || b.y1 <= c.y0 {
             return None;
         }
-        b = figcraft_geom::Rect::new(b.x0.max(c.x0), b.y0.max(c.y0), b.x1.min(c.x1), b.y1.min(c.y1));
+        b = bellcraft_geom::Rect::new(b.x0.max(c.x0), b.y0.max(c.y0), b.x1.min(c.x1), b.y1.min(c.y1));
     }
     Some(b)
 }
 
 /// How a screen reader reads board layer `id`: its role, what it is (empty: the role says it), its
 /// name (its text, else what it is) and description. None: not a board object that is read.
-fn board_object(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId, n: &figcraft_doc::Node) -> Option<(Role, &'static str, String, String)> {
-    use figcraft_doc::{BoardItem, End, NodeKind};
+fn board_object(doc: &bellcraft_doc::Document, id: bellcraft_doc::NodeId, n: &bellcraft_doc::Node) -> Option<(Role, &'static str, String, String)> {
+    use bellcraft_doc::{BoardItem, End, NodeKind};
     let text = shown_text(doc, id);
     let (role, kind, description) = match (&n.board, &n.kind) {
         (Some(BoardItem::Sticky { author }), _) => {
@@ -1229,7 +1244,7 @@ fn board_object(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId, n: &figc
                 End::Point { .. } => tr("a point").to_string(),
             };
             let (from, to) = (end(&c.from), end(&c.to));
-            let label = figcraft_engine::board::label_of(doc, id).map(|l| shown_text(doc, l)).unwrap_or_default();
+            let label = bellcraft_engine::board::label_of(doc, id).map(|l| shown_text(doc, l)).unwrap_or_default();
             let description = crate::i18n::trf("from {from} to {to}", &[("from", &from), ("to", &to)]);
             return Some((Role::Group, tr("Connector"), if label.is_empty() { tr("Connector").to_string() } else { label }, description));
         }
@@ -1247,36 +1262,36 @@ fn board_object(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId, n: &figc
 
 /// The text board layer `id` shows: its own characters for a text, else its object's text (a
 /// sticky's note, a shape's or label's text); empty when it has none or it's hidden.
-fn shown_text(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId) -> String {
-    let t = figcraft_engine::board::text_of(doc, id).unwrap_or(id);
+fn shown_text(doc: &bellcraft_doc::Document, id: bellcraft_doc::NodeId) -> String {
+    let t = bellcraft_engine::board::text_of(doc, id).unwrap_or(id);
     match doc.node(t).filter(|_| is_shown(doc, t)).map(|n| &n.kind) {
-        Some(figcraft_doc::NodeKind::Text(d)) => d.characters.trim().to_string(),
+        Some(bellcraft_doc::NodeKind::Text(d)) => d.characters.trim().to_string(),
         _ => String::new(),
     }
 }
 
 /// Whether layer `id` shows: it and its parents are visible and not fully transparent, and no
 /// section it is in hides its contents.
-fn is_shown(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId) -> bool {
-    let shows = |n: &figcraft_doc::Node| n.visible && n.opacity > 0.0;
+fn is_shown(doc: &bellcraft_doc::Document, id: bellcraft_doc::NodeId) -> bool {
+    let shows = |n: &bellcraft_doc::Node| n.visible && n.opacity > 0.0;
     doc.node(id).is_some_and(shows)
         && doc
             .ancestors(id)
             .into_iter()
-            .all(|a| doc.node(a).is_some_and(|n| shows(n) && !matches!(n.kind, figcraft_doc::NodeKind::Section { contents_hidden: true })))
+            .all(|a| doc.node(a).is_some_and(|n| shows(n) && !matches!(n.kind, bellcraft_doc::NodeKind::Section { contents_hidden: true })))
 }
 
 /// `items` in reading order: rows top to bottom, each left to right. An item whose top is above the
 /// middle of (or level with the top of) every item already in its row reads in that row, so a sticky a little lower than the
 /// one beside it still reads after it, while two stickies one above the other stay in separate rows
 /// even when a tall object beside them spans both.
-fn reading_order<T>(mut items: Vec<(figcraft_doc::NodeId, T, figcraft_geom::Rect)>) -> Vec<(figcraft_doc::NodeId, T, figcraft_geom::Rect)> {
+fn reading_order<T>(mut items: Vec<(bellcraft_doc::NodeId, T, bellcraft_geom::Rect)>) -> Vec<(bellcraft_doc::NodeId, T, bellcraft_geom::Rect)> {
     items.sort_by(|a, b| a.2.y0.total_cmp(&b.2.y0));
     let mut rows: Vec<Vec<_>> = vec![];
     for item in items {
         match rows.last_mut() {
             // Same top: same row, even with no height (a straight connector).
-            Some(row) if row.iter().all(|f: &(_, _, figcraft_geom::Rect)| item.2.y0 < (f.2.y0 + f.2.y1) / 2.0 || item.2.y0 == f.2.y0) => {
+            Some(row) if row.iter().all(|f: &(_, _, bellcraft_geom::Rect)| item.2.y0 < (f.2.y0 + f.2.y1) / 2.0 || item.2.y0 == f.2.y0) => {
                 row.push(item)
             }
             _ => rows.push(vec![item]),

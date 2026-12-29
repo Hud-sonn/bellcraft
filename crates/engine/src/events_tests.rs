@@ -258,10 +258,10 @@ fn restoring_after_an_internal_error_keeps_the_outer_group_context() {
 // checked against, not to whatever its path leads to later: another file there gets no location.
 #[test]
 fn an_event_locates_only_the_file_its_document_came_from() {
-    let dir = std::env::temp_dir().join(format!("figcraft-events-located-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-events-located-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let (doc, other) = (dir.join("doc.figcraft"), dir.join("other.figcraft"));
+    let (doc, other) = (dir.join("doc.bellcraft"), dir.join("other.bellcraft"));
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": doc})).unwrap();
     s.execute("comment.add", &json!({"x": 1, "y": 2, "text": "Saved"})).unwrap();

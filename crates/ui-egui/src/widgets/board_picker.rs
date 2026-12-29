@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use egui::{Align2, CornerRadius, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::board_templates::TEMPLATES;
+use bellcraft_engine::board_templates::TEMPLATES;
 use serde_json::json;
 
 use crate::FigApp;
@@ -54,15 +54,15 @@ fn area_id() -> egui::Id {
 
 /// A template's picture: the template (built-in `id`, or your own called `own`) built on a board
 /// of its own and drawn small.
-fn picture(ctx: &egui::Context, session: &figcraft_engine::Session, id: &str, own: bool) -> Option<egui::TextureHandle> {
-    let doc = if own { figcraft_engine::board_own_templates::preview(session, id) } else { figcraft_engine::board_templates::preview(id) }.ok()?;
+fn picture(ctx: &egui::Context, session: &bellcraft_engine::Session, id: &str, own: bool) -> Option<egui::TextureHandle> {
+    let doc = if own { bellcraft_engine::board_own_templates::preview(session, id) } else { bellcraft_engine::board_templates::preview(id) }.ok()?;
     let layers = doc.node(doc.first_page()?)?.children.clone();
-    let b = layers.iter().filter_map(|l| figcraft_render::export_bounds(&doc, *l)).reduce(|a, b| a.union(b))?;
+    let b = layers.iter().filter_map(|l| bellcraft_render::export_bounds(&doc, *l)).reduce(|a, b| a.union(b))?;
     if !(b.width() > 0.0 && b.height() > 0.0) {
         return None;
     }
     let fit = (f64::from(CARD.x - 16.0) / b.width()).min(f64::from(PICTURE_H - 12.0) / b.height());
-    let pix = figcraft_render::render_area(&doc, &layers, b, (fit * f64::from(ctx.pixels_per_point())).min(1.0))?;
+    let pix = bellcraft_render::render_area(&doc, &layers, b, (fit * f64::from(ctx.pixels_per_point())).min(1.0))?;
     let image = crate::render_worker::screen_image(&pix, doc.color_profile);
     Some(ctx.load_texture(format!("board-template-{}-{id}", if own { "own" } else { "built-in" }), image, egui::TextureOptions::LINEAR))
 }
@@ -77,7 +77,7 @@ struct Pictures {
 
 /// What a card in the picker places.
 enum Card<'a> {
-    BuiltIn(&'static figcraft_engine::board_templates::BoardTemplate),
+    BuiltIn(&'static bellcraft_engine::board_templates::BoardTemplate),
     Table,
     /// Your template listed as `id`, and whether it can't be read (then it can only be deleted).
     Own(&'a str, bool),
@@ -100,7 +100,7 @@ fn picker(app: &mut FigApp, ui: &mut Ui, anchor: Rect, bottom: f32, t: &Tokens) 
     let ctx = ui.ctx().clone();
     let mut pictures: Pictures = ctx.data(|d| d.get_temp(area_id())).unwrap_or_default();
     // Each as `board.templates` lists it: one without a name under its `#n` id, so it can be deleted.
-    let own: Vec<(String, bool)> = figcraft_engine::board_own_templates::list(&app.session)
+    let own: Vec<(String, bool)> = bellcraft_engine::board_own_templates::list(&app.session)
         .iter()
         .map(|t| (t["id"].as_str().unwrap_or_default().to_string(), t.get("warning").is_some()))
         .collect();
@@ -205,7 +205,7 @@ fn card_ui(ui: &mut Ui, t: &Tokens, pictures: &Pictures, r: Rect, i: usize, card
         p.rect_filled(r, CornerRadius::same(8), t.menu_hover);
     }
     let pic = Rect::from_min_size(r.min + vec2(4.0, 4.0), vec2(CARD.x - 8.0, PICTURE_H));
-    p.rect_filled(pic, CornerRadius::same(6), crate::theme::c32(figcraft_doc::BOARD_PAGE));
+    p.rect_filled(pic, CornerRadius::same(6), crate::theme::c32(bellcraft_doc::BOARD_PAGE));
     p.rect_stroke(pic, CornerRadius::same(6), Stroke::new(1.0, t.border), StrokeKind::Inside);
     match (unreadable, tex) {
         // Said in its picture's place.

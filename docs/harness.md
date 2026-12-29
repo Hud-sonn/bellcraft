@@ -1,6 +1,6 @@
 # The in-app agent (harness)
 
-FigCraft can run an AI agent **inside the app**: the Agent tab of the left sidebar, which edits the
+BellCraft can run an AI agent **inside the app**: the Agent tab of the left sidebar, which edits the
 open document through the same commands and tools an external MCP client uses. This document is
 the module's contract: what it is made of, which lines it adds to the upstream tree, how to keep
 those lines rebasing cleanly, and what it deliberately does not do.
@@ -81,7 +81,7 @@ offers a few example requests, or the connection choices when nothing is connect
   icon set by name with style, stroke and size; tone, imagery, contrast, notes), makes or updates
   it: the page, moved first; through `command.batch` in one undo step the Primitives collection
   (ten-step OKLCH ramps), Theme (roles aliasing them, Light and Dark), Sizes (space, radius,
-  border, icon), ten text styles, three shadow styles and FigCraft's design review settings
+  border, icon), ten text styles, three shadow styles and BellCraft's design review settings
   (`design.configure`: grid, radii, brand colours, AA/AAA preset); and a *Design guidelines* text
   on the page with the choices tokens can't hold. Running it again updates them instead of making
   copies. Icons are never downloaded: the agent draws them in the named set's manner or the person
@@ -95,7 +95,7 @@ offers a few example requests, or the connection choices when nothing is connect
   With it, the agent reads it first. A file that needs none (brand explorations, icon drawing,
   one-off comps): when the person declines the proposal or says not to ask in this file, the agent
   calls `design_system` with `skip: true`. That choice is kept in the file itself (document data
-  `figcraft.agent` / `designSystem`, saved, synced and undone like any edit), so later
+  `bellcraft.agent` / `designSystem`, saved, synced and undone like any edit), so later
   conversations skip step 1 there without asking; `skip: false` brings the proposal back, and
   asking for a design system still makes the page. (2) Design with the system. (3) Before finishing, the *Design
   review* skill: `design.audit`, `design.fix`, `design.audit` again, then a screenshot for what no
@@ -115,9 +115,9 @@ offers a few example requests, or the connection choices when nothing is connect
   it, instructions; Save, Delete). Typing `/` at the start of a word lists the skills; the pick
   becomes a chip and its instructions go with the request (the bubble shows `/Name`). The model
   is told the list (names and descriptions; through an API key once per conversation and again
-  when it changed, through Claude Code, Codex and OpenCode with every request) and loads one with
+  when it changed, through Claude Code, Codex, OpenCode and Antigravity with every request) and loads one with
   the `load_skill` tool: the API-key loop answers it itself, and the loopback MCP endpoint adds it
-  to FigCraft's tools for the command-line agents.
+  to BellCraft's tools for the command-line agents.
 - **Ask agent.** The canvas's context menu, for a selection, starts with *Ask agent…* (open the tab
   with the selection attached and the composer focused) and *Agent quick actions* (tidy up, make a
   component with variants, three variations, a contrast check), which send at once. ⌘⇧M
@@ -163,7 +163,7 @@ offers a few example requests, or the connection choices when nothing is connect
   anything is sent; one with room for names but not for phrases is refused only when the
   selection needs phrases. A file shown at an earlier version, or one
   that can't be edited in a live session, is refused before the model is asked. Only a model
-  connected with an API key is asked: a command-line agent (Claude Code, Codex, OpenCode) runs
+  connected with an API key is asked: a command-line agent (Claude Code, Codex, OpenCode, Antigravity) runs
   with the tools, hooks and MCP servers of its own setup, so with one connected the command is
   refused and says why, before anything is sent. An answer that isn't the JSON asked for, leaves
   out a layer of its request or gives one back the default name it has is asked for once more; if
@@ -196,7 +196,7 @@ offers a few example requests, or the connection choices when nothing is connect
   description is drawn, not sent to the agent), or pick the empty conversation's *Draw a settings
   gear icon with rounded strokes*. From the Actions palette it opens the Agent tab for the
   description (the browser version has no Agent tab and doesn't list it). The window asks the connected model on its own, outside the conversation and with
-  no tools, for SVG drawn with strokes on a 24-unit grid, and imports the answer with FigCraft's
+  no tools, for SVG drawn with strokes on a 24-unit grid, and imports the answer with BellCraft's
   own SVG importer: a frame of vector layers named after the description, whose strokes stay
   strokes, with their weight, caps and joins, not outlined. The frame is what gets selected: to
   edit points, select a shape inside it (double-click into the frame, or pick it in the layers
@@ -227,7 +227,8 @@ offers a few example requests, or the connection choices when nothing is connect
   most, sent as PNG, six per request at most. API-key models get them as image blocks (a model
   whose *reads images* is off is told they were left out); Claude Code reads them from a
   `stream-json` message on its input; Codex and OpenCode get files (`--image`, `--file`) written
-  under `agent-chats/cli/attachments/`.
+  under `agent-chats/cli/attachments/`; Antigravity gets their paths in its message and reads them
+  with `read_file` or `view_file`.
 - **Messages.** *Copy* under an answer, *Edit* under the last request (it goes back in the box),
   *Try again* on a failed turn. A request typed while the agent works is queued above the composer
   (removable) and sent when the turn ends; a failed turn holds the queue. A request queued in
@@ -244,17 +245,17 @@ offers a few example requests, or the connection choices when nothing is connect
 
 | Piece | Crate | Layer |
 |---|---|---|
-| Provider adapters, the tool-call loop, the bridge | `crates/agent` (`figcraft-agent`) | L6 |
+| Provider adapters, the tool-call loop, the bridge | `crates/agent` (`bellcraft-agent`) | L6 |
 | The panel (composer, conversation, setup) | `crates/ui-egui/src/chat.rs` (ours) | L6 |
-| Tool surface | `figcraft-mcp`'s `tool_definitions` / `call_tool` (unchanged) | L6 |
-| Command execution | `figcraft-ui-egui`'s control queue (unchanged) | L6 |
+| Tool surface | `bellcraft-mcp`'s `tool_definitions` / `call_tool` (unchanged) | L6 |
+| Command execution | `bellcraft-ui-egui`'s control queue (unchanged) | L6 |
 
 The agent is **not** a second implementation of the tool set. It implements
-[`figcraft_mcp::Backend`] over a channel to the UI thread, so every tool call becomes the same
-control request `figcraft-cli mcp --attach` sends. Window routing, screenshot admission and command
+[`bellcraft_mcp::Backend`] over a channel to the UI thread, so every tool call becomes the same
+control request `bellcraft-cli mcp --attach` sends. Window routing, screenshot admission and command
 behaviour are therefore identical for both. File access is not: the agent's requests are confined
 to the automation roots the app was started with, or to the agent folders (Preferences › AI agents,
-`Documents/ArtCraft/Agents/FigCraft` by default) when it was started without any, as an outside
+`Documents/ArtCraft/Agents/BellCraft` by default) when it was started without any, as an outside
 agent's are (#3866). An `--attach` request is confined only by the launch roots.
 
 ```
@@ -268,7 +269,7 @@ Remote (Backend) ── Call ──► Chat::take_bridge_calls ──► app.con
                                                               │
                                               control::handle │ (UI thread)
                                                               ▼
-                                                        FigCraft session
+                                                        BellCraft session
 ```
 
 ## Connecting a model
@@ -277,50 +278,60 @@ The **Connections** screen (the `…` button in the header, or the empty tab) ha
 neither asks for an endpoint, a model id or token limits.
 
 **Use a subscription** runs a command-line agent the person already installed and signed in to,
-so their own plan pays for it and FigCraft never holds that login:
+so their own plan pays for it and BellCraft never holds that login:
 
 | Card | Program | Plan |
 |---|---|---|
 | Claude Code | `claude` | Claude Pro / Max |
 | Codex | `codex` | ChatGPT |
 | OpenCode | `opencode` | whatever OpenCode is signed in to (OpenCode Go, Zen, …) |
+| Antigravity | `agy` | Google Antigravity account |
 
 `cli::status` looks for the program on `PATH` and in the folders installers use (`~/.local/bin`,
-`~/.opencode/bin`, Homebrew, …) and asks it whether it is signed in. On Windows it takes the
+`~/.opencode/bin`, `%LOCALAPPDATA%\agy\bin`, Homebrew, …) and asks it whether it is signed in. On Windows it takes the
 `.exe`, or for Codex and OpenCode also the `.cmd` launcher pnpm and npm install; a batch launcher
 can't pass a line break in an argument, so those two then get the request on standard input
 (Codex: `-` as the prompt). A card then shows **Connect**, or the install or sign-in command with a
 Copy button; the install command is the one for the platform (`CliPreset::install_command`; Codex
 on Windows: its PowerShell installer).
 
-The command-line agents run through craft-libs' `craft-agent` crate; FigCraft hands it its tools
+The command-line agents run through craft-libs' `craft-agent` crate; BellCraft hands it its tools
 and rules (`crates/agent/src/tools.rs`). A turn runs the program once, non-interactively, and reads
 its JSON event stream (craft-agent's `cli`): Claude
 Code with `-p --output-format stream-json --include-partial-messages`, Codex with `exec --json`,
-OpenCode with `run --format json`. The program keeps the conversation and the next turn resumes it
+OpenCode with `run --format json`, Antigravity with `--input-format stream-json
+--output-format stream-json --disable-slash-commands` (the request is one JSON event on its
+standard input). The program keeps the conversation and the next turn resumes it
 by the session id it reported (kept in `<slug>.context.json`). Its built-in tools are left out
 (Claude Code: `--tools "" --strict-mcp-config`; OpenCode: an agent whose only tools are
-`figcraft_*`; Codex: a read-only sandbox) and FigCraft's tools are attached over MCP:
+`bellcraft_*`; Codex: a read-only sandbox; Antigravity: `--settings` denies commands, file writes,
+URL reads and unsandboxed runs, and allows only `mcp(bellcraft/*)` plus the staged image files) and
+BellCraft's tools are attached over MCP:
 
-craft-agent's `mcp_http` serves FigCraft's tools on `127.0.0.1:<random port>/mcp` for the length of
+craft-agent's `mcp_http` serves BellCraft's tools on `127.0.0.1:<random port>/mcp` for the length of
 the conversation (Streamable HTTP, JSON answers only). It needs the bearer token handed to the run of
 the program, a new one for each run, and refuses a request with an `Origin` header or a non-loopback
 `Host`. Its tool calls go through the same Ask/Auto gate and Developer Mode rules as the in-app loop,
-then to a thread of FigCraft's that runs them through the same bridge and control queue
+then to a thread of BellCraft's that runs them through the same bridge and control queue
 (`tools::serve`), and their cards reach the panel from there, so the conversation looks the same
 whichever way the model is reached. The model picker
-offers the program's own aliases (Claude Code: sonnet, opus, haiku; OpenCode: `opencode models`),
+offers the program's own aliases (Claude Code: sonnet, opus, haiku; OpenCode: `opencode models`;
+Antigravity: `agy models`),
 with **Default model** leaving the choice to the program.
 
 OpenCode takes its agent and the MCP server from `OPENCODE_CONFIG_CONTENT`. OpenCode 2's `run`
 joins a background service when one is running (the OpenCode desktop app keeps one up), and that
 service never sees the variable: the turn would fail with "Agent not found". So the turn runs as
-`run --standalone`, on a server of its own that is started with FigCraft's config. Conversations
+`run --standalone`, on a server of its own that is started with BellCraft's config. Conversations
 still resume, because OpenCode keeps its sessions in a data folder that all its servers share.
-Before the first turn FigCraft asks `opencode run --help` whether the option exists, because an
-older OpenCode refuses an argument it doesn't know. An answer is kept per program until FigCraft
+Before the first turn BellCraft asks `opencode run --help` whether the option exists, because an
+older OpenCode refuses an argument it doesn't know. An answer is kept per program until BellCraft
 quits; a question that fails or is stopped is asked again on the next turn, and Stop pressed while
 it runs ends it and starts no turn.
+
+Antigravity runs with a private home folder (`.antigravity-home` beside the chat work folder) and
+its MCP server in `.gemini/config/mcp_config.json` as an HTTP `serverUrl` with the run's bearer
+token. Its state stays in that folder, so the person's own Antigravity setup is not changed.
 
 On Windows every program the Agent tab starts (the turn, the sign-in, model and `--help` questions,
 and the `taskkill` that Stop uses) is created without a console window.
@@ -342,22 +353,22 @@ environment variable is honoured by `ureq` as usual.
 
 An `https` endpoint's certificate is always verified, against the authorities live sessions trust
 ([server.md](server.md#behind-a-reverse-proxy-tls)): Mozilla's roots, the operating system's
-certificate store (unless `FIGCRAFT_NO_SYSTEM_ROOTS` is set) and the PEM file `FIGCRAFT_CA_FILE`
+certificate store (unless `BELLCRAFT_NO_SYSTEM_ROOTS` is set) and the PEM file `BELLCRAFT_CA_FILE`
 names. A model server behind a private or company authority works once that authority is added to
 the computer's trusted certificates or named in the variable. An unknown authority's error names
-both ways; an unreadable `FIGCRAFT_CA_FILE`, or one with no certificate the app can use, fails
+both ways; an unreadable `BELLCRAFT_CA_FILE`, or one with no certificate the app can use, fails
 every request rather than trusting less. The authorities (or that error) are read once, the first
-time the agent needs them, and kept until FigCraft quits: after adding an authority to the
-computer or setting or fixing `FIGCRAFT_CA_FILE`, restart FigCraft.
+time the agent needs them, and kept until BellCraft quits: after adding an authority to the
+computer or setting or fixing `BELLCRAFT_CA_FILE`, restart BellCraft.
 
 ## Step limit
 
 Through an API-key connection, one request may take up to 60 model steps (each step may run
 tools); a turn that reaches the limit ends with *the agent stopped after N steps without
-finishing; ask it to continue*. Set `FIGCRAFT_AGENT_MAX_STEPS` before starting the app to change
+finishing; ask it to continue*. Set `BELLCRAFT_AGENT_MAX_STEPS` before starting the app to change
 it: a whole number from 1 up, capped at 10,000. Anything else (empty, `0`, not a number) keeps 60.
 The value is read when the panel starts its agent, so restart the app after changing it.
-Command-line agents (Claude Code, Codex, OpenCode) run their own loop and are not affected.
+Command-line agents (Claude Code, Codex, OpenCode, Antigravity) run their own loop and are not affected.
 
 ### API-key dialects
 
@@ -404,7 +415,7 @@ is logged without the endpoint's answer.
 
 ## Tools and permissions
 
-The tool set is `figcraft_mcp::tool_definitions()` — `run_command`, `batch`, `create_node`,
+The tool set is `bellcraft_mcp::tool_definitions()` — `run_command`, `batch`, `create_node`,
 `set_properties`, `inspect_document`, `design_context`, `screenshot`, `export`, `undo`, and the
 rest. Tool results are translated to each dialect (OpenAI: `tool` messages plus a user message for
 images; Anthropic: `tool_result` blocks, images inside them).
@@ -421,13 +432,13 @@ both modes the agent opens and saves files only inside the automation roots the 
 with (`--automation-read-root`, `--automation-write-root`), or, without them, inside the agent
 folders; it reaches only the collaboration servers allowed for agents. A path outside is refused.
 
-Every command runs with `agent: "FigCraft Agent"`, so the app shows the agent's avatar and outline
+Every command runs with `agent: "BellCraft Agent"`, so the app shows the agent's avatar and outline
 while it works and signs the comments it makes.
 
 ## Developer Mode: reading without editing
 
 While the window is in Developer Mode (the Inspect tab, Shift+D), the agent can be asked about the
-design but changes nothing. A request sent then gets a read-only tool set (`figcraft_agent::readonly`)
+design but changes nothing. A request sent then gets a read-only tool set (`bellcraft_agent::readonly`)
 and a note in its instructions saying so:
 
 - the reading tools: `inspect_document`, `get_node`, `design_documents`, `design_context`,
@@ -463,13 +474,13 @@ Developer Mode during a turn. A turn works in the window whose panel sends it, w
 has focus, and its mode is taken from that window when it is sent and goes with it: a turn sent in Developer Mode stays read-only to its end, even if the
 person switches back to Design meanwhile. A turn sent in Design that continues after the window
 switches to Developer Mode sends its next requests with the reading tools and the mode note.
-FigCraft checks every call the agent makes, whether the
+BellCraft checks every call the agent makes, whether the
 Agent tab is showing or not, against the mode of the window the turn works in (not the main
 window's), and runs only reads while either holds. Each call is checked again by the window it
 reaches, with that window's own mode, before anything starts, also a call that waited for a later
 frame or one that runs on a worker (a save, a video export): a separate window in Developer Mode
 refuses an edit or a save queued while it was in Design. A command-line agent gets
-the same tool list and refusals from FigCraft's endpoint. Every resumed Codex request states the
+the same tool list and refusals from BellCraft's endpoint. Every resumed Codex request states the
 current mode because Codex gets the system prompt only when the conversation starts. Other
 command-line agents receive a reminder when the mode changes. If that turn stops or fails, the
 next request states its mode even if the person has switched back. The program controls its own
@@ -558,9 +569,9 @@ frame that only holds it, pages and library copies are left out.
 
 | File | Change |
 |---|---|
-| `Cargo.toml` | `figcraft-agent` workspace member and `ureq` |
+| `Cargo.toml` | `bellcraft-agent` workspace member and `ureq` |
 | `crates/agent/**` | new crate (ours entirely) |
-| `crates/ui-egui/Cargo.toml` | depends on `figcraft-agent` |
+| `crates/ui-egui/Cargo.toml` | depends on `bellcraft-agent` |
 | `crates/ui-egui/src/lib.rs` | `pub mod chat;` and `FigApp.chat` |
 | `crates/ui-egui/src/state.rs` | `LeftTab::Agent` |
 | `crates/ui-egui/src/app.rs` | initialise `chat`; read `agents.json` on the first frame and open on the Agent tab; ⌘⇧M (`chat::shortcut`); the panel's accessible name for the tab |
@@ -569,7 +580,7 @@ frame that only holds it, pages and library copies are left out.
 | `crates/ui-egui/src/control.rs` | drain bridge calls, pump replies (two call sites); `ui.set {leftTab: "agent"}` |
 | `crates/ui-egui/src/menus.rs` | the canvas context menu's Agent entries (one call, for a selection) |
 | `crates/ui-egui/src/services.rs` | `agent_config_path` (defaulted method, no breakage) |
-| `apps/figcraft/src/services.rs` | the desktop path for `agents.json` |
+| `apps/bellcraft/src/services.rs` | the desktop path for `agents.json` |
 | `xtask/src/layers.rs` | table entry and two same-layer pairs |
 
 Everything else lives in files upstream does not touch. Keep the table above current: it is the

@@ -5,14 +5,14 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_color::PaintKind;
-use figcraft_doc::{NodeId, NodeKind};
+use bellcraft_color::PaintKind;
+use bellcraft_doc::{NodeId, NodeKind};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
 }
 
-fn text_path(s: &Session, t: NodeId) -> Option<figcraft_doc::TextPath> {
+fn text_path(s: &Session, t: NodeId) -> Option<bellcraft_doc::TextPath> {
     match &s.doc().unwrap().node(t)?.kind {
         NodeKind::Text(td) => td.path.as_deref().cloned(),
         _ => None,
@@ -21,7 +21,7 @@ fn text_path(s: &Session, t: NodeId) -> Option<figcraft_doc::TextPath> {
 
 /// The RGBA of `node` rendered at 1x, at (`x`, `y`) of its box.
 fn pixel(s: &Session, node: NodeId, x: u32, y: u32) -> [u8; 4] {
-    let pix = figcraft_render::render_node(s.doc().unwrap(), node, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(s.doc().unwrap(), node, 1.0).unwrap();
     let i = ((y * pix.width() + x) * 4) as usize;
     let d = pix.data();
     [d[i], d[i + 1], d[i + 2], d[i + 3]]
@@ -50,7 +50,7 @@ fn text_goes_onto_a_path_and_off_again() {
     // Resizing scales the path with the box.
     let w = s.doc().unwrap().node(t).unwrap().width;
     s.execute("transform.resize", &json!({"ids": [t], "width": w * 2.0})).unwrap();
-    let bb = figcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path());
+    let bb = bellcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path());
     assert!((bb.width() - w * 2.0).abs() < 1.0, "{bb:?}");
     s.execute("text.removeFromPath", &json!({"ids": [t]})).unwrap();
     assert!(text_path(&s, t).is_none());
@@ -714,7 +714,7 @@ fn a_path_scaled_more_one_way_is_reached_where_it_shows() {
     let mut s = Session::new();
     let v = id(s.execute("vector.create", &json!({"path": "M0 0 L100 100", "x": 0, "y": 0})).unwrap());
     // Ten times wider than tall: on the page the line runs from (0, 0) to (1000, 100).
-    s.doc_mut().unwrap().get_mut(v).unwrap().transform = figcraft_geom::Affine::scale_non_uniform(10.0, 1.0);
+    s.doc_mut().unwrap().get_mut(v).unwrap().transform = bellcraft_geom::Affine::scale_non_uniform(10.0, 1.0);
     s.set_tool(crate::tools::ToolId::TextOnPath);
     // 5 below the line on the page, halfway along it.
     click(&mut s, 500.0, 55.0);
@@ -724,7 +724,7 @@ fn a_path_scaled_more_one_way_is_reached_where_it_shows() {
     // A layer shown at a tenth of its size: its outline is still reached 5 screen pixels away.
     let mut s = Session::new();
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 1000, "height": 1000})).unwrap());
-    s.doc_mut().unwrap().get_mut(r).unwrap().transform = figcraft_geom::Affine::scale(0.1);
+    s.doc_mut().unwrap().get_mut(r).unwrap().transform = bellcraft_geom::Affine::scale(0.1);
     s.set_tool(crate::tools::ToolId::TextOnPath);
     click(&mut s, 105.0, 50.0);
     assert!(editing(&s).is_some() && s.doc().unwrap().node(r).is_none(), "typing starts on the small square's path");
@@ -741,7 +741,7 @@ fn paths_a_mask_or_a_turned_clipping_frame_hides_take_no_text() {
     let f = id(s.execute("frame.create", &json!({"x": 300, "y": 0, "width": 100, "height": 100, "props": {"clip": true}})).unwrap());
     let l = id(s.execute("vector.create", &json!({"path": "M0 0 L40 0", "x": -60, "y": 50, "parent": f})).unwrap());
     s.execute("node.set", &json!({"id": f, "props": {"rotation": 45}})).unwrap();
-    let hidden = s.doc().unwrap().world_transform(l) * figcraft_geom::Point::new(20.0, 0.0);
+    let hidden = s.doc().unwrap().world_transform(l) * bellcraft_geom::Point::new(20.0, 0.0);
     let frame_box = s.doc().unwrap().world_bounds(f).unwrap();
     assert!(frame_box.contains(hidden), "the line's middle is inside the frame's bounding box");
     s.set_tool(crate::tools::ToolId::TextOnPath);
@@ -765,7 +765,7 @@ fn text_on_a_stroke_only_path_gets_the_usual_fill() {
 }
 
 /// The top visible fill of `id` as a solid colour.
-fn fill_color(s: &Session, id: NodeId) -> Option<figcraft_color::Color> {
+fn fill_color(s: &Session, id: NodeId) -> Option<bellcraft_color::Color> {
     s.doc().unwrap().node(id)?.fills.iter().rev().find(|f| f.visible)?.solid_color()
 }
 
@@ -788,11 +788,11 @@ fn text_on_a_shape_as_light_as_the_page_can_be_seen() {
     crate::textedit::end(&mut s).unwrap();
     // Where the glyphs lay out (CI has no fonts), they show on the page along the path.
     let n = s.doc().unwrap().node(t).unwrap().clone();
-    if figcraft_text::layout_node(&n).is_some_and(|(l, _)| !l.glyphs.is_empty()) {
-        let view = figcraft_render::View { origin: (90.0, 70.0), scale: 1.0, width: 220, height: 50 };
-        let pix = figcraft_render::render_view(s.doc().unwrap(), page, &view, &Default::default()).unwrap();
+    if bellcraft_text::layout_node(&n).is_some_and(|(l, _)| !l.glyphs.is_empty()) {
+        let view = bellcraft_render::View { origin: (90.0, 70.0), scale: 1.0, width: 220, height: 50 };
+        let pix = bellcraft_render::render_view(s.doc().unwrap(), page, &view, &Default::default()).unwrap();
         let bg = [background.r, background.g, background.b].map(|c| (c * 255.0).round() as i32);
-        let inked = figcraft_render::to_rgba8(&pix).chunks(4).filter(|p| (0..3).any(|i| (i32::from(p[i]) - bg[i]).abs() > 96)).count();
+        let inked = bellcraft_render::to_rgba8(&pix).chunks(4).filter(|p| (0..3).any(|i| (i32::from(p[i]) - bg[i]).abs() > 96)).count();
         assert!(inked > 0, "the typed text is drawn where the rectangle's top edge was");
     }
     // The same grey inside a dark frame reads, and goes to the text.
@@ -859,7 +859,7 @@ fn text_on_a_path_judges_the_fills_as_they_draw() {
     }
     // Black lightening a white page draws white: a blended fill isn't taken on trust.
     let (paints, text) = on_rect(&mut s, 1100.0, json!([{"type": "solid", "color": "#000000", "blend": "lighten"}]));
-    assert_eq!(paints.first().map(|p| p.blend), Some(figcraft_color::BlendMode::Lighten));
+    assert_eq!(paints.first().map(|p| p.blend), Some(bellcraft_color::BlendMode::Lighten));
     assert_ne!(text, paints, "a blended fill doesn't go to the text");
 }
 
@@ -881,7 +881,7 @@ fn text_on_a_path_judges_its_fills_against_the_layers_below_it() {
     s.set_tool(crate::tools::ToolId::TextOnPath);
     click(&mut s, 150.0, 250.0);
     let t = editing(&s).expect("typing starts on the dark shape's path");
-    assert_eq!(fill_color(&s, t), Some(figcraft_color::Color::WHITE), "readable on the black below the path");
+    assert_eq!(fill_color(&s, t), Some(bellcraft_color::Color::WHITE), "readable on the black below the path");
 }
 
 #[test]
@@ -933,7 +933,7 @@ fn text_already_written_is_judged_where_it_reaches_on_a_closed_gradient() {
     // `text.onPath` measures the text it puts there (where a font lays it out: CI has no fonts).
     let paints = rect.fills.clone();
     let t = id(s.execute("text.create", &json!({"text": "Hi", "x": 0, "y": 400, "props": {"fill": "#000000"}})).unwrap());
-    let laid_out = figcraft_text::layout_node(s.doc().unwrap().node(t).unwrap()).is_some_and(|(l, _)| !l.glyphs.is_empty());
+    let laid_out = bellcraft_text::layout_node(s.doc().unwrap().node(t).unwrap()).is_some_and(|(l, _)| !l.glyphs.is_empty());
     s.execute("text.onPath", &json!({"text": t, "path": r})).unwrap();
     if laid_out {
         assert_eq!(s.doc().unwrap().node(t).unwrap().fills, paints, "the gradient, white where the text is, goes to it");
@@ -982,7 +982,7 @@ fn text_on_a_scaled_shape_judges_where_its_scaled_glyphs_go() {
     let mut s = Session::new();
     s.execute("shape.rectangle", &json!({"x": 400, "y": 380, "width": 390, "height": 140, "props": {"fill": "#000000"}})).unwrap();
     let r = id(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 600, "height": 200})).unwrap());
-    s.doc_mut().unwrap().get_mut(r).unwrap().transform = figcraft_geom::Affine::new([0.5, 0.0, 0.0, 0.5, 550.0, 400.0]);
+    s.doc_mut().unwrap().get_mut(r).unwrap().transform = bellcraft_geom::Affine::new([0.5, 0.0, 0.0, 0.5, 550.0, 400.0]);
     s.set_tool(crate::tools::ToolId::TextOnPath);
     click(&mut s, 775.0, 400.0);
     let t = editing(&s).expect("typing starts on the scaled shape's path");
@@ -1001,14 +1001,14 @@ fn centred_and_right_aligned_text_on_a_path_judges_where_its_glyphs_go() {
         s.execute(align, &json!({"ids": [t]})).unwrap();
         let mut on = s.doc().unwrap().node(t).unwrap().clone();
         if let NodeKind::Text(td) = &mut on.kind {
-            td.path = Some(Box::new(figcraft_doc::TextPath::new(&figcraft_geom::BezPath::new())));
+            td.path = Some(Box::new(bellcraft_doc::TextPath::new(&bellcraft_geom::BezPath::new())));
         }
-        let width = figcraft_text::layout_node(&on).map_or(0.0, |(l, _)| l.width);
+        let width = bellcraft_text::layout_node(&on).map_or(0.0, |(l, _)| l.width);
         s.execute("text.onPath", &json!({"text": t, "path": v, "start": 1.0})).unwrap();
         (fill_color(&s, t).unwrap(), width)
     };
-    let blue = figcraft_color::Color::from_rgba8(0, 0, 255, 255);
-    assert_eq!(on_path("text.alignLeft").0, figcraft_color::Color::BLACK, "off the end, over the page, the line's black goes to the text");
+    let blue = bellcraft_color::Color::from_rgba8(0, 0, 255, 255);
+    assert_eq!(on_path("text.alignLeft").0, bellcraft_color::Color::BLACK, "off the end, over the page, the line's black goes to the text");
     // Without a font nothing lays out and the text has no width to reach back with (CI has no fonts).
     for align in ["text.alignCenter", "text.alignRight"] {
         let (ink, width) = on_path(align);
@@ -1030,9 +1030,9 @@ fn text_on_a_flipped_path_judges_the_part_it_runs_along() {
         s.execute("text.onPath", &json!({"text": t, "path": v, "start": 0.9, "flip": flip})).unwrap();
         fill_color(&s, t).unwrap()
     };
-    let blue = figcraft_color::Color::from_rgba8(0, 0, 255, 255);
+    let blue = bellcraft_color::Color::from_rgba8(0, 0, 255, 255);
     assert_eq!(on_path(false), blue, "over the black, the line's black stays behind");
-    assert_eq!(on_path(true), figcraft_color::Color::BLACK, "flipped, over the page, the line's black goes to the text");
+    assert_eq!(on_path(true), bellcraft_color::Color::BLACK, "flipped, over the page, the line's black goes to the text");
 }
 
 #[test]
@@ -1087,16 +1087,16 @@ fn scaling_text_scales_its_path() {
     let t = id(s.execute("text.create", &json!({"text": "Around", "x": 0, "y": 0})).unwrap());
     let v = id(s.execute("vector.create", &json!({"path": "M0 0 C50 -50 150 -50 200 0", "x": 40, "y": 100})).unwrap());
     s.execute("text.onPath", &json!({"ids": [t, v]})).unwrap();
-    let w0 = figcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path()).width();
+    let w0 = bellcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path()).width();
     s.execute("transform.scale", &json!({"ids": [t], "factor": 2.0})).unwrap();
-    let w1 = figcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path()).width();
+    let w1 = bellcraft_geom::Shape::bounding_box(&text_path(&s, t).unwrap().path()).width();
     assert!((w1 - w0 * 2.0).abs() < 1.0, "path width {w0} -> {w1}");
 }
 
 #[test]
 fn svg_text_paths_import_as_text_on_a_path() {
     // SVG text is parsed with Inter standing in for every family (CI has no fonts).
-    if figcraft_text::find_face("Inter", "Regular").is_none() {
+    if bellcraft_text::find_face("Inter", "Regular").is_none() {
         eprintln!("no Inter; skipping");
         return;
     }
@@ -1104,12 +1104,12 @@ fn svg_text_paths_import_as_text_on_a_path() {
     let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><path id="p" d="M10 80 Q100 0 190 80" fill="none"/><text font-size="12"><textPath href="#p" startOffset="50%" text-anchor="middle">Curved words</textPath></text></svg>"##;
     let doc = s.doc_mut().unwrap();
     let page = doc.current_page.unwrap();
-    figcraft_svg::import_svg(doc, svg, page, 0.0, 0.0, "curve").unwrap();
+    bellcraft_svg::import_svg(doc, svg, page, 0.0, 0.0, "curve").unwrap();
     let texts: Vec<_> = s.doc().unwrap().nodes().filter_map(|n| n.kind.text().cloned()).collect();
     let t = texts.iter().find(|t| t.characters == "Curved words").expect("a text layer");
     let tp = t.path.as_ref().expect("on a path");
     assert!((tp.start - 0.5).abs() < 0.01, "{}", tp.start);
-    assert_eq!(t.align_h, figcraft_doc::TextAlignH::Center);
+    assert_eq!(t.align_h, bellcraft_doc::TextAlignH::Center);
 }
 
 /// A text layer with its own green fill bound to `ink` and a layer blur, and a curve; the
@@ -1225,9 +1225,9 @@ fn pattern_fills_tile_their_source_live() {
     assert_eq!(sources.len(), 2);
     assert_ne!(sources[0], sources[1], "each copy tiles its own source");
     // Exports: SVG as a <pattern> of vectors, PDF without failing.
-    let svg = figcraft_svg::export_svg(doc, &[r], &figcraft_svg::SvgOptions::default()).unwrap();
+    let svg = bellcraft_svg::export_svg(doc, &[r], &bellcraft_svg::SvgOptions::default()).unwrap();
     assert!(svg.contains("<pattern") && svg.contains("fill=\"url(#pattern"), "{svg}");
-    assert!(figcraft_pdf::export_nodes_pdf(doc, &[r]).is_ok());
+    assert!(bellcraft_pdf::export_nodes_pdf(doc, &[r]).is_ok());
 }
 
 #[test]
@@ -1237,9 +1237,9 @@ fn a_pattern_of_itself_draws_nothing_instead_of_recursing() {
     // Hand-written (the command refuses this): the layer tiles itself.
     s.execute("fill.set", &json!({"ids": [r], "paint": {"type": "pattern", "source": r.0, "scale": 0.25}})).unwrap();
     let doc = s.doc().unwrap();
-    assert!(figcraft_render::render_node(doc, r, 1.0).is_some());
-    assert!(figcraft_svg::export_svg(doc, &[r], &figcraft_svg::SvgOptions::default()).is_some());
-    assert!(figcraft_pdf::export_nodes_pdf(doc, &[r]).is_ok());
+    assert!(bellcraft_render::render_node(doc, r, 1.0).is_some());
+    assert!(bellcraft_svg::export_svg(doc, &[r], &bellcraft_svg::SvgOptions::default()).is_some());
+    assert!(bellcraft_pdf::export_nodes_pdf(doc, &[r]).is_ok());
 }
 
 #[test]

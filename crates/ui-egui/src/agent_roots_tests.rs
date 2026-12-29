@@ -9,15 +9,15 @@ use std::sync::mpsc::{Receiver, channel};
 use std::task::Poll;
 
 use egui::{RawInput, ViewportId, ViewportInfo};
-use figcraft_engine::Session;
-use figcraft_engine::file_access::Roots;
+use bellcraft_engine::Session;
+use bellcraft_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::control::{ControlReply, ControlRequest};
 use crate::{DialogFuture, FigApp, NoServices, Services};
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-roots-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-roots-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -66,13 +66,13 @@ fn a_request_with_roots_saves_inside_them_and_nowhere_else() {
     let mut app = FigApp::new(Session::new(), Box::new(NoServices));
     assert!(app.automation_roots.is_none(), "the app itself has no roots");
 
-    let away = outside.join("away.figcraft");
+    let away = outside.join("away.bellcraft");
     let rx = request(&mut app, "engine.execute", json!({"command": "file.saveAs", "params": {"path": away.display().to_string()}}), &roots);
     let refused = answer(&ctx, &mut app, &rx).unwrap_err();
     assert!(refused.contains("automation path rejected"), "a path outside the roots is refused: {refused}");
     assert!(!away.exists(), "nothing written outside the roots");
 
-    let here = inside.join("here.figcraft");
+    let here = inside.join("here.bellcraft");
     let rx = request(&mut app, "engine.execute", json!({"command": "file.saveAs", "params": {"path": here.display().to_string()}}), &roots);
     let saved = answer(&ctx, &mut app, &rx);
     assert!(saved.is_ok(), "{saved:?}");
@@ -131,7 +131,7 @@ fn save_shortcut(ctx: &egui::Context, app: &mut FigApp, roots: Option<Arc<Roots>
 fn a_queued_shortcut_runs_confined_to_the_roots_of_the_request_that_sent_it() {
     let inside = folder("input-inside");
     let outside = folder("input-outside");
-    let file = outside.join("doc.figcraft");
+    let file = outside.join("doc.bellcraft");
     let mut session = Session::new();
     session.execute("file.saveAs", &json!({"path": file.display().to_string()})).unwrap();
     let ctx = crate::framework::headless_context();
@@ -174,7 +174,7 @@ fn app_with_file(ctx: &egui::Context, file: &std::path::Path, time: &mut f64) ->
 fn a_deferred_field_save_keeps_the_roots_of_the_input_that_pressed_it() {
     let inside = folder("field-inside");
     let outside = folder("field-outside");
-    let file = outside.join("doc.figcraft");
+    let file = outside.join("doc.bellcraft");
     let ctx = crate::framework::headless_context();
     let mut time = 0.0;
     let mut app = app_with_file(&ctx, &file, &mut time);
@@ -286,7 +286,7 @@ fn a_simulated_click_cannot_tick_the_consent() {
     let ctx = crate::framework::headless_context();
     let mut app = FigApp::new(Session::new(), Box::new(NoServices));
     let switch = craft_automation::agents::AgentSwitch::fixed(false, false);
-    app.agents = Some(crate::agents::Agents::new(None, "FigCraft test".into(), switch, Box::new(|_, _| None)));
+    app.agents = Some(crate::agents::Agents::new(None, "BellCraft test".into(), switch, Box::new(|_, _| None)));
     app.ui.preferences = true;
     app.ui.agent_settings = true;
     ctx.enable_accesskit();
@@ -374,7 +374,7 @@ fn a_simulated_click_cannot_browse_for_an_agent_folder() {
     let dialogs = SlowFolderDialogs::default();
     let mut app = FigApp::new(Session::new(), Box::new(dialogs.clone()));
     let switch = craft_automation::agents::AgentSwitch::fixed(true, false);
-    app.agents = Some(crate::agents::Agents::new(None, "FigCraft test".into(), switch, Box::new(|_, _| None)));
+    app.agents = Some(crate::agents::Agents::new(None, "BellCraft test".into(), switch, Box::new(|_, _| None)));
     app.ui.preferences = true;
     app.ui.agent_settings = true;
     ctx.enable_accesskit();
@@ -464,7 +464,7 @@ fn another_windows_frames_leave_a_simulated_clicks_frames() {
 /// What the Agent tab's own agent gets for `method`: its call crosses the bridge and runs through
 /// the window's frames, as a command-line agent's or an API connection's does.
 fn in_app_call(ctx: &egui::Context, app: &mut FigApp, method: &'static str, params: Value) -> Result<Value, String> {
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
     app.chat.bridge = Some(bridge);
     let agent = std::thread::spawn(move || remote.request(method, params));
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -492,13 +492,13 @@ fn the_in_app_agent_saves_inside_the_agent_folders_and_nowhere_else() {
     app.session.prefs.agents.write_root = inside.display().to_string();
     assert!(app.automation_roots.is_none(), "the app itself has no roots");
 
-    let away = outside.join("away.figcraft");
+    let away = outside.join("away.bellcraft");
     let params = json!({"command": "file.saveAs", "params": {"path": away.display().to_string()}});
     let refused = in_app_call(&ctx, &mut app, "engine.execute", params).unwrap_err();
     assert!(refused.contains("automation path rejected"), "a path outside the agent folders is refused: {refused}");
     assert!(!away.exists(), "nothing written outside the agent folders");
 
-    let here = inside.join("here.figcraft");
+    let here = inside.join("here.bellcraft");
     let params = json!({"command": "file.saveAs", "params": {"path": here.display().to_string()}});
     let saved = in_app_call(&ctx, &mut app, "engine.execute", params);
     assert!(saved.is_ok(), "{saved:?}");

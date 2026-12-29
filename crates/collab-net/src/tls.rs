@@ -1,6 +1,6 @@
 //! TLS for `wss://` addresses (native): rustls with ring, trusting the public root certificates of
 //! webpki-roots (compiled in), the authorities this computer trusts (its certificate store, unless
-//! `FIGCRAFT_NO_SYSTEM_ROOTS` is set) and any in the PEM file `FIGCRAFT_CA_FILE` names (a private
+//! `BELLCRAFT_NO_SYSTEM_ROOTS` is set) and any in the PEM file `BELLCRAFT_CA_FILE` names (a private
 //! authority or a self-signed server). Certificates are always verified.
 //!
 //! A connection's reader and writer threads share one TLS session ([`Tls`]), each holding it only
@@ -31,10 +31,10 @@ use rustls::{
 use crate::cert::{Fingerprint, fingerprint};
 
 /// The variable naming a PEM file of extra certificate authorities to trust.
-pub const CA_FILE: &str = "FIGCRAFT_CA_FILE";
+pub const CA_FILE: &str = "BELLCRAFT_CA_FILE";
 
 /// The variable that, set, leaves the operating system's certificate store out.
-pub const NO_SYSTEM_ROOTS: &str = "FIGCRAFT_NO_SYSTEM_ROOTS";
+pub const NO_SYSTEM_ROOTS: &str = "BELLCRAFT_NO_SYSTEM_ROOTS";
 
 /// One connection's TLS session (a client's or a server's), shared by its reader and writer.
 pub type Tls = Arc<Mutex<Connection>>;
@@ -279,7 +279,7 @@ pub fn read(tls: &Mutex<Connection>, sock: &mut TcpStream, out: &Mutex<TcpStream
 /// voice. A host reads the code of whoever waits to be let in off the screen, and they read theirs
 /// out; someone else who got hold of the invite has a connection, so a code, of their own.
 pub fn session_code(tls: &Mutex<Connection>) -> Option<String> {
-    const LABEL: &[u8] = b"EXPORTER-figcraft-session-code";
+    const LABEL: &[u8] = b"EXPORTER-bellcraft-session-code";
     let out = match &*lock(tls) {
         Connection::Client(c) => c.export_keying_material([0u8; 8], LABEL, None),
         Connection::Server(c) => c.export_keying_material([0u8; 8], LABEL, None),

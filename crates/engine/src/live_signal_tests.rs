@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{Accepted, ClientMsg, ServerMsg};
-use figcraft_collab::{Change, Prop};
+use bellcraft_collab::message::{Accepted, ClientMsg, ServerMsg};
+use bellcraft_collab::{Change, Prop};
 use serde_json::json;
 use web_time::Instant;
 
@@ -29,7 +29,7 @@ fn joined(ready: bool) -> (Session, Arc<Mutex<Script>>) {
 /// [`joined`], the host saying `readies` about you after the welcome.
 fn joined_with(readies: Vec<Signal>) -> (Session, Arc<Mutex<Script>>) {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "bellcraft://join?host=a:1&file=f&token=t"})).unwrap();
     let mut events = vec![Event::Welcome { info: info(Role::Guest, 2), peers: vec![peer(1, "Hana"), peer(3, "Ada")] }];
     events.extend(readies.into_iter().map(|r| Event::Signal(2, r)));
     push(&script, events);
@@ -501,7 +501,7 @@ fn a_host_without_high_fives_gets_no_wave() {
 #[test]
 fn tokens_ride_only_after_the_hosts_node_guid_ready() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "bellcraft://join?host=a:1&file=f&token=t"})).unwrap();
     let (_server, me, mut welcome) = serve(s.doc().unwrap());
     // As a welcome from a server of before the capability field: no token readiness in it.
     if let Event::Sync(ServerMsg::Welcome { guid_capable, .. }) = &mut welcome {
@@ -561,7 +561,7 @@ fn tokens_ride_only_after_the_hosts_node_guid_ready() {
 #[test]
 fn a_repeat_edit_waits_for_the_hosts_repeat_ready() {
     let (mut s, script) = session();
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "bellcraft://join?host=a:1&file=f&token=t"})).unwrap();
     let (_server, me, mut welcome) = serve(s.doc().unwrap());
     // As a welcome from a server of before repeats: no repeat readiness in it.
     if let Event::Sync(ServerMsg::Welcome { repeat_capable, .. }) = &mut welcome {

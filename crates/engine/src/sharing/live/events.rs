@@ -1,6 +1,6 @@
 use super::host::{clean_hosting, clean_shared};
-use figcraft_collab::Change;
-use figcraft_collab::merge::{self, Side};
+use bellcraft_collab::Change;
+use bellcraft_collab::merge::{self, Side};
 
 use super::types::{Event, MAX_PEERS, PageInfo, Role, SessionId, SessionInfo, Status};
 use super::{
@@ -643,7 +643,7 @@ impl Session {
                 && ds
                     .doc
                     .node(main)
-                    .is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Component { .. } | figcraft_doc::NodeKind::ComponentSet { .. }))
+                    .is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::Component { .. } | bellcraft_doc::NodeKind::ComponentSet { .. }))
         });
         if found {
             self.set_return_point(back.from, back.instance);

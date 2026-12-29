@@ -2,8 +2,8 @@
 //! exactly, turns more often at a higher frequency, closes round closed paths, and keeps an inside
 //! stroke inside its shape.
 
-use figcraft_doc::{DynamicStroke, StrokeAlign, StrokeProps};
-use figcraft_geom::kurbo::{BezPath, Circle, PathEl, Point, Rect, Shape};
+use bellcraft_doc::{DynamicStroke, StrokeAlign, StrokeProps};
+use bellcraft_geom::kurbo::{BezPath, Circle, PathEl, Point, Rect, Shape};
 
 use crate::stroke_outline;
 
@@ -120,12 +120,12 @@ fn brushes_and_width_profiles_still_draw_on_a_long_dense_wobble() {
     let dynamic = Some(Box::new(wobbly(100.0, 2.0, 0.5)));
     let wobbled = StrokeProps { weight: 4.0, dynamic, ..Default::default() };
     // Each pass measures the wobble instead of falling back to a uniform stroke.
-    let wedge = StrokeProps { width_profile: figcraft_doc::WidthPreset::Wedge.profile(), ..wobbled.clone() };
+    let wedge = StrokeProps { width_profile: bellcraft_doc::WidthPreset::Wedge.profile(), ..wobbled.clone() };
     let profile = wedge.profile().unwrap().clone();
     let line = crate::dynamic::wobble(&path, &wedge).unwrap();
     assert!(crate::width::variable_outline(&line, 4.0, &wedge, &profile).is_some(), "the width profile draws");
     for preset in ["ink", "dots"] {
-        let brush = figcraft_doc::Brush::new(preset);
+        let brush = bellcraft_doc::Brush::new(preset);
         let props = StrokeProps { brush: Some(brush.clone()), ..wobbled.clone() };
         let line = crate::dynamic::wobble(&path, &props).unwrap();
         assert!(crate::brush::outline(&line, 4.0, &props, &brush).is_some(), "the {preset} brush draws");
@@ -144,7 +144,7 @@ fn many_short_subpaths_with_a_width_profile_still_wobble() {
     }
     let props = StrokeProps {
         weight: 2.0,
-        width_profile: figcraft_doc::WidthPreset::Wedge.profile(),
+        width_profile: bellcraft_doc::WidthPreset::Wedge.profile(),
         dynamic: Some(Box::new(wobbly(20.0, 2.0, 0.5))),
         ..Default::default()
     };

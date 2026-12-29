@@ -5,7 +5,7 @@
 //! laid out for it. Everything written reads back; what the format can't say is written as its
 //! value with a warning; damaged files never panic.
 
-use figcraft_doc::{Collection, ColorOperand, Mode, Style, StyleKind, Variable, VariableType, VariableValue};
+use bellcraft_doc::{Collection, ColorOperand, Mode, Style, StyleKind, Variable, VariableType, VariableValue};
 use serde_json::json;
 
 use super::*;
@@ -503,7 +503,7 @@ fn shared_styles_and_their_links_round_trip() {
 /// Text height as lines times the line height, so a layout follows the text's typography.
 struct Lines;
 
-impl figcraft_layout::Measure for Lines {
+impl bellcraft_layout::Measure for Lines {
     fn text_height(&self, doc: &Document, id: NodeId, _: f64) -> Option<f64> {
         let td = doc.node(id)?.kind.text()?;
         Some(td.characters.lines().count() as f64 * td.style.line_height.resolve(td.style.font_size, 1.2))
@@ -525,7 +525,7 @@ fn responsive() -> Document {
     let page = doc.first_page().unwrap();
     for (i, (name, size, line)) in RESPONSIVE.into_iter().enumerate() {
         let stack = add(&mut doc, page, NodeKind::Frame, &format!("{name} stack"), (500.0 + 400.0 * i as f64, 0.0), (350.0, STACK_HEIGHT), &|n| {
-            n.layout = Some(AutoLayout { mode: figcraft_doc::LayoutMode::Vertical, ..AutoLayout::default() });
+            n.layout = Some(AutoLayout { mode: bellcraft_doc::LayoutMode::Vertical, ..AutoLayout::default() });
         });
         let mut td = TextData::new("Responsive\nheading\nhere");
         td.style = TextStyle {
@@ -535,12 +535,12 @@ fn responsive() -> Document {
             line_height: LineHeight::Pixels(line),
             ..TextStyle::default()
         };
-        td.auto_resize = figcraft_doc::TextAutoResize::Height;
+        td.auto_resize = bellcraft_doc::TextAutoResize::Height;
         let title = format!("{name} title");
         add(&mut doc, stack, NodeKind::Text(td.into()), &title, (0.0, 0.0), (330.0, 60.0), &|n| n.styles.text = Some("s-text".into()));
         add(&mut doc, stack, NodeKind::Rectangle, &format!("{name} link"), (0.0, 0.0), (100.0, 20.0), &|_| {});
     }
-    figcraft_layout::layout_page(&mut doc, page, &Lines);
+    bellcraft_layout::layout_page(&mut doc, page, &Lines);
     doc
 }
 
@@ -557,7 +557,7 @@ fn text_layers_sized_unlike_their_style_keep_their_size_and_the_layout_they_driv
     let (bytes, warnings) = export(&doc, None).unwrap();
     let (mut back, _) = import(&bytes, "x").unwrap();
     let page = back.first_page().unwrap();
-    figcraft_layout::layout_page(&mut back, page, &Lines);
+    bellcraft_layout::layout_page(&mut back, page, &Lines);
     for (name, size, line) in RESPONSIVE {
         assert_eq!(typography(&back, &format!("{name} title")), (size, LineHeight::Pixels(line)), "{name}");
         let after = link_y(&back, name);
@@ -1102,7 +1102,7 @@ fn strokes_wider_on_one_side_are_written_as_their_outline_and_come_back_as_strok
     assert!(line["fillGeometry"].is_array() && line["vectorData"].is_object());
     assert_eq!(line["transform"]["m02"], 20.0);
     let kept = &line["pluginData"][0];
-    assert_eq!((kept["pluginID"].as_str(), kept["key"].as_str()), (Some("figcraft"), Some("stroke")));
+    assert_eq!((kept["pluginID"].as_str(), kept["key"].as_str()), (Some("bellcraft"), Some("stroke")));
     assert!(kept["value"].as_str().unwrap().contains("width_profile"));
     // Our own import gets the line and its stroke back.
     let (bytes, warnings) = export(&doc, None).unwrap();
@@ -1315,7 +1315,7 @@ fn junk_style_definitions_and_orders_never_panic() {
     }
 }
 
-/// Local only (`FIGCRAFT_FIG_SAMPLES`): each sample's variables, modes, bindings, styles and style
+/// Local only (`BELLCRAFT_FIG_SAMPLES`): each sample's variables, modes, bindings, styles and style
 /// links come back the same after an export and another import.
 #[test]
 fn local_samples_keep_their_variables_and_styles() {
@@ -1548,7 +1548,7 @@ fn a_scaled_instance_keeps_reset_lists_above_a_changed_style_link() {
 /// The checkbox toggles the imported variable before choosing its status branch.
 #[test]
 fn checkbox_variable_and_conditional_actions_round_trip() {
-    use figcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
+    use bellcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
 
     let mut doc = Document::new("Checkbox");
     let page = doc.first_page().unwrap();
@@ -1619,7 +1619,7 @@ fn checkbox_variable_and_conditional_actions_round_trip() {
 /// An unrepresentable condition leaves other actions in the interaction intact.
 #[test]
 fn overdeep_conditional_is_omitted_without_losing_the_export() {
-    use figcraft_doc::proto::{ConditionalBlock, Expr, ExprOp, MAX_EXPR_DEPTH};
+    use bellcraft_doc::proto::{ConditionalBlock, Expr, ExprOp, MAX_EXPR_DEPTH};
 
     let mut doc = Document::new("Depth");
     let frame = doc.create(doc.first_page().unwrap(), NodeKind::Frame, "Trigger", 0.0, 0.0, 100.0, 100.0).unwrap();
@@ -1652,7 +1652,7 @@ fn overdeep_conditional_is_omitted_without_losing_the_export() {
 /// The longest conditions with a variable-reference leaf survive at each tested nesting level.
 #[test]
 fn conditional_expression_depth_boundary_round_trips() {
-    use figcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
+    use bellcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
 
     let conditional = |condition, action| Action::Conditional { blocks: vec![ConditionalBlock { condition, actions: vec![action] }] };
     let nested_action = |depth, operators, variable: String| {
@@ -1695,7 +1695,7 @@ fn conditional_expression_depth_boundary_round_trips() {
 
 #[test]
 fn instance_override_conditions_respect_the_kiwi_depth_limit() {
-    use figcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
+    use bellcraft_doc::proto::{ConditionalBlock, Expr, ExprOp};
 
     let (mut doc, [same, resized, _]) = sized();
     doc.variables.collections.push(Collection {

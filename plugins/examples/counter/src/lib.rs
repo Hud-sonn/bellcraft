@@ -6,7 +6,7 @@
 //! placeholder (API 14). Its menu's "Count by itself" (API 13) asks for a timer that adds a step
 //! every second while it's on.
 
-use figcraft_plugin_sdk::{Event, Input, Result, TextField, Value, Widget, close_ui, entry, json, render_widget, show_ui, widget_timer};
+use bellcraft_plugin_sdk::{Event, Input, Result, TextField, Value, Widget, close_ui, entry, json, render_widget, show_ui, widget_timer};
 
 /// The count stays within ± this.
 const LIMIT: i64 = 999_999;
@@ -198,7 +198,7 @@ mod tests {
         let v = view(&c(3), "Score");
         assert_eq!((v["children"][0]["children"][1]["text"].clone(), v["children"][2]["children"][1]["text"].clone()), (json!("Score"), json!("3")));
         let empty = &view(&c(3), " ")["children"][0]["children"][1];
-        assert_eq!((empty["text"].clone(), empty["placeholder"].clone()), (json!(""), json!(PLACEHOLDER)), "FigCraft shows the placeholder");
+        assert_eq!((empty["text"].clone(), empty["placeholder"].clone()), (json!(""), json!(PLACEHOLDER)), "BellCraft shows the placeholder");
         let long = view(&c(3), &"x\n".repeat(40))["children"][0]["children"][1]["text"].clone();
         assert_eq!(long.as_str().map(|s| (s.chars().count(), s.contains('\n'))), Some((LABEL_CHARS as usize, false)), "a label fits its field");
         assert_eq!(menu(&c(0))[2]["checked"], false);

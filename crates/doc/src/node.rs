@@ -11,8 +11,8 @@ use crate::shared::Shared;
 use crate::styles::{CollectionId, ModeId, StyleId, StyleRefs, VariableId};
 use crate::text::TextData;
 use crate::vector::VectorNetwork;
-use figcraft_color::{BlendMode, Color, Paint};
-use figcraft_geom::Affine;
+use bellcraft_color::{BlendMode, Color, Paint};
+use bellcraft_geom::Affine;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -259,7 +259,7 @@ impl DevStatus {
 pub struct Annotation {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
-    /// Pinned property ids ("width", "fill", "fontSize"…; `figcraft_engine::annotations` lists
+    /// Pinned property ids ("width", "fill", "fontSize"…; `bellcraft_engine::annotations` lists
     /// them). Unknown ids are kept and ignored.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub properties: Vec<String>,
@@ -271,7 +271,7 @@ pub struct Annotation {
 
 /// A main component (or component set) linked to the code component it is built as, in one
 /// language: Dev Mode shows the snippet its template makes instead of generated code
-/// (`figcraft_engine::code_connect`).
+/// (`bellcraft_engine::code_connect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CodeLink {
     /// `react`, `leptos`, `vue`, `swiftui`, `compose`, `arkui`, `flutter` or `raw`.
@@ -890,9 +890,9 @@ mod guides_key {
 /// `fig.file`); `fig.main` (an instance's pointer at its main) is not among them.
 pub const FIGMA_IDENTITY_KEYS: [&str; 3] = ["fig.guid", "fig.key", "fig.file"];
 
-/// The plugin-data key marking a layer whose name was given by hand (a rename): FigCraft's own
+/// The plugin-data key marking a layer whose name was given by hand (a rename): BellCraft's own
 /// bookkeeping, so renaming layers from their content keeps that name.
-pub const NAMED_BY_HAND_KEY: &str = "figcraft.named";
+pub const NAMED_BY_HAND_KEY: &str = "bellcraft.named";
 
 /// The plugin-data key a REST import leaves on a frame standing in for an instance of a library
 /// component the file doesn't hold: that component's library key (`fig.key` on the main). An
@@ -934,7 +934,7 @@ impl Node {
         self.docs_url.as_deref().map_or("", String::as_str)
     }
 
-    /// Drop the Figma identity of a pasted main from this layer: a copy FigCraft makes is not that
+    /// Drop the Figma identity of a pasted main from this layer: a copy BellCraft makes is not that
     /// main, and a second layer holding the identity would take later pastes. Keeps `fig.main`.
     pub fn drop_figma_identity(&mut self) {
         if self.plugin_data.contains_key("fig.main")
@@ -1054,17 +1054,17 @@ impl Node {
         (self.width, self.height)
     }
 
-    pub fn local_rect(&self) -> figcraft_geom::Rect {
-        figcraft_geom::Rect::new(0.0, 0.0, self.width, self.height)
+    pub fn local_rect(&self) -> bellcraft_geom::Rect {
+        bellcraft_geom::Rect::new(0.0, 0.0, self.width, self.height)
     }
 
     /// The box the layer takes under `xf`, as its group fits it: tight around a whole ellipse
     /// (the box of its turned rect would be much wider), the box of its rect for arcs and every
     /// other kind.
-    pub fn fit_box(&self, xf: Affine) -> figcraft_geom::Rect {
+    pub fn fit_box(&self, xf: Affine) -> bellcraft_geom::Rect {
         match &self.kind {
-            NodeKind::Ellipse { sweep, .. } if figcraft_geom::full_sweep(*sweep) => figcraft_geom::transform_ellipse_bbox(xf, self.local_rect()),
-            _ => figcraft_geom::transform_rect_bbox(xf, self.local_rect()),
+            NodeKind::Ellipse { sweep, .. } if bellcraft_geom::full_sweep(*sweep) => bellcraft_geom::transform_ellipse_bbox(xf, self.local_rect()),
+            _ => bellcraft_geom::transform_rect_bbox(xf, self.local_rect()),
         }
     }
 
@@ -1269,22 +1269,22 @@ impl Node {
 
     /// The page-space area this node paints itself under `world` (its children aside): its box
     /// grown by its strokes and glyphs, then by its effects (see [`Node::grow_by_effects`]).
-    pub fn own_paint_bounds(&self, world: Affine) -> figcraft_geom::Rect {
+    pub fn own_paint_bounds(&self, world: Affine) -> bellcraft_geom::Rect {
         self.own_bounds_with(world, SHADOW_BLUR_REACH)
     }
 
     /// [`Node::own_paint_bounds`] as an export frames it: drop shadows count as far as their blur
     /// radius (what the reference tool's exports and render bounds take in; the faint tail of the
     /// blur past it stays out).
-    pub fn own_export_bounds(&self, world: Affine) -> figcraft_geom::Rect {
+    pub fn own_export_bounds(&self, world: Affine) -> bellcraft_geom::Rect {
         self.own_bounds_with(world, 1.0)
     }
 
     /// [`Node::own_paint_bounds`] with drop shadows' blur reaching `blur` times their radius.
-    fn own_bounds_with(&self, world: Affine, blur: f64) -> figcraft_geom::Rect {
+    fn own_bounds_with(&self, world: Affine, blur: f64) -> bellcraft_geom::Rect {
         let o = self.outline_reach();
         let base = self.local_rect().inflate(o, o);
-        let grown = self.grow_by_effects_with(figcraft_geom::transform_rect_bbox(world, base), blur);
+        let grown = self.grow_by_effects_with(bellcraft_geom::transform_rect_bbox(world, base), blur);
         // A filled outline's spread grows in local units (see [`Node::outline_spreads`]): a box by
         // its spread all round, sharp corners' mitres anywhere within a circle of it.
         let [a, b, c, d, _, _] = world.as_coeffs();
@@ -1294,14 +1294,14 @@ impl Node {
             EffectKind::DropShadow(s) if outlined && s.spread.is_finite() && s.spread > 0.0 => {
                 let spread = effect_reach(s.spread);
                 let outline = if exact {
-                    figcraft_geom::transform_rect_bbox(world, base.inflate(spread, spread))
+                    bellcraft_geom::transform_rect_bbox(world, base.inflate(spread, spread))
                 } else {
                     let m = spread * SPREAD_MITER_LIMIT;
-                    figcraft_geom::transform_rect_bbox(world, base).inflate(m * a.hypot(c), m * b.hypot(d))
+                    bellcraft_geom::transform_rect_bbox(world, base).inflate(m * a.hypot(c), m * b.hypot(d))
                 };
                 let (g, (dx, dy)) = (layer + s.radius.abs() * blur, s.offset);
                 if g.is_finite() && dx.is_finite() && dy.is_finite() && outline.is_finite() {
-                    r.union(outline.inflate(g, g) + figcraft_geom::kurbo::Vec2::new(dx, dy))
+                    r.union(outline.inflate(g, g) + bellcraft_geom::kurbo::Vec2::new(dx, dy))
                 } else {
                     r
                 }
@@ -1315,17 +1315,17 @@ impl Node {
     /// shadow falling down adds room below and none above.
     /// Layer blurs and texture grow it by what they reach together, and drop shadows are cast from
     /// that (see [`Node::layer_effects_reach`]).
-    pub fn grow_by_effects(&self, b: figcraft_geom::Rect) -> figcraft_geom::Rect {
+    pub fn grow_by_effects(&self, b: bellcraft_geom::Rect) -> bellcraft_geom::Rect {
         self.grow_by_effects_with(b, SHADOW_BLUR_REACH)
     }
 
     /// [`Node::grow_by_effects`] as an export frames it (see [`Node::own_export_bounds`]).
-    pub fn grow_by_export_effects(&self, b: figcraft_geom::Rect) -> figcraft_geom::Rect {
+    pub fn grow_by_export_effects(&self, b: bellcraft_geom::Rect) -> bellcraft_geom::Rect {
         self.grow_by_effects_with(b, 1.0)
     }
 
     /// [`Node::grow_by_effects`] with drop shadows' blur reaching `blur` times their radius.
-    fn grow_by_effects_with(&self, b: figcraft_geom::Rect, blur: f64) -> figcraft_geom::Rect {
+    fn grow_by_effects_with(&self, b: bellcraft_geom::Rect, blur: f64) -> bellcraft_geom::Rect {
         let miter = self.spread_miter_reach();
         let layer = self.layer_effects_reach();
         let moved = if layer > 0.0 { b.inflate(layer, layer) } else { b };
@@ -1334,7 +1334,7 @@ impl Node {
                 let g = s.radius.abs() * blur + self.shadow_spread(s).max(0.0) + miter;
                 let (dx, dy) = s.offset;
                 if g.is_finite() && dx.is_finite() && dy.is_finite() {
-                    r.union(moved.inflate(g, g) + figcraft_geom::kurbo::Vec2::new(dx, dy))
+                    r.union(moved.inflate(g, g) + bellcraft_geom::kurbo::Vec2::new(dx, dy))
                 } else {
                     r
                 }
@@ -1416,7 +1416,7 @@ impl Node {
     fn outline_mitres_end_on_its_box(&self) -> bool {
         match self.kind {
             NodeKind::Rectangle | NodeKind::Section { .. } => true,
-            NodeKind::Ellipse { sweep, .. } => figcraft_geom::full_sweep(sweep),
+            NodeKind::Ellipse { sweep, .. } => bellcraft_geom::full_sweep(sweep),
             _ => self.kind.is_frame_like(),
         }
     }

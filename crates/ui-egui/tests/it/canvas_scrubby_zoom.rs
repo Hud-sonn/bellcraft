@@ -3,8 +3,8 @@
 //! Windows/Linux Ctrl + Space tap shortcut (`select.area`).
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2};
-use figcraft_engine::Session;
-use figcraft_ui_egui::{FigApp, NoServices};
+use bellcraft_engine::Session;
+use bellcraft_ui_egui::{FigApp, NoServices};
 use serde_json::json;
 
 struct Frames {
@@ -17,7 +17,7 @@ impl Frames {
     fn new() -> Self {
         let mut session = Session::new();
         session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 300, "height": 200})).unwrap();
-        let mut f = Frames { ctx: figcraft_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
+        let mut f = Frames { ctx: bellcraft_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
         for _ in 0..3 {
             f.frame(vec![], Modifiers::NONE);
         }
@@ -273,12 +273,12 @@ fn scrubby_zoom_starts_when_space_releases_in_press_frame_and_stops_on_page_swit
 #[test]
 fn scrubby_zoom_takes_priority_over_prototype_handle_while_plain_drag_connects() {
     let mut session = Session::new();
-    let a = figcraft_engine::params::id_of(&session.execute("frame.create", &json!({"x": 0, "y": 0, "width": 150, "height": 150})).unwrap()["id"])
+    let a = bellcraft_engine::params::id_of(&session.execute("frame.create", &json!({"x": 0, "y": 0, "width": 150, "height": 150})).unwrap()["id"])
         .unwrap();
     session.execute("frame.create", &json!({"x": 260, "y": 0, "width": 150, "height": 150})).unwrap();
     session.execute("select.set", &json!({"ids": [a.0]})).unwrap();
-    let mut u = Frames { ctx: figcraft_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
-    u.app.ui.right_tab = figcraft_ui_egui::RightTab::Prototype;
+    let mut u = Frames { ctx: bellcraft_ui_egui::framework::headless_context(), app: FigApp::new(session, Box::new(NoServices)), time: 0.0 };
+    u.app.ui.right_tab = bellcraft_ui_egui::RightTab::Prototype;
     for _ in 0..3 {
         u.frame(vec![], Modifiers::NONE);
     }

@@ -3,7 +3,7 @@
 //! Adapted from `veil-portmap` (Veil, MIT OR Apache-2.0, same author).
 //!
 //! Purpose: everything here reads text a device on the local network sent, so it is pure,
-//! tested, and strict. Only the few elements FigCraft needs are read; this is not a general XML
+//! tested, and strict. Only the few elements BellCraft needs are read; this is not a general XML
 //! parser, and it does not need to be: unknown elements and namespaces are skipped.
 //!
 //! Invariants:

@@ -3,7 +3,7 @@ use super::{
     Brush, Color32, Document, FigApp, Icon, Id, Lead, NodeId, NodeKind, Pos2, Rect, Stroke, StrokeAlign, StrokeCap, StrokeJoin, StrokeProps, Tokens,
     Ui, Value, WidthPoint, WidthPreset, WidthProfile, a11y, common, icons, json, pos2, tr, widgets,
 };
-use figcraft_doc::DynamicStroke;
+use bellcraft_doc::DynamicStroke;
 
 /// A width profile drawn as a filled band across `rect` (thickest point = full height); `None`
 /// draws a uniform stroke.
@@ -76,7 +76,7 @@ fn width_profile_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], profile: Opt
             && let Some(p) = custom
         {
             let pts: Vec<Value> =
-                p.points.iter().rev().map(|q| figcraft_engine::cmd::props::width_point_json(&WidthPoint { t: 1.0 - q.t, ..*q })).collect();
+                p.points.iter().rev().map(|q| bellcraft_engine::cmd::props::width_point_json(&WidthPoint { t: 1.0 - q.t, ..*q })).collect();
             app.run("stroke.widthProfile", json!({"ids": ids, "points": pts}));
         }
     });
@@ -84,13 +84,13 @@ fn width_profile_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], profile: Opt
 
 /// A brush drawn along a short line across `rect`, as outlines (egui fills only convex shapes).
 pub(crate) fn brush_art(painter: &egui::Painter, rect: Rect, brush: &Brush, col: Color32) {
-    use figcraft_geom::kurbo::{self, PathEl};
-    let mut line = figcraft_geom::BezPath::new();
+    use bellcraft_geom::kurbo::{self, PathEl};
+    let mut line = bellcraft_geom::BezPath::new();
     line.move_to((0.0, 0.0));
     line.line_to((f64::from(rect.width()), 0.0));
     let props = StrokeProps { weight: f64::from(rect.height()), align: StrokeAlign::Center, brush: Some(brush.clone()), ..Default::default() };
-    let Some(out) = figcraft_pathops::brush::outline(&line, props.weight, &props, brush) else { return };
-    for sub in figcraft_geom::split_subpaths(&out) {
+    let Some(out) = bellcraft_pathops::brush::outline(&line, props.weight, &props, brush) else { return };
+    for sub in bellcraft_geom::split_subpaths(&out) {
         let mut pts = Vec::new();
         kurbo::flatten(sub.iter(), 0.25, |el| {
             if let PathEl::MoveTo(p) | PathEl::LineTo(p) = el {
@@ -104,7 +104,7 @@ pub(crate) fn brush_art(painter: &egui::Painter, rect: Rect, brush: &Brush, col:
 /// Stroke settings ▸ Brush: a plain stroke, a stretch brush or a scatter brush, each with its look,
 /// and a scatter brush's spacing and jitter.
 fn brush_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], brush: Option<Option<Brush>>) {
-    use figcraft_pathops::brush::{PRESETS, preset};
+    use bellcraft_pathops::brush::{PRESETS, preset};
     let t = Tokens::get(ui.ctx());
     let label = match &brush {
         None => tr("Mixed"),
@@ -153,7 +153,7 @@ fn brush_row(app: &mut FigApp, ui: &mut Ui, ids: &[NodeId], brush: Option<Option
     });
     // A scatter brush's spacing and jitter.
     let Some(Some(b)) =
-        brush.filter(|b| b.as_ref().and_then(|b| preset(&b.preset)).is_some_and(|p| p.kind == figcraft_pathops::brush::BrushKind::Scatter))
+        brush.filter(|b| b.as_ref().and_then(|b| preset(&b.preset)).is_some_and(|p| p.kind == bellcraft_pathops::brush::BrushKind::Scatter))
     else {
         return;
     };
@@ -284,7 +284,7 @@ fn setting_rows<T: Clone, const N: usize>(
 }
 
 /// Dash pattern `dashes` with its first dash (`i` 0) or first gap (`i` 1) set to `v`, or both while
-/// they are `linked`. A lone value is both (`figcraft_pathops::width::dash_pattern` draws odd
+/// they are `linked`. A lone value is both (`bellcraft_pathops::width::dash_pattern` draws odd
 /// lengths repeated), so `[5]` is written out as `[5, 5]` first and only the edited entry changes.
 fn set_dash(dashes: &[f64], i: usize, v: f64, linked: bool) -> Vec<f64> {
     let mut d = if dashes.is_empty() { vec![4.0] } else { dashes.to_vec() };

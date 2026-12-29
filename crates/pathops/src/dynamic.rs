@@ -7,8 +7,8 @@
 
 use crate::brush::rand;
 use crate::width::{self, MAX_WIDTH_SAMPLES, Polyline, polylines};
-use figcraft_doc::{DynamicStroke, StrokeProps};
-use figcraft_geom::kurbo::{BezPath, Point, Vec2};
+use bellcraft_doc::{DynamicStroke, StrokeProps};
+use bellcraft_geom::kurbo::{BezPath, Point, Vec2};
 
 /// The most knots one subpath wobbles through; a denser frequency spreads them out.
 const MAX_KNOTS: usize = 5_000;

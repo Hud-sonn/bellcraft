@@ -1,4 +1,4 @@
-use figcraft_doc::{LetterSpacing, LineHeight, TextAlignH, TextCase, TextData, TextDecoration};
+use bellcraft_doc::{LetterSpacing, LineHeight, TextAlignH, TextCase, TextData, TextDecoration};
 
 use super::{blocks::parts, number, px, quoted};
 
@@ -20,7 +20,7 @@ pub(super) fn apply(text: &mut TextData, key: &str, value: &str) -> Option<()> {
             let mut families = parts(value, b',').map(quoted);
             let first = families.next()?;
             style.font_family =
-                if figcraft_text::has_family(first) { first } else { families.find(|f| figcraft_text::has_family(f)).unwrap_or(first) }.to_owned();
+                if bellcraft_text::has_family(first) { first } else { families.find(|f| bellcraft_text::has_family(f)).unwrap_or(first) }.to_owned();
         }
         "font-size" => style.font_size = px(value).filter(|n| *n > 0.0)?,
         "font-style" => {

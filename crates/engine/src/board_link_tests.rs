@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::ClientMsg;
-use figcraft_color::PaintKind;
-use figcraft_doc::{BoardItem, NodeId, NodeKind};
+use bellcraft_collab::message::ClientMsg;
+use bellcraft_color::PaintKind;
+use bellcraft_doc::{BoardItem, NodeId, NodeKind};
 use serde_json::json;
 
 use crate::board::web_address;
@@ -202,7 +202,7 @@ fn a_page_that_cant_be_reached_leaves_the_card_and_open_link_asks_the_window() {
 #[test]
 fn a_preview_shows_the_pages_description_as_one_line_under_the_title() {
     // Measured and drawn with a system font when there is one (no craft-fonts here).
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let long = "A description that goes on and on about the page, far longer than one line of a link card can show. ".repeat(3);
     let html = format!(
         r#"<head><meta name="description" content="The plain one"><meta property="og:title" content="Post">
@@ -236,11 +236,11 @@ fn a_preview_shows_the_pages_description_as_one_line_under_the_title() {
     assert!(title.y1 <= line.y0 && line.y1 <= site.y0, "between the title and the site");
     // Where the glyphs lay out (CI has no fonts), what the line paints (the card drawn with it and
     // without it) is one line's ink between the title and the site, inside the line's width.
-    if figcraft_text::layout_node(d.node(kids[1]).unwrap()).is_some_and(|(l, _)| !l.glyphs.is_empty()) {
+    if bellcraft_text::layout_node(d.node(kids[1]).unwrap()).is_some_and(|(l, _)| !l.glyphs.is_empty()) {
         let area = d.world_bounds(c).unwrap();
         let mut hidden = d.clone();
         hidden.get_mut(kids[1]).unwrap().opacity = 0.0;
-        let [with, without] = [d, &hidden].map(|d| figcraft_render::render_area(d, &[c], area, 2.0).unwrap());
+        let [with, without] = [d, &hidden].map(|d| bellcraft_render::render_area(d, &[c], area, 2.0).unwrap());
         let painted: Vec<(f64, f64)> = (0..with.height())
             .flat_map(|y| (0..with.width()).map(move |x| (x, y)))
             .filter(|(x, y)| with.pixel(*x, *y) != without.pixel(*x, *y))
@@ -534,7 +534,7 @@ fn diagnostics_keep_addresses_and_tokens_out_of_the_log() {
     s.execute("board.linkPreview", &json!({"id": c})).unwrap();
 
     // A background library request that fails with no library cached.
-    let link = "figcraft://join?host=h:1&file=f&token=SECRETTOKEN";
+    let link = "bellcraft://join?host=h:1&file=f&token=SECRETTOKEN";
     s.library_answer(link, Err(format!("couldn't reach {link}")));
 
     let messages = logged_here();
@@ -543,7 +543,7 @@ fn diagnostics_keep_addresses_and_tokens_out_of_the_log() {
     assert!(picture.len() == 1 && picture[0].contains("img.example.org"), "{messages:?}");
     assert_eq!(library.len(), 1, "{messages:?}");
     for m in picture.iter().chain(library.iter()) {
-        for secret in ["private", "cat.png", "SECRET", "pw@", "8443", "token", "figcraft://"] {
+        for secret in ["private", "cat.png", "SECRET", "pw@", "8443", "token", "bellcraft://"] {
             assert!(!m.contains(secret), "{secret} leaked: {m}");
         }
     }

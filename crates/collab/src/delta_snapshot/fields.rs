@@ -6,10 +6,10 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_doc::color::{BlendMode, Paint, PaintKind};
-use figcraft_doc::geom::Affine;
-use figcraft_doc::proto::{Interaction, Overflow, ScrollPosition};
-use figcraft_doc::{
+use bellcraft_doc::color::{BlendMode, Paint, PaintKind};
+use bellcraft_doc::geom::Affine;
+use bellcraft_doc::proto::{Interaction, Overflow, ScrollPosition};
+use bellcraft_doc::{
     Annotation, AutoLayout, BoardItem, BoolOp, ChildLayout, CodeLink, CollectionId, Constraints, Corners, DevResource, DevStatus, Effect,
     ExportSetting, Guide, LayoutGrid, MaskType, Measurement, ModeId, Node, NodeGuid, NodeKind, Region, Repeat, Segment, Shared, StrokeProps,
     StyleRefs, VariableId, VectorNetwork, Vertex,
@@ -127,7 +127,7 @@ delta_fields! {
     ]
 }
 
-/// Fails to compile if a new field is added to `figcraft_doc::Node` without updating `delta_fields!`.
+/// Fails to compile if a new field is added to `bellcraft_doc::Node` without updating `delta_fields!`.
 #[allow(dead_code)]
 fn every_node_field_visited(n: &Node) {
     let Node {

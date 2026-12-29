@@ -7,8 +7,8 @@
 //! import: panel images that call the plugin back, team libraries, requests that send data;
 //! version 13 `widget_timer`)
 //!
-//! The module exports its `memory` and `figcraft_run(input_len: i32) -> i32`. Host functions are
-//! imported from the module `figcraft`; strings are UTF-8 `(ptr, len)` pairs in the plugin's memory.
+//! The module exports its `memory` and `bellcraft_run(input_len: i32) -> i32`. Host functions are
+//! imported from the module `bellcraft`; strings are UTF-8 `(ptr, len)` pairs in the plugin's memory.
 //!
 //! | Import | Signature | Does |
 //! |---|---|---|
@@ -29,7 +29,7 @@
 //! | `http_request` | `(ptr, len) -> i32` | Requests a web address the manifest allows (`permissions.network`): `{"url", "method"}` as JSON, and from API 12 `headers` (`{name: value}`) and `body` (text) or `bodyBase64`. 0: the reply holds the response JSON; 1: refused or failed, the reply says why. |
 //! | `widget_timer` | `(ptr, len) -> i32` | Asks for the widget being called back to be called back again later: a [`WidgetTimer`] as JSON. 1: invalid or too many, the reply says why. |
 //!
-//! When `figcraft_run` starts, the reply holds the input JSON (`input_len` bytes):
+//! When `bellcraft_run` starts, the reply holds the input JSON (`input_len` bytes):
 //! `{"api", "command", "params", "selection"}`, plus `event` and `values` when a panel calls the
 //! plugin back, or `widget` (`{id, state, event}`) when a widget does. It returns 0 on success; anything else fails the run.
 //!
@@ -46,9 +46,9 @@ use crate::manifest::Panel;
 use crate::widget::{MAX_TIMERS, WidgetRender, WidgetTimer};
 
 /// The module host functions are imported from.
-pub const IMPORT_MODULE: &str = "figcraft";
+pub const IMPORT_MODULE: &str = "bellcraft";
 /// The exported entry point.
-pub const ENTRY: &str = "figcraft_run";
+pub const ENTRY: &str = "bellcraft_run";
 
 #[cfg(not(target_arch = "wasm32"))]
 /// The host functions: (name, params, results), all i32.
@@ -301,8 +301,8 @@ fn func_type(params: usize, results: usize) -> FuncType {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// Compile and check a module: its size, that it imports only FigCraft's host functions (no WASI)
-/// and exports `memory` and `figcraft_run`.
+/// Compile and check a module: its size, that it imports only BellCraft's host functions (no WASI)
+/// and exports `memory` and `bellcraft_run`.
 pub fn check_module(bytes: &[u8], limits: &Limits) -> Result<(), PluginError> {
     compile(&engine(), bytes, limits).map(|_| ())
 }
@@ -325,7 +325,7 @@ fn compile(engine: &Engine, bytes: &[u8], limits: &Limits) -> Result<Module, Plu
             }
             (None, _) => {
                 return Err(PluginError::InvalidModule(format!(
-                    "it imports `{}.{}`, which FigCraft doesn't provide (plugins get no file system, network or clock)",
+                    "it imports `{}.{}`, which BellCraft doesn't provide (plugins get no file system, network or clock)",
                     imp.module(),
                     imp.name()
                 )));
@@ -343,7 +343,7 @@ fn compile(engine: &Engine, bytes: &[u8], limits: &Limits) -> Result<Module, Plu
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// Run a plugin module once: `input` is the JSON handed to `figcraft_run`.
+/// Run a plugin module once: `input` is the JSON handed to `bellcraft_run`.
 pub fn run(bytes: &[u8], input: &str, limits: &Limits, host: &mut dyn Host) -> Result<RunOutput, PluginError> {
     Instance::new(bytes, limits)?.call(input, host)
 }
@@ -380,7 +380,7 @@ impl Instance {
         Ok(Self { store, entry })
     }
 
-    /// Call `figcraft_run` with `input`, with the full limits. Host calls that need `host` pause
+    /// Call `bellcraft_run` with `input`, with the full limits. Host calls that need `host` pause
     /// the plugin, are answered here and resume it.
     pub fn call(&mut self, input: &str, host: &mut dyn Host) -> Result<RunOutput, PluginError> {
         let limits = self.store.data().limits;
@@ -448,12 +448,12 @@ fn abort(caller: &mut Ctx<'_>, err: PluginError) -> wasmi::Error {
 }
 
 /// Pause the plugin until the host answers `request`.
-// shortcut: a host function tail-called (`return_call`) from `figcraft_run` itself can't be
+// shortcut: a host function tail-called (`return_call`) from `bellcraft_run` itself can't be
 // resumed and fails the run; fine for compiled plugins, which don't do that.
 #[cfg(not(target_arch = "wasm32"))]
 fn ask(caller: &mut Ctx<'_>, request: Request) -> wasmi::Error {
     caller.data_mut().request = Some(request);
-    wasmi::Error::new("a host function was called outside figcraft_run")
+    wasmi::Error::new("a host function was called outside bellcraft_run")
 }
 
 #[cfg(not(target_arch = "wasm32"))]

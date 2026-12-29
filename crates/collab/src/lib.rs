@@ -1,4 +1,4 @@
-//! Real-time collaboration core for FigCraft: the synced object/property model over
+//! Real-time collaboration core for BellCraft: the synced object/property model over
 //! [`Document`], change sets, the session server's ordering and validation, the client's
 //! optimistic state, and the wire messages. Pure library: no networking, no UI (the WebSocket
 //! transport comes on top). The design is `docs/collab-protocol.md`.
@@ -45,7 +45,7 @@ pub use change::{Change, DocProp, Entry, Json, Prop};
 pub use client::{Client, HISTORY_LIMIT};
 pub use diff::{Diff, diff, diff_restoring};
 pub use docprops::{hashed_images, hashes_to, put_images};
-pub use figcraft_doc::{Document, NodeGuid, NodeId};
+pub use bellcraft_doc::{Document, NodeGuid, NodeId};
 pub use history::{BatchKind, Notice};
 pub use message::{
     Accepted, Access, BranchEvent, BranchReq, BranchStatus, BranchVersionEvent, BranchVersionReq, CatchUp, ClientMsg, EditingText, Hello, Peer,

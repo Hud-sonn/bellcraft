@@ -4,7 +4,7 @@
 //! resolves back to a row, and a press outside the panel closes it.
 
 use egui::{Event, Key, Modifiers, Pos2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -19,7 +19,7 @@ fn palette_runs_record_recents_newest_first_and_capped() {
         crate::menus::run_action(&mut u.app, &format!("command:{id}"));
     }
     let r = &u.app.session.prefs.recent_actions;
-    assert_eq!(r.len(), figcraft_engine::MAX_RECENT_ACTIONS, "recents are capped: {r:?}");
+    assert_eq!(r.len(), bellcraft_engine::MAX_RECENT_ACTIONS, "recents are capped: {r:?}");
     assert_eq!(r[0], "command:view.zoomIn", "a re-run moves to the front: {r:?}");
     assert_eq!(r.iter().filter(|k| k.as_str() == "command:view.zoomIn").count(), 1, "no duplicates: {r:?}");
     assert!(!r.contains(&"command:view.zoomOut".to_string()), "the oldest drops out: {r:?}");
@@ -77,7 +77,7 @@ fn gone_entries_drop_out_of_recents() {
 #[test]
 fn used_plugin_resolves_to_a_recent_row() {
     let mut u = Ui::new(Session::new());
-    let plugin: figcraft_engine::plugins::InstalledPlugin = serde_json::from_value(json!({
+    let plugin: bellcraft_engine::plugins::InstalledPlugin = serde_json::from_value(json!({
         "manifest": {
             "id": "dev.local.solar-icons",
             "name": "Solar icons",
@@ -127,10 +127,10 @@ fn rows(groups: &[(String, Vec<crate::menus::ActionRow>)]) -> Vec<&crate::menus:
 /// A search reaches commands no menu lists (in an "Other" group), not just menu items.
 #[test]
 fn search_covers_every_command() {
-    let menu = figcraft_engine::catalog::MENU;
-    let spec = figcraft_engine::all_commands()
+    let menu = bellcraft_engine::catalog::MENU;
+    let spec = bellcraft_engine::all_commands()
         .iter()
-        .find(|c| !menu.iter().any(|m| m.id == c.id) && !figcraft_engine::cmd::needs_params(c.id))
+        .find(|c| !menu.iter().any(|m| m.id == c.id) && !bellcraft_engine::cmd::needs_params(c.id))
         .expect("a command no menu lists that runs without parameters");
     let groups = crate::menus::command_sections(spec.id);
     let key = format!("command:{}", spec.id);
@@ -249,10 +249,10 @@ fn a_search_offers_only_what_runs_and_one_row_per_label() {
         let same = |l: &str| l.trim().trim_end_matches(['…', '.']).trim_end().to_lowercase();
         for (key, label) in &found {
             let id = key.trim_start_matches("command:");
-            if figcraft_engine::catalog::MENU.iter().any(|m| m.id == id) {
+            if bellcraft_engine::catalog::MENU.iter().any(|m| m.id == id) {
                 continue;
             }
-            assert!(!figcraft_engine::cmd::needs_params(id), "{q:?} offers {id}, which needs parameters");
+            assert!(!bellcraft_engine::cmd::needs_params(id), "{q:?} offers {id}, which needs parameters");
             let twins = found.iter().filter(|(_, l)| same(l) == same(label)).count();
             assert_eq!(twins, 1, "{q:?} offers {label:?} twice: {found:?}");
         }
@@ -267,13 +267,13 @@ fn a_layer_id_or_link_selects_that_layer() {
     let mut u = Ui::new(Session::new());
     let s = &mut u.app.session;
     let first = s.page().unwrap();
-    let second = figcraft_doc::NodeId(s.execute("page.add", &json!({})).unwrap()["id"].as_u64().unwrap());
+    let second = bellcraft_doc::NodeId(s.execute("page.add", &json!({})).unwrap()["id"].as_u64().unwrap());
     let v = s.execute("shape.rectangle", &json!({"x": 5000, "y": 4000, "width": 30, "height": 30})).unwrap();
-    let layer = figcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let layer = bellcraft_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("page.select", &json!({"id": first.0})).unwrap();
     s.execute("select.set", &json!({"ids": []})).unwrap();
     // An empty page named with a hyphen is a divider: no page to open.
-    let divider = figcraft_doc::NodeId(s.execute("page.add", &json!({})).unwrap()["id"].as_u64().unwrap());
+    let divider = bellcraft_doc::NodeId(s.execute("page.add", &json!({})).unwrap()["id"].as_u64().unwrap());
     s.execute("page.rename", &json!({"id": divider.0, "name": "-"})).unwrap();
     s.execute("page.select", &json!({"id": first.0})).unwrap();
     // Where the first page was left, which coming back to it restores.
@@ -295,8 +295,8 @@ fn a_layer_id_or_link_selects_that_layer() {
         let first_row = rows(&crate::menus::palette_sections(&u.app, &q, crate::menus::PaletteTab::All)).first().map(|r| r.key.clone());
         assert_eq!(first_row, Some(format!("layer:{}", layer.0)), "{q:?} offers the layer first");
     }
-    let words = [format!("ratio 16:{}", layer.0), format!("x{}", layer.0), format!("figcraft://node/0:{}", layer.0), divider.0.to_string()];
-    for q in ["999999", "figcraft://node/999999", "zoom"].into_iter().map(String::from).chain(words) {
+    let words = [format!("ratio 16:{}", layer.0), format!("x{}", layer.0), format!("bellcraft://node/0:{}", layer.0), divider.0.to_string()];
+    for q in ["999999", "bellcraft://node/999999", "zoom"].into_iter().map(String::from).chain(words) {
         let keys: Vec<String> =
             rows(&crate::menus::palette_sections(&u.app, &q, crate::menus::PaletteTab::All)).iter().map(|r| r.key.clone()).collect();
         assert!(keys.iter().all(|k| !k.starts_with("layer:")), "{q:?} offers no layer: {keys:?}");
@@ -332,13 +332,13 @@ fn a_layer_id_or_link_selects_that_layer() {
 /// the library is disabled the search no longer offers it.
 #[test]
 fn the_assets_search_places_an_enabled_librarys_component() {
-    use figcraft_doc::NodeKind;
+    use bellcraft_doc::NodeKind;
     let mut lib = Session::new();
     lib.execute("file.rename", &json!({"name": "Kit"})).unwrap();
     let f = lib.execute("frame.create", &json!({"x": 0, "y": 0, "width": 60, "height": 60, "name": "Kit card"})).unwrap();
     lib.execute("component.create", &json!({"ids": [f["id"]]})).unwrap();
     lib.execute("library.publish", &json!({})).unwrap();
-    let path = std::env::temp_dir().join(format!("figcraft-ui-palette-library-{}-{:?}.figcraft", std::process::id(), std::thread::current().id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-ui-palette-library-{}-{:?}.bellcraft", std::process::id(), std::thread::current().id()));
     lib.execute("file.saveAs", &json!({"path": path.to_string_lossy()})).unwrap();
 
     let mut u = Ui::new(Session::new());
@@ -352,7 +352,7 @@ fn the_assets_search_places_an_enabled_librarys_component() {
     let hits = found(&u);
     assert_eq!(hits.len(), 1, "the library's component is found: {hits:?}");
     assert_eq!(hits[0].0, "Kit", "under its library's name");
-    let instances = |u: &Ui| -> Vec<figcraft_doc::NodeId> {
+    let instances = |u: &Ui| -> Vec<bellcraft_doc::NodeId> {
         let doc = u.app.session.doc().unwrap();
         doc.subtree(u.app.session.page().unwrap())
             .into_iter()
@@ -386,7 +386,7 @@ fn the_assets_search_places_an_enabled_librarys_component() {
 /// same place, no new layer, one undo restores it. A plain Enter still inserts a new instance.
 #[test]
 fn a_modifier_confirm_swaps_the_selected_instance() {
-    use figcraft_doc::NodeKind;
+    use bellcraft_doc::NodeKind;
     let mut u = Ui::new(Session::new());
     let s = &mut u.app.session;
     let mut component = |name: &str, x: i32| {
@@ -394,7 +394,7 @@ fn a_modifier_confirm_swaps_the_selected_instance() {
         s.execute("component.create", &json!({"ids": [f["id"]]})).unwrap()["id"].as_u64().unwrap()
     };
     let (alpha, beta) = (component("Alpha", 0), component("Beta", 100));
-    let inst = figcraft_doc::NodeId(s.execute("instance.place", &json!({"component": alpha, "x": 3000, "y": 3000})).unwrap()["id"].as_u64().unwrap());
+    let inst = bellcraft_doc::NodeId(s.execute("instance.place", &json!({"component": alpha, "x": 3000, "y": 3000})).unwrap()["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [inst.0]})).unwrap();
     let state = |u: &Ui| {
         let doc = u.app.session.doc().unwrap();
@@ -431,7 +431,7 @@ fn a_modifier_confirm_swaps_the_selected_instance() {
         assert!(u.app.ui.palette.is_none(), "confirming closes the palette");
     };
     let swap =
-        if crate::shortcuts::platform() == figcraft_engine::keymap::Platform::Mac { Modifiers::ALT } else { Modifiers::CTRL | Modifiers::COMMAND };
+        if crate::shortcuts::platform() == bellcraft_engine::keymap::Platform::Mac { Modifiers::ALT } else { Modifiers::CTRL | Modifiers::COMMAND };
     confirm(&mut u, swap);
     let (main1, count1, at1) = state(&u);
     assert_eq!(main1, beta, "the selected instance now uses the chosen component");
@@ -487,7 +487,7 @@ fn compact_labels_match_the_nested_layer_font() {
     let mut s = Session::new();
     // Keep the frame off canvas so its name is painted only in the layer tree.
     let frame = s.execute("frame.create", &json!({"x": -10000, "y": 0, "width": 100, "height": 40, "props": {"name": "Outer layer"}})).unwrap();
-    let frame = figcraft_doc::NodeId(frame["id"].as_u64().unwrap());
+    let frame = bellcraft_doc::NodeId(frame["id"].as_u64().unwrap());
     crate::layers_wide_names_tests::named(&mut s, "Nested layer", Some(frame));
     let mut u = Ui::new(s);
     u.app.ui.expanded.insert(frame);
@@ -498,6 +498,6 @@ fn compact_labels_match_the_nested_layer_font() {
     assert_eq!(painted_font(&mut u, "Zoom in"), font);
     u.app.ui.palette = None;
     u.app.ui.shortcuts_panel = true;
-    u.app.ui.shortcuts_tab = figcraft_engine::keymap::Group::Selection;
+    u.app.ui.shortcuts_tab = bellcraft_engine::keymap::Group::Selection;
     assert_eq!(painted_font(&mut u, "Selection"), font);
 }

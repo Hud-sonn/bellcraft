@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use egui::{CornerRadius, Id, Rect, Response, Sense, Ui, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::board::{StickerLibrary, StickerRef};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::board::{StickerLibrary, StickerRef};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -74,16 +74,16 @@ impl Stickers {
         let query: String = ctx.data(|d| d.get_temp(query_id())).unwrap_or_default();
         // Only the libraries read already (the app re-reads them now and then): no file is looked
         // at while drawing.
-        let all = figcraft_engine::board::sticker_libraries(&mut app.session, false, None);
-        let libraries = figcraft_engine::board::matching_stickers(&all, &query);
+        let all = bellcraft_engine::board::sticker_libraries(&mut app.session, false, None);
+        let libraries = bellcraft_engine::board::matching_stickers(&all, &query);
         let recents =
-            if query.trim().is_empty() { figcraft_engine::board::recent_stickers(&app.session.prefs.sticker_recents, &all) } else { Vec::new() };
+            if query.trim().is_empty() { bellcraft_engine::board::recent_stickers(&app.session.prefs.sticker_recents, &all) } else { Vec::new() };
         Stickers { query, recents, libraries, all }
     }
 
     /// Whether built-in sticker `label` (its name as shown) shows for the search.
     pub(crate) fn shows(&self, label: &str) -> bool {
-        figcraft_engine::board::sticker_matches(label, &self.query)
+        bellcraft_engine::board::sticker_matches(label, &self.query)
     }
 
     /// Whether nothing at all matches the search (`builtin`: built-in stickers that match).
@@ -232,7 +232,7 @@ fn heading(ui: &mut Ui, r: Rect, name: &str, rtl: bool, t: &Tokens) {
 
 /// What a sticker cell shows.
 enum Art {
-    Builtin(figcraft_doc::Sticker),
+    Builtin(bellcraft_doc::Sticker),
     Image(egui::TextureHandle),
     /// Not rendered yet, or it renders to nothing.
     None,

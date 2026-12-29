@@ -1,9 +1,9 @@
 //! Repeat on a group: its layers draw again around a circle or along a line, in PNG and SVG as on
 //! the canvas, through a save and reopen; Apply makes the copies real layers in one undo step.
 
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::Session;
-use figcraft_render::render_node;
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::Session;
+use bellcraft_render::render_node;
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
@@ -45,7 +45,7 @@ fn changed(a: &[u8], b: &[u8]) -> usize {
 }
 
 fn svg(doc: &Document, g: NodeId) -> String {
-    figcraft_svg::export_svg(doc, &[g], &Default::default()).unwrap()
+    bellcraft_svg::export_svg(doc, &[g], &Default::default()).unwrap()
 }
 
 /// Apply `g`'s repeat in one undo step: the PNG export of `g` before and after is the same size,
@@ -78,7 +78,7 @@ fn a_repeat_draws_copies_and_apply_makes_them_real_in_one_undo_step() {
         assert!(f64::from(w) * f64::from(h) > own.width * own.height * 2.0, "{repeat}: the export takes in the copies");
 
         // Through a save and reopen.
-        let (back, _) = figcraft_format::load_bytes(&figcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
+        let (back, _) = bellcraft_format::load_bytes(&bellcraft_format::save_bytes(&doc, None).unwrap()).unwrap();
         assert_eq!(back.node(g).unwrap().repeat, own.repeat, "{repeat}");
         assert_eq!(png(&back, g), (w, h, drawn), "{repeat}: the reopened file draws the same");
 
@@ -214,20 +214,20 @@ fn an_export_expands_only_the_repeats_it_draws() {
     let many: Vec<NodeId> = (0..120).map(|i| shape(&mut s, "shape.rectangle", (100 + i, 0, 1, 1), json!({"fill": "#FF0000"}))).collect();
     let big = group(&mut s, &many, json!({"kind": "radial", "count": 1000, "offset": 100}));
     let doc = s.doc().unwrap();
-    assert!(figcraft_svg::try_export_svg(doc, &[big], &Default::default()).is_err(), "too many layers to write");
-    assert!(figcraft_svg::try_export_svg(doc, &[lone], &Default::default()).is_ok(), "an unrelated layer still exports");
-    assert!(figcraft_pdf::export_nodes_pdf(doc, &[lone]).is_ok());
+    assert!(bellcraft_svg::try_export_svg(doc, &[big], &Default::default()).is_err(), "too many layers to write");
+    assert!(bellcraft_svg::try_export_svg(doc, &[lone], &Default::default()).is_ok(), "an unrelated layer still exports");
+    assert!(bellcraft_pdf::export_nodes_pdf(doc, &[lone]).is_ok());
     // Hidden in what is exported, it isn't drawn either.
     let frame = id(&run(&mut s, "object.frameSelection", json!({"ids": [lone, big]}))["id"]);
     run(&mut s, "node.set", json!({"ids": [big], "props": {"visible": false}}));
     let exports = |doc: &Document, id: NodeId| {
-        figcraft_svg::try_export_svg(doc, &[id], &Default::default()).is_ok() && figcraft_pdf::export_nodes_pdf(doc, &[id]).is_ok()
+        bellcraft_svg::try_export_svg(doc, &[id], &Default::default()).is_ok() && bellcraft_pdf::export_nodes_pdf(doc, &[id]).is_ok()
     };
     assert!(exports(s.doc().unwrap(), frame));
     // Nor is a pattern paint that is switched off, or fully transparent.
     for paint in [
-        figcraft_color::Paint { visible: false, ..figcraft_color::Paint::pattern(big.0) },
-        figcraft_color::Paint { opacity: 0.0, ..figcraft_color::Paint::pattern(big.0) },
+        bellcraft_color::Paint { visible: false, ..bellcraft_color::Paint::pattern(big.0) },
+        bellcraft_color::Paint { opacity: 0.0, ..bellcraft_color::Paint::pattern(big.0) },
     ] {
         s.doc_mut().unwrap().get_mut(lone).unwrap().fills = vec![paint];
         assert!(exports(s.doc().unwrap(), lone));
@@ -245,8 +245,8 @@ fn an_export_expands_only_the_repeats_it_draws() {
 /// its copies into the cell the canvas draws: its own box, as without the repeat.
 #[test]
 fn an_svg_tiles_a_repeated_pattern_source_in_its_own_box() {
-    use figcraft_color::{Color, Paint, PaintKind};
-    use figcraft_doc::{NodeKind, Repeat, RepeatKind, TextData};
+    use bellcraft_color::{Color, Paint, PaintKind};
+    use bellcraft_doc::{NodeKind, Repeat, RepeatKind, TextData};
     let mut d = Document::new("pattern");
     let page = d.first_page().unwrap();
     let source = d.create(page, NodeKind::Group, "Source", 400.0, 0.0, 20.0, 20.0).unwrap();
@@ -263,11 +263,11 @@ fn an_svg_tiles_a_repeated_pattern_source_in_its_own_box() {
     d.get_mut(rect).unwrap().fills = vec![fill.clone()];
     let mut filled = vec![rect];
     // A machine without fonts draws no text.
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut td = TextData::new("H");
     td.style.font_size = 200.0;
     td.style.fills = Some(vec![fill]);
-    if figcraft_text::layout(&td, None, None).width > 0.0 {
+    if bellcraft_text::layout(&td, None, None).width > 0.0 {
         filled.push(d.create(page, NodeKind::Text(td.into()), "Text", 0.0, 220.0, 200.0, 240.0).unwrap());
     }
     let mut single = d.clone();
@@ -291,7 +291,7 @@ fn apply_keeps_the_cell_of_a_pattern_the_group_is_the_source_of() {
     // Turned about its own centre, a quarter at a time: the copies fill the same box.
     let source = group(&mut s, &[square, dot], json!({"kind": "radial", "count": 4, "offset": 0}));
     let filled = shape(&mut s, "shape.rectangle", (0, 0, 200, 200), json!({"fill": "#FFFFFF"}));
-    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![figcraft_color::Paint::pattern(source.0)];
+    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![bellcraft_color::Paint::pattern(source.0)];
     let before = png(s.doc().unwrap(), filled);
     run(&mut s, "object.applyRepeat", json!({"ids": [source]}));
     assert_eq!(s.doc().unwrap().node(source).unwrap().repeat, None);
@@ -314,7 +314,7 @@ fn apply_keeps_the_cell_of_a_pattern_the_group_is_the_source_of() {
     let source = group(&mut s, &[dot, square], json!({"kind": "radial", "count": 4, "offset": 0}));
     assert_eq!(s.doc().unwrap().node(source).unwrap().children.first(), Some(&dot));
     let filled = shape(&mut s, "shape.rectangle", (0, 0, 200, 200), json!({"fill": "#FFFFFF"}));
-    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![figcraft_color::Paint::pattern(source.0)];
+    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![bellcraft_color::Paint::pattern(source.0)];
     run(&mut s, "object.applyRepeat", json!({"ids": [source]}));
 
     // An auto layout frame hugging the group's height, as the source: laid out again around the
@@ -326,7 +326,7 @@ fn apply_keeps_the_cell_of_a_pattern_the_group_is_the_source_of() {
     run(&mut s, "layout.add", json!({"ids": [g, mark]}));
     let frame = s.doc().unwrap().node(g).unwrap().parent.unwrap();
     let filled = shape(&mut s, "shape.rectangle", (0, 0, 200, 200), json!({"fill": "#FFFFFF"}));
-    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![figcraft_color::Paint::pattern(frame.0)];
+    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![bellcraft_color::Paint::pattern(frame.0)];
     let doc = s.doc().unwrap().clone();
     assert!(s.execute("object.applyRepeat", &json!({"ids": [g]})).is_err());
     assert_eq!(s.doc().unwrap().node(frame), doc.node(frame));
@@ -406,7 +406,7 @@ fn repeats_in_instances_follow_their_main_component() {
 
 /// A file whose repeats are past the cap already (counts 100, 200 and 1000, nested): one rect.
 fn capped_file() -> (Session, [NodeId; 3]) {
-    use figcraft_doc::{NodeKind, Repeat, RepeatKind};
+    use bellcraft_doc::{NodeKind, Repeat, RepeatKind};
     let mut d = Document::new("capped");
     let mut parent = d.first_page().unwrap();
     let mut groups = [NodeId(0); 3];
@@ -499,8 +499,8 @@ fn nested_repeats_whose_copies_together_would_reach_past_the_number_range_are_re
     // A layer further in, in a frame at the group's corner, counts as well.
     let mut s = Session::new();
     let page = s.doc().unwrap().first_page().unwrap();
-    let frame = s.doc_mut().unwrap().create(page, figcraft_doc::NodeKind::Frame, "Frame", 0.0, 0.0, 40.0, 40.0).unwrap();
-    s.doc_mut().unwrap().create(frame, figcraft_doc::NodeKind::Rectangle, "Far", 1e308, 0.0, 10.0, 10.0).unwrap();
+    let frame = s.doc_mut().unwrap().create(page, bellcraft_doc::NodeKind::Frame, "Frame", 0.0, 0.0, 40.0, 40.0).unwrap();
+    s.doc_mut().unwrap().create(frame, bellcraft_doc::NodeKind::Rectangle, "Far", 1e308, 0.0, 10.0, 10.0).unwrap();
     let g = group(&mut s, &[frame], json!(null));
     let doc = s.doc().unwrap().clone();
     assert!(s.execute("node.set", &json!({"ids": [g], "props": far})).is_err(), "the layer in the frame overflows in the copy");
@@ -508,7 +508,7 @@ fn nested_repeats_whose_copies_together_would_reach_past_the_number_range_are_re
     // A group placed far off, its copies further still: beyond the range on the page.
     let mut s = Session::new();
     let page = s.doc().unwrap().first_page().unwrap();
-    let off = s.doc_mut().unwrap().create(page, figcraft_doc::NodeKind::Rectangle, "Off", 1e308, 0.0, 10.0, 10.0).unwrap();
+    let off = s.doc_mut().unwrap().create(page, bellcraft_doc::NodeKind::Rectangle, "Off", 1e308, 0.0, 10.0, 10.0).unwrap();
     let g = group(&mut s, &[off], json!(null));
     let doc = s.doc().unwrap().clone();
     assert!(s.execute("node.set", &json!({"ids": [g], "props": far})).is_err(), "the second copy is past the range on the page");
@@ -516,8 +516,8 @@ fn nested_repeats_whose_copies_together_would_reach_past_the_number_range_are_re
     // A plain frame moved far off moves the copies inside it with it: refused, the frame stays.
     let mut s = Session::new();
     let page = s.doc().unwrap().first_page().unwrap();
-    let holder = s.doc_mut().unwrap().create(page, figcraft_doc::NodeKind::Frame, "Holder", 0.0, 0.0, 100.0, 100.0).unwrap();
-    let inside = s.doc_mut().unwrap().create(holder, figcraft_doc::NodeKind::Rectangle, "Inside", 0.0, 0.0, 10.0, 10.0).unwrap();
+    let holder = s.doc_mut().unwrap().create(page, bellcraft_doc::NodeKind::Frame, "Holder", 0.0, 0.0, 100.0, 100.0).unwrap();
+    let inside = s.doc_mut().unwrap().create(holder, bellcraft_doc::NodeKind::Rectangle, "Inside", 0.0, 0.0, 10.0, 10.0).unwrap();
     let g = group(&mut s, &[inside], json!(null));
     run(&mut s, "node.set", json!({"ids": [g], "props": far}));
     let doc = s.doc().unwrap().clone();
@@ -527,8 +527,8 @@ fn nested_repeats_whose_copies_together_would_reach_past_the_number_range_are_re
     // group's own space, where its copies' bounds are measured, the copy is past the range.
     let mut s = Session::new();
     let page = s.doc().unwrap().first_page().unwrap();
-    let frame = s.doc_mut().unwrap().create(page, figcraft_doc::NodeKind::Frame, "Frame", -1e308, 0.0, 40.0, 40.0).unwrap();
-    s.doc_mut().unwrap().create(frame, figcraft_doc::NodeKind::Rectangle, "Far", 1e308, 0.0, 10.0, 10.0).unwrap();
+    let frame = s.doc_mut().unwrap().create(page, bellcraft_doc::NodeKind::Frame, "Frame", -1e308, 0.0, 40.0, 40.0).unwrap();
+    s.doc_mut().unwrap().create(frame, bellcraft_doc::NodeKind::Rectangle, "Far", 1e308, 0.0, 10.0, 10.0).unwrap();
     let g = group(&mut s, &[frame], json!(null));
     let doc = s.doc().unwrap().clone();
     assert!(s.execute("node.set", &json!({"ids": [g], "props": far})).is_err(), "past the range in the group's space");
@@ -551,7 +551,7 @@ fn apply_keeps_the_layers_of_a_fixed_pattern_cell_in_place() {
     let frame = s.doc().unwrap().node(g).unwrap().parent.unwrap();
     run(&mut s, "node.set", json!({"ids": [frame], "props": {"sizingH": "fixed", "sizingV": "fixed"}}));
     let filled = shape(&mut s, "shape.rectangle", (0, 0, 200, 200), json!({"fill": "#FFFFFF"}));
-    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![figcraft_color::Paint::pattern(frame.0)];
+    s.doc_mut().unwrap().get_mut(filled).unwrap().fills = vec![bellcraft_color::Paint::pattern(frame.0)];
     let doc = s.doc().unwrap().clone();
     assert!(s.execute("object.applyRepeat", &json!({"ids": [g]})).is_err());
     assert_eq!(s.doc().unwrap().node(mark), doc.node(mark));
@@ -562,7 +562,7 @@ fn apply_keeps_the_layers_of_a_fixed_pattern_cell_in_place() {
 /// further in: refused, each inner repeat capped or drawn as it was.
 #[test]
 fn clearing_a_repeat_that_would_cap_another_inside_is_refused() {
-    use figcraft_doc::{NodeKind, Repeat, RepeatKind};
+    use bellcraft_doc::{NodeKind, Repeat, RepeatKind};
     let mut d = Document::new("capped");
     let page = d.first_page().unwrap();
     let mut parent = page;
@@ -590,9 +590,9 @@ fn clearing_a_repeat_that_would_cap_another_inside_is_refused() {
 /// masked bar is drawn, clicked and listed at that same point.
 #[test]
 fn picking_through_a_repeated_vector_mask_follows_its_drawn_outline() {
-    use figcraft_color::{Color, Paint};
-    use figcraft_doc::geometry::{hit_leaf, layers_at};
-    use figcraft_doc::{MaskType, NodeKind, Repeat, RepeatKind};
+    use bellcraft_color::{Color, Paint};
+    use bellcraft_doc::geometry::{hit_leaf, layers_at};
+    use bellcraft_doc::{MaskType, NodeKind, Repeat, RepeatKind};
     let mut d = Document::new("cancelling mask");
     let page = d.first_page().unwrap();
     let frame = d.create(page, NodeKind::Frame, "Frame", 0.0, 0.0, 80.0, 20.0).unwrap();
@@ -601,16 +601,16 @@ fn picking_through_a_repeated_vector_mask_follows_its_drawn_outline() {
     let mask = d.create(frame, NodeKind::Group, "Mask", 0.0, 0.0, 20.0, 20.0).unwrap();
     d.create(mask, NodeKind::Rectangle, "Square", 0.0, 0.0, 20.0, 20.0).unwrap();
     let turned = d.create(mask, NodeKind::Rectangle, "Turned", 0.0, 0.0, 20.0, 20.0).unwrap();
-    d.get_mut(turned).unwrap().transform = figcraft_geom::Affine::new([-1.0, 0.0, 0.0, 1.0, 20.0, 0.0]);
+    d.get_mut(turned).unwrap().transform = bellcraft_geom::Affine::new([-1.0, 0.0, 0.0, 1.0, 20.0, 0.0]);
     let m = d.get_mut(mask).unwrap();
     (m.is_mask, m.mask_type) = (true, MaskType::Vector);
     m.repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 3, offset: 10.0 }));
     let bar = d.create(frame, NodeKind::Rectangle, "Bar", 0.0, 0.0, 80.0, 20.0).unwrap();
     d.get_mut(bar).unwrap().fills = vec![Paint::solid(Color::from_hex("FF0000").unwrap())];
-    let at = figcraft_geom::Point::new(45.0, 10.0);
+    let at = bellcraft_geom::Point::new(45.0, 10.0);
     let seen = |d: &Document| {
         let red = render_node(d, frame, 1.0).unwrap().pixel(45, 10).unwrap().green() < 128;
-        let f = figcraft_engine::booleans::result_outline(d, &[]);
+        let f = bellcraft_engine::booleans::result_outline(d, &[]);
         let clicked = hit_leaf(d, page, at, 0.0, Some(&f)) == Some(bar);
         let listed = layers_at(d, page, at, 0.0, Some(&f)).iter().any(|(i, _)| *i == bar);
         (red, clicked, listed)
@@ -625,18 +625,18 @@ fn picking_through_a_repeated_vector_mask_follows_its_drawn_outline() {
 /// is clicked and listed.
 #[test]
 fn picking_through_an_even_odd_mask_in_a_later_copy_follows_its_fill() {
-    use figcraft_color::{Color, Paint};
-    use figcraft_doc::geometry::{hit_leaf, layers_at};
-    use figcraft_doc::{MaskType, NodeKind, Repeat, RepeatKind, VectorNetwork, WindingRule};
+    use bellcraft_color::{Color, Paint};
+    use bellcraft_doc::geometry::{hit_leaf, layers_at};
+    use bellcraft_doc::{MaskType, NodeKind, Repeat, RepeatKind, VectorNetwork, WindingRule};
     let mut d = Document::new("even-odd mask");
     let page = d.first_page().unwrap();
     let frame = d.create(page, NodeKind::Frame, "Frame", 0.0, 0.0, 80.0, 20.0).unwrap();
     d.get_mut(frame).unwrap().fills = vec![Paint::solid(Color::WHITE)];
     // Copies of the group at 0..20, 30..50 and 60..80.
     let g = d.create(frame, NodeKind::Group, "G", 0.0, 0.0, 20.0, 20.0).unwrap();
-    let mut rings = figcraft_geom::rounded_rect(20.0, 20.0, [0.0; 4], 0.0);
-    let mut inner = figcraft_geom::rounded_rect(10.0, 10.0, [0.0; 4], 0.0);
-    inner.apply_affine(figcraft_geom::Affine::translate((5.0, 5.0)));
+    let mut rings = bellcraft_geom::rounded_rect(20.0, 20.0, [0.0; 4], 0.0);
+    let mut inner = bellcraft_geom::rounded_rect(10.0, 10.0, [0.0; 4], 0.0);
+    inner.apply_affine(bellcraft_geom::Affine::translate((5.0, 5.0)));
     rings.extend(inner);
     let mut network = VectorNetwork::from_path(&rings);
     for r in &mut network.regions {
@@ -650,8 +650,8 @@ fn picking_through_an_even_odd_mask_in_a_later_copy_follows_its_fill() {
     d.get_mut(g).unwrap().repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 3, offset: 10.0 }));
     let seen = |x: f64, y: f64| {
         let red = render_node(&d, frame, 1.0).unwrap().pixel(x as u32, y as u32).unwrap().green() < 128;
-        let at = figcraft_geom::Point::new(x, y);
-        let f = figcraft_engine::booleans::result_outline(&d, &[]);
+        let at = bellcraft_geom::Point::new(x, y);
+        let f = bellcraft_engine::booleans::result_outline(&d, &[]);
         let clicked = hit_leaf(&d, page, at, 0.0, Some(&f)) == Some(bar);
         let listed = layers_at(&d, page, at, 0.0, Some(&f)).iter().any(|(i, _)| *i == bar);
         (red, clicked, listed)
@@ -664,9 +664,9 @@ fn picking_through_an_even_odd_mask_in_a_later_copy_follows_its_fill() {
 /// still picks the cutter, and the masked layer above stays out there.
 #[test]
 fn a_selected_boolean_masks_cutter_stays_pickable_in_its_cutout() {
-    use figcraft_color::{Color, Paint};
-    use figcraft_doc::geometry::{hit_leaf, layers_at};
-    use figcraft_doc::{BoolOp, MaskType, NodeKind};
+    use bellcraft_color::{Color, Paint};
+    use bellcraft_doc::geometry::{hit_leaf, layers_at};
+    use bellcraft_doc::{BoolOp, MaskType, NodeKind};
     let mut d = Document::new("boolean mask");
     let page = d.first_page().unwrap();
     let mask = d.create(page, NodeKind::BooleanOp { op: BoolOp::Subtract }, "Cut", 0.0, 0.0, 40.0, 40.0).unwrap();
@@ -676,15 +676,15 @@ fn a_selected_boolean_masks_cutter_stays_pickable_in_its_cutout() {
     (m.is_mask, m.mask_type, m.fills) = (true, MaskType::Vector, vec![Paint::solid(Color::BLACK)]);
     let bar = d.create(page, NodeKind::Rectangle, "Bar", 0.0, 0.0, 40.0, 40.0).unwrap();
     d.get_mut(bar).unwrap().fills = vec![Paint::solid(Color::from_hex("FF0000").unwrap())];
-    let at = figcraft_geom::Point::new(20.0, 20.0);
+    let at = bellcraft_geom::Point::new(20.0, 20.0);
     let selection = [cutter];
-    let f = figcraft_engine::booleans::result_outline(&d, &selection);
+    let f = bellcraft_engine::booleans::result_outline(&d, &selection);
     assert_eq!(hit_leaf(&d, page, at, 0.0, Some(&f)), Some(cutter));
     let listed = layers_at(&d, page, at, 0.0, Some(&f));
     // Select Layer lists a boolean group as a whole.
     assert!(listed.iter().any(|(i, _)| *i == mask) && !listed.iter().any(|(i, _)| *i == bar), "{listed:?}");
     // Outside the cutout the masked layer shows and is picked.
-    assert_eq!(hit_leaf(&d, page, figcraft_geom::Point::new(5.0, 5.0), 0.0, Some(&f)), Some(bar));
+    assert_eq!(hit_leaf(&d, page, bellcraft_geom::Point::new(5.0, 5.0), 0.0, Some(&f)), Some(bar));
 }
 
 /// A subtract group as an alpha mask in a repeated group: in a later copy, its hole shows nothing
@@ -692,9 +692,9 @@ fn a_selected_boolean_masks_cutter_stays_pickable_in_its_cutout() {
 /// clicked and listed.
 #[test]
 fn picking_through_a_repeated_boolean_alpha_mask_follows_its_result() {
-    use figcraft_color::{Color, Paint};
-    use figcraft_doc::geometry::{hit_leaf, layers_at};
-    use figcraft_doc::{BoolOp, NodeKind, Repeat, RepeatKind};
+    use bellcraft_color::{Color, Paint};
+    use bellcraft_doc::geometry::{hit_leaf, layers_at};
+    use bellcraft_doc::{BoolOp, NodeKind, Repeat, RepeatKind};
     let mut d = Document::new("boolean alpha mask");
     let page = d.first_page().unwrap();
     let frame = d.create(page, NodeKind::Frame, "Frame", 0.0, 0.0, 80.0, 20.0).unwrap();
@@ -713,8 +713,8 @@ fn picking_through_a_repeated_boolean_alpha_mask_follows_its_result() {
     d.get_mut(g).unwrap().repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 3, offset: 10.0 }));
     let seen = |x: f64, y: f64| {
         let red = render_node(&d, frame, 1.0).unwrap().pixel(x as u32, y as u32).unwrap().green() < 128;
-        let at = figcraft_geom::Point::new(x, y);
-        let f = figcraft_engine::booleans::result_outline(&d, &[]);
+        let at = bellcraft_geom::Point::new(x, y);
+        let f = bellcraft_engine::booleans::result_outline(&d, &[]);
         let clicked = hit_leaf(&d, page, at, 0.0, Some(&f)) == Some(bar);
         let listed = layers_at(&d, page, at, 0.0, Some(&f)).iter().any(|(i, _)| *i == bar);
         (red, clicked, listed)
@@ -728,7 +728,7 @@ fn picking_through_a_repeated_boolean_alpha_mask_follows_its_result() {
 /// goes through.
 #[test]
 fn a_drop_that_would_cap_a_repeat_is_undone() {
-    use figcraft_engine::tools::{PointerEvent, PointerKind};
+    use bellcraft_engine::tools::{PointerEvent, PointerKind};
     for (count, lands) in [(1000, false), (400, true)] {
         let mut s = Session::new();
         let board = shape(&mut s, "shape.rectangle", (300, 0, 100, 100), json!({"fill": "#FFFFFF"}));
@@ -799,7 +799,7 @@ fn apply_in_auto_layout_moves_nothing_that_is_drawn() {
     run(&mut s, "node.set", json!({"ids": [frame], "props": {"sizingH": "fixed"}}));
     run(&mut s, "node.set", json!({"ids": [filler], "props": {"sizingH": "fill"}}));
     let tiled = shape(&mut s, "shape.rectangle", (0, 300, 200, 200), json!({"fill": "#FFFFFF"}));
-    s.doc_mut().unwrap().get_mut(tiled).unwrap().fills = vec![figcraft_color::Paint::pattern(filler.0)];
+    s.doc_mut().unwrap().get_mut(tiled).unwrap().fills = vec![bellcraft_color::Paint::pattern(filler.0)];
     let doc = s.doc().unwrap().clone();
     let refused = s.execute("object.applyRepeat", &json!({"ids": [g]}));
     assert!(refused.is_err_and(|e| e.to_string().contains("tiled by a pattern")));
@@ -820,8 +820,8 @@ fn apply_in_auto_layout_moves_nothing_that_is_drawn() {
 /// still shapes the union's outline in every copy, and the pattern's tile doesn't paint it.
 #[test]
 fn an_svg_draws_both_uses_of_a_repeated_operand_tiled_as_a_pattern() {
-    use figcraft_color::{Color, Paint};
-    use figcraft_doc::{BoolOp, NodeKind, Repeat, RepeatKind};
+    use bellcraft_color::{Color, Paint};
+    use bellcraft_doc::{BoolOp, NodeKind, Repeat, RepeatKind};
     let mut d = Document::new("operand and source");
     let p = d.first_page().unwrap();
     let f = d.create(p, NodeKind::Frame, "Frame", 0.0, 0.0, 240.0, 240.0).unwrap();
@@ -845,7 +845,7 @@ fn an_svg_draws_both_uses_of_a_repeated_operand_tiled_as_a_pattern() {
     let back = |d: &Document| {
         let mut b = Document::new("back");
         let bp = b.first_page().unwrap();
-        let at = figcraft_svg::import_svg(&mut b, svg(d, f).as_bytes(), bp, 0.0, 0.0, "Back").unwrap();
+        let at = bellcraft_svg::import_svg(&mut b, svg(d, f).as_bytes(), bp, 0.0, 0.0, "Back").unwrap();
         png(&b, at)
     };
     let (w, h, drawn) = png(&d, f);

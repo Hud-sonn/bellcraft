@@ -17,7 +17,7 @@ fn file() -> (Vec<u8>, [String; 4]) {
     let image = image::RgbaImage::from_pixel(40, 40, image::Rgba([1, 2, 3, 255]));
     let mut png = std::io::Cursor::new(Vec::new());
     image.write_to(&mut png, image::ImageFormat::Png).unwrap();
-    let (hash, _, _) = figcraft_format::add_image(s.docs[0].doc_mut(), png.into_inner()).unwrap();
+    let (hash, _, _) = bellcraft_format::add_image(s.docs[0].doc_mut(), png.into_inner()).unwrap();
     let members =
         [format!("images/{hash}"), format!("versions/{version}.json"), format!("branches/{branch}/head.json"), "library/document.json".into()];
     (super::file_bytes(&s.docs[0]).unwrap(), members)
@@ -25,7 +25,7 @@ fn file() -> (Vec<u8>, [String; 4]) {
 
 fn open(s: &mut Session, bytes: &[u8], whole: bool) -> crate::Result<Value> {
     let data = base64::engine::general_purpose::STANDARD.encode(bytes);
-    s.execute("file.open", &json!({"data": data, "name": "Poster.figcraft", "whole": whole}))
+    s.execute("file.open", &json!({"data": data, "name": "Poster.bellcraft", "whole": whole}))
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn a_file_whose_content_is_all_there_opens_whatever_else_is_wrong_with_it() {
 
 #[test]
 fn a_file_repaired_without_losing_anything_opens() {
-    let mut json = figcraft_format::to_json(&Session::new().docs[0].doc).unwrap();
+    let mut json = bellcraft_format::to_json(&Session::new().docs[0].doc).unwrap();
     let pages = json["pages"].as_array_mut().unwrap();
     pages.push(pages[0].clone());
     let mut s = Session::empty();
@@ -74,7 +74,7 @@ fn a_file_whose_repair_removes_layers_opens_nothing_with_whole() {
     let frame = run(json!({"type": "frame"}));
     let other = run(json!({"type": "frame"}));
     let child = run(json!({"type": "rectangle", "parent": frame}));
-    let mut json = figcraft_format::to_json(&s.docs[0].doc).unwrap();
+    let mut json = bellcraft_format::to_json(&s.docs[0].doc).unwrap();
     // The frame lists the rectangle, which says another frame is its parent.
     json["nodes"][child.to_string()]["parent"] = other;
     let mut s = Session::empty();

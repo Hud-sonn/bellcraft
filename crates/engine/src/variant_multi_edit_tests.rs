@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::Session;
 use crate::components::tests::{ex, fill, healthy, idv, kids, node};
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 /// A set of three variants: "Size=S" and "Size=L" each with a "Bg" rectangle and a "Label" text
 /// (placed differently), "Size=XL" with a "Bg" only. Returns the variants.
@@ -84,7 +84,7 @@ fn a_drag_on_the_canvas_reaches_the_other_variants_once_per_gesture() {
     for dx in [3.0, 10.0] {
         s.preview(|d, _| {
             let n = d.node_mut(label_s).unwrap();
-            n.transform = figcraft_geom::Affine::translate((dx, 0.0)) * n.transform;
+            n.transform = bellcraft_geom::Affine::translate((dx, 0.0)) * n.transform;
             Ok(())
         })
         .unwrap();
@@ -313,7 +313,7 @@ fn select_matching_pairs_the_label_of_each_variant_and_q_wants_a_layer_inside_a_
     }
 }
 
-fn text(s: &Session, id: NodeId) -> figcraft_doc::TextData {
+fn text(s: &Session, id: NodeId) -> bellcraft_doc::TextData {
     node(s, id).kind.text().unwrap().clone()
 }
 
@@ -421,7 +421,7 @@ fn detaching_an_instance_stays_in_its_variant() {
     let icon_s = layer(&s, small, "Icon");
     ex(&mut s, "component.detach", json!({"ids": [icon_s]}));
     let other = node(&s, layer(&s, large, "Icon"));
-    assert!(matches!(other.kind, figcraft_doc::NodeKind::Instance { .. }), "the other variant's Icon is still an instance");
+    assert!(matches!(other.kind, bellcraft_doc::NodeKind::Instance { .. }), "the other variant's Icon is still an instance");
     healthy(&s);
 }
 
@@ -472,7 +472,7 @@ fn a_new_colour_replaces_the_counterparts_whatever_it_was() {
     let small_label = layer(&s, small, "Label");
     let large_label = layer(&s, large, "Label");
     {
-        use figcraft_color::{Color, Gradient, GradientKind, Paint};
+        use bellcraft_color::{Color, Gradient, GradientKind, Paint};
         let gradient = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::from_hex("#00ff00").unwrap()));
         s.ds_mut().unwrap().doc_mut().node_mut(large_label).unwrap().fills = vec![gradient];
     }
@@ -488,7 +488,7 @@ fn a_new_colour_replaces_the_counterparts_whatever_it_was() {
 
 #[test]
 fn a_paint_changed_into_another_kind_goes_over_whole() {
-    use figcraft_color::{Color, Gradient, GradientKind, Paint, PaintKind};
+    use bellcraft_color::{Color, Gradient, GradientKind, Paint, PaintKind};
     let mut s = Session::new();
     let [small, large, _] = set(&mut s);
     let (bg_s, bg_l) = (layer(&s, small, "Bg"), layer(&s, large, "Bg"));
@@ -573,7 +573,7 @@ fn moving_a_point_leaves_the_counterparts_path_and_box_alone() {
     ex(&mut s, "component.multiEditVariants", json!({"on": true}));
     s.begin_interaction("Move point").unwrap();
     s.preview(|d, _| {
-        if let figcraft_doc::NodeKind::Vector { network } = &mut d.node_mut(icon_s).unwrap().kind {
+        if let bellcraft_doc::NodeKind::Vector { network } = &mut d.node_mut(icon_s).unwrap().kind {
             // The right-most point goes further right: the box grows.
             let p = network.vertices.iter_mut().max_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
             p.x += 30.0;
@@ -590,7 +590,7 @@ fn moving_a_point_leaves_the_counterparts_path_and_box_alone() {
 /// "Size=S" and "Size=L" each with a straight "Line" vector; with vector edit mode on the "Size=S"
 /// one, `edit` changes its points as a drag of points does. Returns the two lines, the "Size=L" one
 /// before the edit and the "Size=S" one after it.
-fn edit_points(edit: impl Fn(&mut figcraft_doc::VectorNetwork)) -> (figcraft_doc::Node, figcraft_doc::Node, figcraft_doc::Node) {
+fn edit_points(edit: impl Fn(&mut bellcraft_doc::VectorNetwork)) -> (bellcraft_doc::Node, bellcraft_doc::Node, bellcraft_doc::Node) {
     let mut s = Session::new();
     let [small, large] = set_of(&mut s, |s, v, k| {
         let x = 10.0 + 20.0 * k as f64;
@@ -602,7 +602,7 @@ fn edit_points(edit: impl Fn(&mut figcraft_doc::VectorNetwork)) -> (figcraft_doc
     crate::canvas::vectoredit::begin(&mut s, line_s).unwrap();
     s.begin_interaction("Move points").unwrap();
     s.preview(|d, _| {
-        if let figcraft_doc::NodeKind::Vector { network } = &mut d.node_mut(line_s).unwrap().kind {
+        if let bellcraft_doc::NodeKind::Vector { network } = &mut d.node_mut(line_s).unwrap().kind {
             edit(network);
         }
         crate::vectoredit::refit(d, line_s)?;
@@ -676,7 +676,7 @@ fn dragging_one_corner_to_the_others_radius_leaves_the_counterparts_other_corner
 
 #[test]
 fn binding_the_same_variable_again_leaves_the_counterparts_fill() {
-    use figcraft_color::{Color, Paint};
+    use bellcraft_color::{Color, Paint};
     let mut s = Session::new();
     let [small, large, _] = set(&mut s);
     let (label_s, label_l) = (layer(&s, small, "Label"), layer(&s, large, "Label"));
@@ -688,7 +688,7 @@ fn binding_the_same_variable_again_leaves_the_counterparts_fill() {
         let doc = s.ds_mut().unwrap().doc_mut();
         let mut faint = Paint::solid(Color::from_hex("#00ff00").unwrap());
         faint.opacity = 0.25;
-        if let figcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
+        if let bellcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
             t.style.fills = Some(vec![faint]);
         }
         doc.node_mut(label_l).unwrap().fills[0].opacity = 0.5;
@@ -702,7 +702,7 @@ fn binding_the_same_variable_again_leaves_the_counterparts_fill() {
 
 #[test]
 fn binding_a_texts_fill_keeps_the_counterparts_own_opacity() {
-    use figcraft_color::{Color, Paint};
+    use bellcraft_color::{Color, Paint};
     let mut s = Session::new();
     let [small, large, _] = set(&mut s);
     let (label_s, label_l) = (layer(&s, small, "Label"), layer(&s, large, "Label"));
@@ -710,7 +710,7 @@ fn binding_a_texts_fill_keeps_the_counterparts_own_opacity() {
         let doc = s.ds_mut().unwrap().doc_mut();
         let mut faint = Paint::solid(Color::from_hex("#00ff00").unwrap());
         faint.opacity = 0.25;
-        if let figcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
+        if let bellcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
             t.style.fills = Some(vec![faint]);
         }
         doc.node_mut(label_l).unwrap().fills[0].opacity = 0.5;
@@ -738,8 +738,8 @@ fn the_radius_of_every_corner_reaches_every_corner() {
 }
 
 /// A paint of opacity `opacity`.
-fn faint(opacity: f32) -> figcraft_color::Paint {
-    let mut p = figcraft_color::Paint::solid(figcraft_color::Color::from_hex("#00ff00").unwrap());
+fn faint(opacity: f32) -> bellcraft_color::Paint {
+    let mut p = bellcraft_color::Paint::solid(bellcraft_color::Color::from_hex("#00ff00").unwrap());
     p.opacity = opacity;
     p
 }
@@ -760,12 +760,12 @@ fn binding_the_same_variable_again_reaches_counterparts_bound_otherwise() {
         }
         {
             let doc = s.ds_mut().unwrap().doc_mut();
-            if let figcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
+            if let bellcraft_doc::NodeKind::Text(t) = &mut doc.node_mut(label_s).unwrap().kind {
                 t.style.fills = Some(vec![faint(0.25)]);
             }
             let other = doc.node_mut(label_l).unwrap();
             other.fills[0].opacity = 0.5;
-            if let (true, figcraft_doc::NodeKind::Text(t)) = (own_chars, &mut other.kind) {
+            if let (true, bellcraft_doc::NodeKind::Text(t)) = (own_chars, &mut other.kind) {
                 t.style.fills = Some(vec![faint(0.4)]);
             }
         }
@@ -851,7 +851,7 @@ fn with_library(name: &str) -> (Session, std::path::PathBuf, serde_json::Value) 
     ex(&mut lib, "variable.create", json!({"name": "Accent", "type": "color", "collection": coll["id"], "value": "#0D99FF"}));
     ex(&mut lib, "variable.create", json!({"name": "42", "type": "color", "collection": coll["id"], "value": "#FF6600"}));
     ex(&mut lib, "library.publish", json!({}));
-    let path = std::env::temp_dir().join(format!("figcraft-variant-multi-edit-{name}-{}.figcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-variant-multi-edit-{name}-{}.bellcraft", std::process::id()));
     ex(&mut lib, "file.save", json!({"path": path.to_string_lossy()}));
     let mut s = Session::new();
     let id = ex(&mut s, "library.add", json!({"path": path.to_string_lossy()}))["id"].clone();
@@ -984,10 +984,10 @@ fn corners_go_to_counterparts_as_far_as_they_take_them() {
     ex(&mut s, "node.set", json!({"id": shape_s, "props": {"cornerRadius": 6, "cornerStyle": "chamfer"}}));
     let polygon = node(&s, shape_l).corners;
     assert_eq!(polygon.radii[0], 6.0, "the polygon takes the radius");
-    assert_eq!(polygon.style, figcraft_doc::Corners::default().style, "but has no corner style");
+    assert_eq!(polygon.style, bellcraft_doc::Corners::default().style, "but has no corner style");
 
     ex(&mut s, "node.set", json!({"id": icon_s, "props": {"cornerRadius": 5}}));
-    let figcraft_doc::NodeKind::Vector { network } = &node(&s, icon_l).kind else { panic!("not a vector") };
+    let bellcraft_doc::NodeKind::Vector { network } = &node(&s, icon_l).kind else { panic!("not a vector") };
     assert!(network.vertices.iter().all(|p| p.radius == 5.0), "the radius rounds the other vector's points");
     healthy(&s);
 }
@@ -1017,7 +1017,7 @@ fn bindings_go_over_one_by_one() {
 #[test]
 fn typing_leaves_a_fixed_width_counterpart_its_width() {
     // The source's width comes from measuring its text.
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let [small, large, _] = set(&mut s);
     let (label_s, label_l) = (layer(&s, small, "Label"), layer(&s, large, "Label"));
@@ -1059,7 +1059,7 @@ fn a_resized_vector_counterpart_scales_its_path() {
     });
     let (icon_s, icon_l) = (layer(&s, small, "Icon"), layer(&s, large, "Icon"));
     let path_width = |s: &Session, id| match &node(s, id).kind {
-        figcraft_doc::NodeKind::Vector { network } => network.bounds().unwrap().width(),
+        bellcraft_doc::NodeKind::Vector { network } => network.bounds().unwrap().width(),
         _ => panic!("not a vector"),
     };
     let before = (node(&s, icon_l).width, path_width(&s, icon_l));
@@ -1080,8 +1080,8 @@ fn a_counterpart_inside_an_instance_takes_the_fill_but_not_the_move() {
     s.begin_interaction("Move").unwrap();
     s.preview(|d, _| {
         let n = d.node_mut(glyph_s).unwrap();
-        n.transform = figcraft_geom::Affine::translate((3.0, 0.0)) * n.transform;
-        n.fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::from_hex("#ff0000").unwrap())];
+        n.transform = bellcraft_geom::Affine::translate((3.0, 0.0)) * n.transform;
+        n.fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::from_hex("#ff0000").unwrap())];
         Ok(())
     })
     .unwrap();
@@ -1116,7 +1116,7 @@ fn title_style(s: &mut Session) -> serde_json::Value {
 
 /// What of a text's styling chars could take from a text style: the base style and its link, and
 /// the layer's paragraph spacing.
-fn text_styling(s: &Session, id: NodeId) -> (figcraft_doc::TextStyle, f64, Option<figcraft_doc::StyleId>) {
+fn text_styling(s: &Session, id: NodeId) -> (bellcraft_doc::TextStyle, f64, Option<bellcraft_doc::StyleId>) {
     let t = text(s, id);
     (t.style, t.paragraph_spacing, node(s, id).styles.text)
 }

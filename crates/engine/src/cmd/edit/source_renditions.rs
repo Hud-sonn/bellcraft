@@ -6,8 +6,8 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use figcraft_color::{ImageFilters, ImagePaint, PaintKind};
-use figcraft_doc::{Document, ImageData};
+use bellcraft_color::{ImageFilters, ImagePaint, PaintKind};
+use bellcraft_doc::{Document, ImageData};
 use serde_json::{Value, json};
 
 use super::design_images::{MAX_BYTES, MAX_COUNT, MAX_TOTAL};
@@ -45,7 +45,7 @@ struct Signature {
 impl Signature {
     fn of(data: &ImageData) -> Option<Self> {
         let bytes = data.bytes()?;
-        let pix = figcraft_render::images::decode(&bytes)?;
+        let pix = bellcraft_render::images::decode(&bytes)?;
         let (w, h) = (pix.width() as usize, pix.height() as usize);
         if (w as u64) * (h as u64) > MAX_PIXELS {
             return None;
@@ -115,12 +115,12 @@ fn paints(doc: &Document) -> impl Iterator<Item = (&ImagePaint, Geometry)> {
 
 // For anonymous SVG artwork, require the complete output of these exact filter settings.
 fn derived_pixels(data: &ImageData, filters: ImageFilters, candidate: &ImageData) -> bool {
-    let Some(mut original) = data.bytes().and_then(|b| figcraft_render::images::decode(&b)) else { return false };
-    let Some(rendered) = candidate.bytes().and_then(|b| figcraft_render::images::decode(&b)) else { return false };
+    let Some(mut original) = data.bytes().and_then(|b| bellcraft_render::images::decode(&b)) else { return false };
+    let Some(rendered) = candidate.bytes().and_then(|b| bellcraft_render::images::decode(&b)) else { return false };
     if original.width() != rendered.width() || original.height() != rendered.height() {
         return false;
     }
-    figcraft_render::images::apply_filters(&mut original, &filters);
+    bellcraft_render::images::apply_filters(&mut original, &filters);
     original.data() == rendered.data()
 }
 
@@ -210,7 +210,7 @@ impl<'a> SourceMatcher<'a> {
         leaf: Option<&ExportedImagePaint>,
     ) -> std::result::Result<Option<Original>, String> {
         let pixels = u64::from(data.width) * u64::from(data.height);
-        if data.byte_len() > MAX_BYTES as u64 || pixels > MAX_PIXELS || figcraft_format::rest::is_missing_image(data) {
+        if data.byte_len() > MAX_BYTES as u64 || pixels > MAX_PIXELS || bellcraft_format::rest::is_missing_image(data) {
             return Ok(None);
         }
         if let Some(leaf) = leaf
@@ -224,7 +224,7 @@ impl<'a> SourceMatcher<'a> {
             reference.clone()
         } else {
             let Some(bytes) = data.bytes() else { return Ok(None) };
-            let reference = figcraft_format::fig::image_reference(&bytes);
+            let reference = bellcraft_format::fig::image_reference(&bytes);
             self.references.insert(hash.to_owned(), reference.clone());
             reference
         };
@@ -244,12 +244,12 @@ impl<'a> SourceMatcher<'a> {
 
     pub fn match_rows(&mut self, svg: &[u8], leaf: Option<&ExportedImagePaint>) -> std::result::Result<MatchedRows, String> {
         let doc = self.doc;
-        if svg.len() > figcraft_svg::svg_input_byte_limit() {
+        if svg.len() > bellcraft_svg::svg_input_byte_limit() {
             return Err("source SVG exceeds the import size limit".into());
         }
         let mut rendered = Document::new("Source SVG");
         let page = rendered.first_open_page().ok_or("could not create the source SVG page")?;
-        let imported = figcraft_svg::import_svg_with_notes(&mut rendered, svg, page, 0.0, 0.0, "Source SVG").map_err(|e| e.to_string())?;
+        let imported = bellcraft_svg::import_svg_with_notes(&mut rendered, svg, page, 0.0, 0.0, "Source SVG").map_err(|e| e.to_string())?;
         let labels = image_labels(&rendered);
         let mut original_uses: BTreeMap<&str, Vec<(ImageFilters, Geometry)>> = BTreeMap::new();
         for (i, g) in paints(doc) {
@@ -411,7 +411,7 @@ pub fn requested(doc: &Document) -> Vec<(String, ImageFilters)> {
             if super::design_images::valid_reference(&i.image) {
                 return i.image.clone();
             }
-            doc.images.get(&i.image).and_then(ImageData::bytes).map(|b| figcraft_format::fig::image_reference(&b)).unwrap_or_default()
+            doc.images.get(&i.image).and_then(ImageData::bytes).map(|b| bellcraft_format::fig::image_reference(&b)).unwrap_or_default()
         });
         let filters = i.filters.rendition_settings();
         if let Some(key) = cache_name(reference, filters) {
@@ -427,7 +427,7 @@ pub(super) fn apply(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
-    let limit = figcraft_svg::svg_input_byte_limit();
+    let limit = bellcraft_svg::svg_input_byte_limit();
     let bytes = if let Some(path) = p["path"].as_str() {
         crate::file_access::read_capped(path, limit as u64)?
     } else if let Some(data) = p["data"].as_str().filter(|d| d.len() <= limit.div_ceil(3) * 4) {
@@ -449,8 +449,8 @@ pub(super) fn run(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_color::ImageScaleMode;
-    use figcraft_doc::{Node, NodeKind};
+    use bellcraft_color::ImageScaleMode;
+    use bellcraft_doc::{Node, NodeKind};
     use image::{DynamicImage, ImageFormat, RgbaImage};
 
     fn png(boost: u8) -> Vec<u8> {
@@ -467,20 +467,20 @@ mod tests {
         let n = doc.nodes().find(|n| n.name == "Original").unwrap();
         let PaintKind::Image(i) = &n.fills[0].kind else { panic!("expected image") };
         let bytes = doc.images.get(&i.image).unwrap().bytes().unwrap();
-        let mut image = figcraft_render::images::decode(&bytes).unwrap();
-        figcraft_render::images::apply_filters(&mut image, &i.filters);
-        figcraft_render::encode_png(&image).unwrap()
+        let mut image = bellcraft_render::images::decode(&bytes).unwrap();
+        bellcraft_render::images::apply_filters(&mut image, &i.filters);
+        bellcraft_render::encode_png(&image).unwrap()
     }
 
     fn fixture() -> (Document, String, String) {
         let mut doc = Document::new("Own synthetic design");
         let original = png(0);
-        let key = figcraft_format::fig::image_reference(&original);
-        let (hash, _, _) = figcraft_format::add_image(&mut doc, original).unwrap();
+        let key = bellcraft_format::fig::image_reference(&original);
+        let (hash, _, _) = bellcraft_format::add_image(&mut doc, original).unwrap();
         let mut n = Node::new(doc.alloc_id(), NodeKind::Rectangle, "Original", 32.0, 24.0);
-        let mut paint = figcraft_color::Paint::image(hash, ImageScaleMode::Fill);
+        let mut paint = bellcraft_color::Paint::image(hash, ImageScaleMode::Fill);
         if let PaintKind::Image(i) = &mut paint.kind {
-            i.filters.model = figcraft_color::ImageFilterModel::DesignArchive;
+            i.filters.model = bellcraft_color::ImageFilterModel::DesignArchive;
             i.filters.exposure = 0.2;
             i.filters.tint = 0.1;
         }
@@ -528,7 +528,7 @@ mod tests {
         let node = doc.get(doc.pages[0]).unwrap().children[0];
         let mut other = doc.get(node).unwrap().clone();
         other.id = doc.alloc_id();
-        let (asset, _, _) = figcraft_format::add_image(&mut doc, png(11)).unwrap();
+        let (asset, _, _) = bellcraft_format::add_image(&mut doc, png(11)).unwrap();
         let PaintKind::Image(p) = &mut other.fills[0].kind else { panic!("fixture requires an image fill") };
         p.image = asset;
         doc.insert(other, doc.pages[0], None).unwrap();
@@ -563,9 +563,9 @@ mod tests {
         let filtered = adjusted(&doc);
         let root = doc.get(doc.pages[0]).unwrap().children[0];
         doc.get_mut(root).unwrap().visible = false;
-        let (asset, _, _) = figcraft_format::add_image(&mut doc, png(15)).unwrap();
+        let (asset, _, _) = bellcraft_format::add_image(&mut doc, png(15)).unwrap();
         let mut visible = Node::new(doc.alloc_id(), NodeKind::Rectangle, "Unfiltered", 32., 24.);
-        visible.fills = vec![figcraft_color::Paint::image(asset, ImageScaleMode::Fill)];
+        visible.fills = vec![bellcraft_color::Paint::image(asset, ImageScaleMode::Fill)];
         doc.insert(visible, doc.pages[0], None).unwrap();
         let layer = json!({"type":"FRAME","children":[{"type":"RECTANGLE","visible":false,"fills":[{"type":"IMAGE","imageRef":key,"filters":{"exposure":0.2}}]}, {"type":"RECTANGLE","fills":[{"type":"IMAGE"}]}]});
         assert!(ExportedImagePaint::from_leaf(&layer).is_none());

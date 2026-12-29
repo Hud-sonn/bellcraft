@@ -6,7 +6,7 @@
 //! markup can't be read.
 //!
 //! Only an API-key connection is asked: a command-line agent runs with its own setup's tools
-//! (`figcraft_agent::answers_without_tools`). A drawing that arrives while a gesture on the canvas
+//! (`bellcraft_agent::answers_without_tools`). A drawing that arrives while a gesture on the canvas
 //! (a drag, a resize) is under way waits for it to end, so it makes an undo step of its own; one
 //! that arrives in Inspect, or when another file is in front, is dropped.
 
@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-use figcraft_engine::cmd::edit::generate_vector::{DEFAULT_SIZE, import_problem, svg_markup};
+use bellcraft_engine::cmd::edit::generate_vector::{DEFAULT_SIZE, import_problem, svg_markup};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -70,8 +70,8 @@ pub(crate) fn request_text(prompt: &str, size: f64, stroke: Option<f64>) -> Stri
 /// importer says is wrong with the SVG it began, when it began one.
 pub(crate) fn cut_short(answer: &str) -> String {
     match svg_markup(answer).and_then(import_problem) {
-        Some(problem) => format!("{}: {problem}", figcraft_agent::CUT_SHORT),
-        None => figcraft_agent::CUT_SHORT.to_string(),
+        Some(problem) => format!("{}: {problem}", bellcraft_agent::CUT_SHORT),
+        None => bellcraft_agent::CUT_SHORT.to_string(),
     }
 }
 
@@ -93,8 +93,8 @@ pub(crate) fn start(app: &mut FigApp, data: &Value) {
     let (thread_cancel, wake) = (cancel.clone(), app.ui_context.clone());
     let spawned = std::thread::Builder::new().name("generate-vector".into()).spawn(move || {
         // Sized as the Agent tab sizes its requests: by the limits the endpoint reports for the model.
-        let provider = figcraft_agent::sized_for_requests(&provider, SYSTEM);
-        let answer = match figcraft_agent::complete_partial(&provider, SYSTEM, &text, &thread_cancel) {
+        let provider = bellcraft_agent::sized_for_requests(&provider, SYSTEM);
+        let answer = match bellcraft_agent::complete_partial(&provider, SYSTEM, &text, &thread_cancel) {
             Ok((answer, false)) => Ok(answer),
             // Cut off at the model's length limit: never placed, with what the importer says of it.
             Ok((answer, true)) => Err(cut_short(&answer)),
@@ -164,11 +164,11 @@ fn place(app: &mut FigApp, job: &Job, answer: &str) {
         return;
     }
     // Switched to Inspect while the model was answering: Developer Mode doesn't edit.
-    if app.ui.right_tab == crate::RightTab::Inspect && !figcraft_engine::devinspect::dev_mode_allows(COMMAND) {
+    if app.ui.right_tab == crate::RightTab::Inspect && !bellcraft_engine::devinspect::dev_mode_allows(COMMAND) {
         app.toast(tr("Developer Mode only inspects: the vector was not placed."));
         return;
     }
-    let exists = |id: u64| app.session.doc().is_ok_and(|d| d.node(figcraft_doc::NodeId(id)).is_some());
+    let exists = |id: u64| app.session.doc().is_ok_and(|d| d.node(bellcraft_doc::NodeId(id)).is_some());
     match import_params(&job.request, answer, exists) {
         Err(e) => app.toast(trf("Can't generate the vector: {error}", &[("error", &e)])),
         Ok(params) => {

@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use figcraft_doc::FileKind;
+use bellcraft_doc::FileKind;
 use serde::{Deserialize, Serialize};
 
 /// The newest library format this build reads and writes: 2 keeps folder colours.

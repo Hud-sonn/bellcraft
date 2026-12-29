@@ -1,7 +1,7 @@
 //! Motion (Beta) mode: the animation timeline under the canvas.
 //!
 //! State shared by the timeline and its future inspector lives in [`MotionUi`]; the timeline itself
-//! is [`timeline`]. The keyframe model is `figcraft_doc::anim::motion`.
+//! is [`timeline`]. The keyframe model is `bellcraft_doc::anim::motion`.
 
 pub mod clip_popover;
 pub mod easing;
@@ -12,14 +12,14 @@ pub mod sound;
 mod style_menu;
 pub mod timeline;
 
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::AnimProperty;
+use bellcraft_doc::NodeId;
+use bellcraft_doc::anim::motion::AnimProperty;
 use std::collections::{BTreeSet, VecDeque};
 
 use crate::FigApp;
 
 /// A square Motion button: the hover wash while the pointer is on it (or while it is on), then one
-/// of the editor's own icons — FigCraft draws them in code, so a control never falls back to a
+/// of the editor's own icons — BellCraft draws them in code, so a control never falls back to a
 /// placeholder square. Returns the click response.
 pub(crate) fn icon_button(
     ui: &mut egui::Ui,
@@ -79,7 +79,7 @@ pub fn set_open(app: &mut FigApp, open: bool) {
         app.ui.right_width = inspector::WIDTH;
         app.ui.motion.playing = false;
         app.ui.right_tab = crate::RightTab::Design;
-        if matches!(app.session.tool.tool, figcraft_engine::ToolId::Pen | figcraft_engine::ToolId::Pencil) {
+        if matches!(app.session.tool.tool, bellcraft_engine::ToolId::Pen | bellcraft_engine::ToolId::Pencil) {
             app.run("tool.set", serde_json::json!({"tool": "move"}));
         }
     } else if let Some(w) = app.ui.motion_right_width.take() {
@@ -158,7 +158,7 @@ pub struct ClipDrag {
     pub edge: ClipEdge,
     /// Pointer x when the drag began.
     pub origin_x: f32,
-    pub orig: figcraft_doc::anim::motion::Clip,
+    pub orig: bellcraft_doc::anim::motion::Clip,
 }
 
 /// A layer-summary drag: the layer's whole motion as it was when the drag began, its span, and the
@@ -170,7 +170,7 @@ pub struct LayerDrag {
     pub origin_x: f32,
     pub lo: u32,
     pub hi: u32,
-    pub orig: figcraft_doc::anim::motion::NodeMotion,
+    pub orig: bellcraft_doc::anim::motion::NodeMotion,
 }
 
 /// An audio track drag: the track as it was when the drag began, and the end grabbed (`Move`
@@ -184,7 +184,7 @@ pub struct AudioDrag {
     /// track dragged past the end lengthens the timeline, and the scale must not change under the
     /// pointer.
     pub duration_ms: u32,
-    pub orig: figcraft_doc::anim::motion::AudioTrack,
+    pub orig: bellcraft_doc::anim::motion::AudioTrack,
 }
 
 /// What an evaluated preview was built from. The canvas preview is rebuilt only when one of these
@@ -255,7 +255,7 @@ pub struct MotionUi {
     /// their edit instead of failing one command per frame.
     pub edit_blocked: bool,
     /// The page evaluated at the playhead and what it was built from.
-    pub preview: Option<(Preview, std::sync::Arc<figcraft_doc::Document>)>,
+    pub preview: Option<(Preview, std::sync::Arc<bellcraft_doc::Document>)>,
     /// Whether the page's code shaders read `time` and `pointer`, and what that was found for
     /// (its playhead left at 0): see [`crate::FigApp::motion_live`].
     pub live_reads: Option<(Preview, (bool, bool))>,

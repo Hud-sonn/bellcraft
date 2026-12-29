@@ -6,7 +6,7 @@
 pub const EXTENSIONS: &[&str] = &[];
 
 /// The longest file the timeline takes.
-pub const MAX_MS: u32 = figcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
+pub const MAX_MS: u32 = bellcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
 
 /// Why a sound file isn't added in the browser.
 pub const UNAVAILABLE: &str = "timeline audio requires the desktop app; the browser version can't read sound files";

@@ -17,12 +17,12 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.figcraft.nightly"
+IDENTIFIER = "ai.storyteller.bellcraft.nightly"
 # This app's template keys: CFBundleExecutable, CFBundleIconFile and the version key are its own.
-EXECUTABLE = "FigCraft"
-ICON = "figcraft-nightly"
-VERSION_KEY = "FigCraftVersion"
-COMMIT_KEY = "FigCraftBuildCommit"
+EXECUTABLE = "BellCraft"
+ICON = "bellcraft-nightly"
+VERSION_KEY = "BellCraftVersion"
+COMMIT_KEY = "BellCraftBuildCommit"
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
 
@@ -38,8 +38,8 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="FigCraft Nightly",
-        CFBundleName="FigCraft Nightly",
+        CFBundleDisplayName="BellCraft Nightly",
+        CFBundleName="BellCraft Nightly",
         CFBundleIdentifier=IDENTIFIER,
         CFBundleExecutable=EXECUTABLE,
         CFBundleIconFile=ICON,

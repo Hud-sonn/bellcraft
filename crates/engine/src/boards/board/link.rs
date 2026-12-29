@@ -6,8 +6,8 @@
 //! now. Without the network (the browser
 //! build, headless sessions) the preview fails with a reason and the card stays as it was made.
 
-use figcraft_color::{Color, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::{AutoLayout, BoardItem, Document, LayoutMode, NodeId, NodeKind, Sizing, TextAlignH};
+use bellcraft_color::{Color, ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::{AutoLayout, BoardItem, Document, LayoutMode, NodeId, NodeKind, Sizing, TextAlignH};
 use serde_json::{Value, json};
 
 use super::code::coord;
@@ -69,7 +69,7 @@ pub(super) fn link_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let parent = parent_of(cmd, s, p)?;
     let (vx, vy) = {
         let ds = s.ds()?;
-        let c = ds.doc.world_transform(parent).inverse() * figcraft_geom::Point::new(ds.view.cx, ds.view.cy);
+        let c = ds.doc.world_transform(parent).inverse() * bellcraft_geom::Point::new(ds.view.cx, ds.view.cy);
         (c.x, c.y)
     };
     let x = coord(cmd, p, "x", vx - LINK_W / 2.0)?;
@@ -352,7 +352,7 @@ pub(super) fn preview_cmd(s: &mut Session, p: &Value) -> Result<Value> {
                 // One line, ending in an ellipsis when the page says more.
                 td.max_lines = 1;
             }
-            if let Some((w, h)) = figcraft_text::auto_size(doc.get(line)?) {
+            if let Some((w, h)) = bellcraft_text::auto_size(doc.get(line)?) {
                 let n = doc.get_mut(line)?;
                 (n.width, n.height) = (w, h);
             }
@@ -425,7 +425,7 @@ fn parts(doc: &Document, card: NodeId) -> Result<Parts> {
 /// Whether `n` still looks the way an older card made its `part` (0 title, 2 site, 3 picture; the
 /// description line came with kept layers): a text's size, weight and colour, the picture's name,
 /// corners and image. A layer the user made or restyled doesn't, and is left alone.
-fn made_look(n: &figcraft_doc::Node, part: usize) -> bool {
+fn made_look(n: &bellcraft_doc::Node, part: usize) -> bool {
     let text = |size: f64, ink: Color, bold: bool| {
         n.kind.text().is_some_and(|t| t.style.font_size == size && (t.style.font_style == "Bold") == bold) && n.fills == [Paint::solid(ink)]
     };
@@ -443,7 +443,7 @@ fn made_look(n: &figcraft_doc::Node, part: usize) -> bool {
 }
 
 /// Text layer `id` saying `value` instead.
-fn set_text(doc: &mut figcraft_doc::Document, id: NodeId, value: &str) {
+fn set_text(doc: &mut bellcraft_doc::Document, id: NodeId, value: &str) {
     if let Some(NodeKind::Text(td)) = doc.node_mut(id).map(|n| &mut n.kind) {
         let len = td.char_count();
         td.replace_range(0, len, value);

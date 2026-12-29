@@ -4,7 +4,7 @@
 //! the last test pins sizes that were measured, for the one font build they were measured with.
 
 use super::*;
-use figcraft_doc::{LetterSpacing, LineHeight, TextAutoResize, TextData};
+use bellcraft_doc::{LetterSpacing, LineHeight, TextAutoResize, TextData};
 
 fn face() -> Option<std::sync::Arc<Face>> {
     scan_system_fonts();
@@ -79,7 +79,7 @@ fn text_cut_to_its_height_keeps_a_whole_pixel_height() {
     let Some(f) = face() else { return };
     let mut t = text("Ag\nAg", &f, 17.0);
     t.style.line_height = LineHeight::Pixels(22.5);
-    t.auto_resize = figcraft_doc::TextAutoResize::Truncate;
+    t.auto_resize = bellcraft_doc::TextAutoResize::Truncate;
     let l = layout(&t, Some(200.0), Some(30.0));
     assert_eq!(l.lines.len(), 1);
     assert_eq!(l.height, l.height.ceil(), "one line of 22.5 px");
@@ -166,7 +166,7 @@ fn pixel_line_height_spaces_baselines_of_mixed_sizes() {
     t.style.line_height = LineHeight::Pixels(115.0);
     let mut big = t.style.clone();
     big.font_size = 100.0;
-    t.runs.push(figcraft_doc::StyleRun { start: 3, end: 5, style: big.clone() });
+    t.runs.push(bellcraft_doc::StyleRun { start: 3, end: 5, style: big.clone() });
     let l = layout(&t, None, None);
     assert_eq!(l.lines.len(), 3);
     assert!((l.lines[0].baseline - first).abs() < 1e-9, "the first line keeps its place");
@@ -184,7 +184,7 @@ fn pixel_line_height_spaces_baselines_of_mixed_sizes() {
     ] {
         t.style.line_height = above;
         big.line_height = own;
-        t.runs = vec![figcraft_doc::StyleRun { start: 3, end: 5, style: big.clone() }];
+        t.runs = vec![bellcraft_doc::StyleRun { start: 3, end: 5, style: big.clone() }];
         let l = layout(&t, None, None);
         let line = &l.lines[1];
         assert!((line.baseline - (line.top + line.height / 2.0) - lean).abs() < 1e-9, "{why}: baseline {}", line.baseline);
@@ -197,7 +197,7 @@ fn pixel_line_height_spaces_baselines_of_mixed_sizes() {
     let (mut head, mut small) = (t.style.clone(), t.style.clone());
     head.font_size = 100.0;
     (small.font_size, small.line_height) = (12.0, LineHeight::Pixels(24.0));
-    t.runs = vec![figcraft_doc::StyleRun { start: 0, end: 2, style: head }, figcraft_doc::StyleRun { start: 3, end: 5, style: small }];
+    t.runs = vec![bellcraft_doc::StyleRun { start: 0, end: 2, style: head }, bellcraft_doc::StyleRun { start: 3, end: 5, style: small }];
     let l = layout(&t, None, None);
     let line = &l.lines[1];
     let lean = (f.ascent - f.descent) * 84.0 / f.upem / 2.0;

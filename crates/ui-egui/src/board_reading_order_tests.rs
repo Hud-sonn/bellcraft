@@ -2,8 +2,8 @@
 //! their objects, in reading order, and kept up to date as the board changes.
 
 use egui::accesskit::{Node, NodeId as AkId, Role};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
@@ -75,7 +75,7 @@ fn a_boards_objects_read_in_order_within_their_sections_and_follow_edits() {
     assert!(ends.contains("Right") && ends.contains("Below"), "a connector says what it joins: {ends:?}");
 
     // Edits show in the next tree: new text, and a sticky moved ahead of the other.
-    let text = figcraft_engine::board::text_of(u.app.session.doc().unwrap(), second).unwrap();
+    let text = bellcraft_engine::board::text_of(u.app.session.doc().unwrap(), second).unwrap();
     u.app.run("text.set", json!({"id": text, "text": "Moved"})).unwrap();
     u.app.run("node.set", json!({"id": second, "props": {"x": 0, "y": 0}})).unwrap();
     let t = tree(&mut u);

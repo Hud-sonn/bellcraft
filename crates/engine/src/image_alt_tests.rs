@@ -1,8 +1,8 @@
 //! An image fill's alt text (`image.altText`): set per fill, read without changing the document,
 //! refused on layers without an image fill, and kept by a save.
 
-use figcraft_color::{Color, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::NodeId;
+use bellcraft_color::{Color, ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -37,8 +37,8 @@ fn alt_text_goes_to_the_image_fills_named_and_survives_a_save() {
     ex(&mut s, "image.altText", json!({"id": id, "alt": "Logo"}));
     assert_eq!((alt(&s, id, 0), alt(&s, id, 2)), ("Logo".to_string(), "Logo".to_string()), "without index every image fill");
 
-    let text = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = figcraft_format::from_json(&text).unwrap();
+    let text = bellcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = bellcraft_format::from_json(&text).unwrap();
     let PaintKind::Image(img) = &back.node(id).unwrap().fills[2].kind else { panic!("an image fill") };
     assert_eq!(img.alt, "Logo", "the alt text survives a save");
 
@@ -53,7 +53,7 @@ fn a_texts_alt_text_goes_to_the_image_fill_its_characters_show() {
     // The layer's own fill is a solid; every character shows one image fill of its own.
     let n = s.doc_mut().unwrap().get_mut(text).unwrap();
     n.fills = vec![Paint::solid(Color::BLACK)];
-    let figcraft_doc::NodeKind::Text(t) = &mut n.kind else { panic!("a text") };
+    let bellcraft_doc::NodeKind::Text(t) = &mut n.kind else { panic!("a text") };
     t.style.fills = Some(vec![Paint::image("a", ImageScaleMode::Fill)]);
 
     ex(&mut s, "image.altText", json!({"id": text, "index": 0, "alt": "Sunset"}));

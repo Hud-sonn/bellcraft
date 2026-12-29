@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Galley, Id, Pos2, Rect, Shape, Stroke, StrokeKind, pos2, vec2};
-use figcraft_doc::proto::Flow;
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_doc::proto::Flow;
+use bellcraft_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::{FigApp, RightTab};
@@ -21,7 +21,7 @@ struct Drag {
     source: NodeId,
     /// Where the connection leaves the layer, on the page: the view pans under a drag at the
     /// edge (#2015).
-    from: figcraft_geom::Point,
+    from: bellcraft_geom::Point,
     pos: Pos2,
 }
 
@@ -125,7 +125,7 @@ pub(crate) fn noodle_edges(ctx: &egui::Context, doc: &Arc<Document>, page: NodeI
             for &id in srcs.iter() {
                 let Some(n) = doc.node(id) else { continue };
                 for (k, it) in n.interactions.iter().enumerate() {
-                    let Some(dest) = figcraft_doc::proto::walk(&it.actions).find_map(|a| a.dest()) else { continue };
+                    let Some(dest) = bellcraft_doc::proto::walk(&it.actions).find_map(|a| a.dest()) else { continue };
                     if doc.page_of(dest) == Some(page) {
                         edges.push((id, k, dest));
                     }
@@ -288,7 +288,7 @@ fn start_target(app: &FigApp, ctx: &egui::Context, doc: &Document, page: NodeId,
         return None;
     }
     let pt = app.to_page(p);
-    let hit = app.session.hit_pick_opts(doc, page, pt, 0.0, figcraft_doc::geometry::HitOpts { locked: true, deep: false })?;
+    let hit = app.session.hit_pick_opts(doc, page, pt, 0.0, bellcraft_doc::geometry::HitOpts { locked: true, deep: false })?;
     let frame = doc.top_level_frame(hit)?;
     (visible_flow_frames(app, doc, page).any(|f| f == frame)
         && frame != start
@@ -316,7 +316,7 @@ impl Target {
 
 /// The variant (a child of a component set) the layer is, or sits inside.
 fn variant_of(doc: &Document, source: NodeId) -> Option<NodeId> {
-    let is_set = |i: NodeId| doc.node(i).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::ComponentSet { .. }));
+    let is_set = |i: NodeId| doc.node(i).is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::ComponentSet { .. }));
     std::iter::once(source).chain(doc.ancestors(source)).find(|v| doc.node(*v).and_then(|n| n.parent).is_some_and(is_set))
 }
 
@@ -327,7 +327,7 @@ fn variant_of(doc: &Document, source: NodeId) -> Option<NodeId> {
 fn target_at(app: &FigApp, doc: &Document, page: NodeId, source: NodeId, p: Pos2) -> Option<Target> {
     if let Some(v) = variant_of(doc, source)
         && let Some(set) = doc.node(v).and_then(|n| n.parent)
-        && doc.node(set).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::ComponentSet { .. }))
+        && doc.node(set).is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::ComponentSet { .. }))
     {
         let pt = app.to_page(p);
         let siblings = doc.node(set).map(|n| n.children.clone()).unwrap_or_default();
@@ -397,7 +397,7 @@ pub fn draw(app: &FigApp, painter: &egui::Painter) {
             && let Some(dest) = doc
                 .node(nd.source)
                 .and_then(|n| n.interactions.get(nd.index))
-                .and_then(|it| figcraft_doc::proto::walk(&it.actions).find_map(|a| a.dest()))
+                .and_then(|it| bellcraft_doc::proto::walk(&it.actions).find_map(|a| a.dest()))
             && let Some(r) = screen_rect(app, doc, dest)
         {
             painter.rect_stroke(
@@ -628,7 +628,7 @@ mod tests {
     /// else on the canvas does, so a later Delete can't take the page (#859).
     #[test]
     fn a_press_on_a_connection_handle_ends_the_pages_list_focus() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let a = s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 200, "height": 150})).unwrap();
         let a = crate::present_tests::id(&a);
         s.execute("select.set", &json!({"ids": [a]})).unwrap();
@@ -650,7 +650,7 @@ mod tests {
     #[test]
     fn a_connection_dragged_to_the_edge_pans_until_a_frame_off_screen_is_under_it() {
         use egui::Event;
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let a = s.execute("frame.create", &json!({"x": -300, "y": -100, "width": 200, "height": 150})).unwrap();
         let a = crate::present_tests::id(&a);
         // Beyond the right edge of a 1440 x 900 screen at 100%.
@@ -699,7 +699,7 @@ mod tests {
         let links = doc.node(a).map(|n| n.interactions.clone()).unwrap_or_default();
         assert_eq!(links.len(), 1, "the link was made");
         assert!(
-            matches!(links[0].actions.as_slice(), [figcraft_doc::proto::Action::Navigate { dest, .. }] if *dest == b),
+            matches!(links[0].actions.as_slice(), [bellcraft_doc::proto::Action::Navigate { dest, .. }] if *dest == b),
             "to the frame that scrolled in"
         );
     }
@@ -713,7 +713,7 @@ mod tests {
     #[test]
     fn a_flow_start_dragged_by_its_tag_moves_to_the_frame_under_it() {
         use egui::Event;
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let mut frame = |x: i32| crate::present_tests::id(&s.execute("frame.create", &json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap());
         // The frame behind B is farther right (later in reading order). The one above B is hidden.
         let (a, _behind, b, hidden, c) = (frame(0), frame(350), frame(300), frame(320), frame(600));
@@ -805,7 +805,7 @@ mod tests {
     }
 
     fn flow_drag_scene() -> (crate::layers_drag_tests::Ui, NodeId, NodeId, NodeId, Pos2, Pos2) {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let mut frame = |x| crate::present_tests::id(&s.execute("frame.create", &json!({"x": x, "width": 100, "height": 100})).unwrap());
         let (a, b) = (frame(0), frame(200));
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
@@ -858,7 +858,7 @@ mod tests {
         let (mut u, a, b, page, tag, to) = flow_drag_scene();
         let history = u.app.session.undo_depth();
         u.button(tag, true);
-        let copy = figcraft_engine::DocState::new(u.app.session.doc().unwrap().clone(), None);
+        let copy = bellcraft_engine::DocState::new(u.app.session.doc().unwrap().clone(), None);
         u.app.session.docs.push(copy);
         u.app.session.active = 1;
         let viewport_id = egui::ViewportId::from_hash_of("other editor");
@@ -874,14 +874,14 @@ mod tests {
 
     #[test]
     fn switching_tabs_or_pages_cancels_a_held_flow_tag() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let page = s.page().unwrap();
         s.execute("page.add", &json!({})).unwrap();
         s.execute("page.select", &json!({"id": page})).unwrap();
         let mut frame = |x| crate::present_tests::id(&s.execute("frame.create", &json!({"x": x, "y": 0, "width": 100, "height": 100})).unwrap());
         let (a, b) = (frame(0), frame(200));
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
-        let copy = figcraft_engine::DocState::new(s.doc().unwrap().clone(), None);
+        let copy = bellcraft_engine::DocState::new(s.doc().unwrap().clone(), None);
         s.docs.push(copy);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.ui.right_tab = RightTab::Prototype;
@@ -920,7 +920,7 @@ mod tests {
 
     #[test]
     fn clicking_a_flow_tag_over_another_frame_only_selects_its_start() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let mut frame = |y| crate::present_tests::id(&s.execute("frame.create", &json!({"x": 0, "y": y, "width": 200, "height": 150})).unwrap());
         let (a, b) = (frame(0), frame(-150));
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
@@ -944,7 +944,7 @@ mod tests {
 
     #[test]
     fn a_tag_stays_under_the_pointer_while_panning_and_cancels_over_the_sidebar() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let a = crate::present_tests::id(&s.execute("frame.create", &json!({"x": -200, "y": -80, "width": 100, "height": 100})).unwrap());
         let b = crate::present_tests::id(&s.execute("frame.create", &json!({"x": 200, "y": -200, "width": 1500, "height": 400})).unwrap());
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
@@ -980,7 +980,7 @@ mod tests {
 
     #[test]
     fn hidden_frames_and_collapsed_section_contents_keep_their_flows_without_canvas_tags() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let section = crate::present_tests::id(&s.execute("node.create", &json!({"type": "section"})).unwrap());
         let a = crate::present_tests::id(&s.execute("frame.create", &json!({"parent": section})).unwrap());
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
@@ -1001,7 +1001,7 @@ mod tests {
 
     #[test]
     fn releasing_over_preview_or_a_hidden_outline_cancels_the_move() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let a = crate::present_tests::id(&s.execute("frame.create", &json!({"x": -270, "y": -80, "width": 100, "height": 100})).unwrap());
         let b = crate::present_tests::id(&s.execute("frame.create", &json!({"x": 0, "y": -500, "width": 1000, "height": 1000})).unwrap());
         s.execute("proto.flow.add", &json!({"start": a})).unwrap();
@@ -1027,7 +1027,7 @@ mod tests {
             let target = if pane { u.ctx.memory(|m| m.area_rect(crate::present::pane_id())).unwrap().center() } else { u.app.to_screen(0.0, 0.0) };
             assert!(screen_rect(&u.app, doc, b).unwrap().contains(target) && u.app.canvas.rect.contains(target));
             assert_eq!(
-                u.app.session.hit_pick_opts(doc, page, u.app.to_page(target), 0.0, figcraft_doc::geometry::HitOpts { locked: true, deep: false }),
+                u.app.session.hit_pick_opts(doc, page, u.app.to_page(target), 0.0, bellcraft_doc::geometry::HitOpts { locked: true, deep: false }),
                 Some(b)
             );
             let depth = u.app.session.undo_depth();
@@ -1050,7 +1050,7 @@ mod tests {
     fn keyboard_moves_a_named_flow_from_its_row() {
         use crate::component_swap_search_tests::key;
         use egui::Key;
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let mut frame = |name| crate::present_tests::id(&s.execute("frame.create", &json!({"name": name})).unwrap());
         let a = frame("A");
         frame("Other frame");
@@ -1115,8 +1115,8 @@ mod tests {
 
     fn connection_workflow(marquee: bool) {
         use egui::{Event, Modifiers};
-        use figcraft_doc::proto::Action;
-        let mut s = figcraft_engine::Session::new();
+        use bellcraft_doc::proto::Action;
+        let mut s = bellcraft_engine::Session::new();
         let mut make = |p: Value| crate::present_tests::id(&s.execute("node.create", &p).unwrap());
         let a = make(json!({"type": "frame", "x": 0, "y": 0, "width": 300, "height": 400}));
         let b1 = make(json!({"type": "rectangle", "parent": a, "x": 20, "y": 30, "width": 80, "height": 30}));
@@ -1176,7 +1176,7 @@ mod tests {
         let to = |d| vec![Action::Navigate { dest: d, preserve_scroll: false }];
         assert_eq!(after, [to(new), before[1].clone(), to(new)], "both reach the new frame; the hover stays");
         for button in [b1, b2] {
-            let mut player = crate::present_tests::Ui::new(figcraft_engine::Session::with_document(u.app.session.doc().unwrap().clone()));
+            let mut player = crate::present_tests::Ui::new(bellcraft_engine::Session::with_document(u.app.session.doc().unwrap().clone()));
             player.run("proto.present", json!({"start": a}));
             let state = player.app.inspect();
             let hit = state["presenter"]["hotspots"].as_array().unwrap().iter().find(|h| h["id"] == json!(button)).unwrap();
@@ -1206,7 +1206,7 @@ mod tests {
 
     #[test]
     fn shift_click_excludes_a_replaced_wire_and_a_sidebar_interaction() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let mut frame = |x, y| crate::present_tests::id(&s.execute("frame.create", &json!({"x":x,"y":y,"width":100,"height":100})).unwrap());
         let a = frame(0, 0);
         let b = frame(0, 400);
@@ -1246,7 +1246,7 @@ mod tests {
 
     #[test]
     fn undo_restoring_an_interaction_invalidates_picked_indices() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let source = crate::present_tests::id(&s.execute("frame.create", &json!({})).unwrap());
         for _ in 0..3 {
             let dest = crate::present_tests::id(&s.execute("frame.create", &json!({})).unwrap());
@@ -1264,7 +1264,7 @@ mod tests {
 
         // Opening a copy of the file gives its identical layers and interactions a new owner.
         crate::proto_panel::pick(&mut u.app, &u.ctx, vec![(source, 1), (source, 2)]);
-        let mut other = figcraft_engine::DocState::new(u.app.session.doc().unwrap().clone(), None);
+        let mut other = bellcraft_engine::DocState::new(u.app.session.doc().unwrap().clone(), None);
         other.selection = vec![source];
         assert!(crate::proto_panel::picked(&u.ctx, u.ctx.viewport_id(), &other).is_empty());
     }

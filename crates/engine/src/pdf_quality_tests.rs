@@ -2,7 +2,7 @@
 //! exports and a layer's own export settings, kept in the saved file; the frames PDF keeps them.
 
 use base64::Engine as _;
-use figcraft_doc::{NodeId, PdfImageQuality};
+use bellcraft_doc::{NodeId, PdfImageQuality};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -77,8 +77,8 @@ fn compact_sources_are_smaller_than_the_full_size_low_quality_jpeg() {
     assert_eq!(&webp[12..16], b"VP8 ", "lossy WebP");
     assert_eq!(luma_sampling(&jpeg), Some(0x22), "4:2:0");
     for (name, source) in [("WebP", webp), ("JPEG", jpeg)] {
-        let decoded = figcraft_render::images::decode(&source).unwrap();
-        let candidate = figcraft_render::encode_jpeg(&decoded, figcraft_doc::color::Color::WHITE, 40).unwrap();
+        let decoded = bellcraft_render::images::decode(&source).unwrap();
+        let candidate = bellcraft_render::encode_jpeg(&decoded, bellcraft_doc::color::Color::WHITE, 40).unwrap();
         assert!(source.len() < candidate.len(), "{name}: source {}, candidate {}", source.len(), candidate.len());
     }
 }
@@ -100,7 +100,7 @@ fn session_with(photo: Photo) -> (Session, NodeId) {
         s.execute("vector.edit.end", &json!({})).unwrap();
         let n = s.doc_mut().unwrap().get_mut(id).unwrap();
         let fills = std::mem::take(&mut n.fills);
-        let figcraft_doc::NodeKind::Vector { network } = &mut n.kind else { panic!("not a vector") };
+        let bellcraft_doc::NodeKind::Vector { network } = &mut n.kind else { panic!("not a vector") };
         let regions = &mut network.regions;
         assert_eq!(regions.len(), 1);
         regions[0].fills = Some(fills);
@@ -110,7 +110,7 @@ fn session_with(photo: Photo) -> (Session, NodeId) {
         let layer = if matches!(photo, Photo::BlurredGroup) { s.execute("object.group", &json!({"ids": [image["id"]]})).unwrap() } else { image };
         s.execute("effect.add", &json!({"ids": [layer["id"]], "effect": {"type": "layerBlur", "radius": 1}})).unwrap();
     }
-    let families = figcraft_text::load_font_bytes(epaint_default_fonts::HACK_REGULAR.to_vec());
+    let families = bellcraft_text::load_font_bytes(epaint_default_fonts::HACK_REGULAR.to_vec());
     s.execute("text.create", &json!({"text": "Selectable", "x": 20, "y": 20, "parent": f, "props": {"fontFamily": families.first().unwrap()}}))
         .unwrap();
     s.set_selection(vec![f]);
@@ -142,13 +142,13 @@ fn export(s: &mut Session, f: NodeId, quality: Option<&str>, print: &Value) -> V
 }
 
 /// Read the actual glyphs painted by the page and return its media box for comparison.
-fn check_text(pdf: &[u8]) -> figcraft_geom::Rect {
+fn check_text(pdf: &[u8]) -> bellcraft_geom::Rect {
     use craft_pdf::interpret::font::Glyph;
     use craft_pdf::interpret::hayro_cmap::BfString;
     use craft_pdf::interpret::{
         BlendMode, ClipPath, Context, Device, GlyphDrawMode, Image, InterpreterCache, Paint, PathDrawMode, RectExt, SoftMask,
     };
-    use figcraft_geom::{Affine, BezPath};
+    use bellcraft_geom::{Affine, BezPath};
     struct Text(String);
     impl Device<'_> for Text {
         fn draw_glyph(&mut self, glyph: &Glyph<'_>, _: Affine, _: Affine, _: &Paint<'_>, _: &GlyphDrawMode) {
@@ -254,9 +254,9 @@ fn reopened_batch_uses_the_saved_quality(name: &str, photo: Photo, print: &Value
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(quality(&s), PdfImageQuality::Medium, "undone");
     s.execute("edit.redo", &json!({})).unwrap();
-    let dir = std::env::temp_dir().join(format!("figcraft-pdf-quality-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-pdf-quality-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("poster.figcraft").to_string_lossy().to_string();
+    let path = dir.join("poster.bellcraft").to_string_lossy().to_string();
     s.execute("file.save", &json!({"path": path})).unwrap();
     let mut t = Session::empty();
     t.execute("file.open", &json!({"path": path})).unwrap();

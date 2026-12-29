@@ -1,8 +1,8 @@
 //! Multi-seed mixed-version DST for `CatchUp::DeltaSnapshot`.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeId};
-use figcraft_geom::Affine;
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_geom::Affine;
 
 use crate::delta_snapshot::{decode_delta_snapshot, encode_delta_snapshot};
 use crate::delta_snapshot_tests::{LEGACY_CLIENT_VERSION, assert_docs_json_eq, design_system_doc, tokenless};
@@ -212,7 +212,7 @@ fn run_dst_seed(seed: u64) {
 
 #[test]
 fn dst_mixed_delta_and_legacy_clients_converge_under_faults_and_restarts() {
-    let seeds: Vec<u64> = match std::env::var("FIGCRAFT_DST_SEED").ok().and_then(|s| s.parse::<u64>().ok()) {
+    let seeds: Vec<u64> = match std::env::var("BELLCRAFT_DST_SEED").ok().and_then(|s| s.parse::<u64>().ok()) {
         Some(single) => vec![single],
         None => vec![1, 7, 42, 1337, 2026],
     };

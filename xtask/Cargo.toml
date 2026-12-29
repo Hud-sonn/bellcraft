@@ -10,5 +10,6 @@ workspace = true
 
 [dependencies]
 base64 = { workspace = true }
+image = { workspace = true }
 serde_json = { workspace = true }
-figcraft-engine = { workspace = true }
+bellcraft-engine = { workspace = true }

@@ -2,7 +2,7 @@
 //! is needed; with one the window is asked, with where the drawing goes; the drawing comes back as
 //! editable vector layers with their strokes, in one undo step.
 
-use figcraft_doc::*;
+use bellcraft_doc::*;
 use serde_json::{Value, json};
 
 use crate::agent::AgentModel;
@@ -294,7 +294,7 @@ fn text_and_images_are_refused_as_they_have_no_editable_points() {
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><image width="24" height="24" href="data:image/png;base64,{png}"/></svg>"#
     );
     // Text comes in only where a font draws it; with none, nothing is drawn, which is refused too.
-    let text_said = if figcraft_text::fontdb::find_face("Inter", "Regular").is_some() { "text" } else { "no shapes" };
+    let text_said = if bellcraft_text::fontdb::find_face("Inter", "Regular").is_some() { "text" } else { "no shapes" };
     for (svg, said) in [(text.to_string(), text_said), (image, "image")] {
         let err = s.execute("vector.generate", &json!({"prompt": "gear", "svg": svg})).unwrap_err();
         assert!(matches!(&err, EngineError::BadParams { msg, .. } if msg.contains(said)), "{said}: {err}");

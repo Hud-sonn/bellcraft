@@ -2,7 +2,7 @@
 //! paste places a copy (same kinds and layout, connectors joining the copies, one undo step),
 //! deleted, and every invalid save refused.
 
-use figcraft_doc::{BoardItem, End, NodeId};
+use bellcraft_doc::{BoardItem, End, NodeId};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -302,7 +302,7 @@ fn a_template_too_large_to_keep_is_refused() {
 #[derive(Debug, Default)]
 struct Counting(std::sync::atomic::AtomicUsize);
 
-impl figcraft_doc::ImageLoader for Counting {
+impl bellcraft_doc::ImageLoader for Counting {
     fn store_id(&self) -> u64 {
         0
     }
@@ -321,7 +321,7 @@ fn an_image_too_large_to_keep_is_refused_before_it_is_read() {
     let a = id(&s.execute("board.shape", &json!({"shape": "rectangle", "x": 0, "y": 0, "width": 100, "height": 100})).unwrap(), "id");
     s.execute("fill.add", &json!({"ids": [a], "paint": {"type": "image", "image": "big"}})).unwrap();
     let store = std::sync::Arc::new(Counting::default());
-    let big = figcraft_doc::ImageData::lazy("big".into(), crate::board_own_templates::MAX_BYTES as u64, 10, 10, store.clone());
+    let big = bellcraft_doc::ImageData::lazy("big".into(), crate::board_own_templates::MAX_BYTES as u64, 10, 10, store.clone());
     s.doc_mut().unwrap().images.insert("big".into(), big);
     let r = s.execute("board.saveTemplate", &json!({"name": "Photo", "ids": [a]}));
     assert!(r.is_err(), "over the size cap: {r:?}");
@@ -334,7 +334,7 @@ fn a_template_with_a_damaged_image_is_listed_with_a_warning_and_not_placed() {
     let mut s = board();
     let a = id(&s.execute("board.shape", &json!({"shape": "rectangle", "x": 0, "y": 0, "width": 100, "height": 100})).unwrap(), "id");
     s.execute("fill.add", &json!({"ids": [a], "paint": {"type": "image", "image": "pic"}})).unwrap();
-    s.doc_mut().unwrap().images.insert("pic".into(), figcraft_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 2, 2));
+    s.doc_mut().unwrap().images.insert("pic".into(), bellcraft_doc::ImageData::new(std::sync::Arc::new(vec![1, 2, 3]), 2, 2));
     s.execute("board.saveTemplate", &json!({"name": "Photo", "ids": [a]})).unwrap();
     s.prefs.board_templates[0]["images"]["pic"]["data"] = json!("not base64!");
     let list = s.execute("board.templates", &json!({})).unwrap();
@@ -356,7 +356,7 @@ fn an_image_missing_from_the_file_is_reported_when_saved() {
 }
 
 /// The connector among `ids`, as placed.
-fn connector(s: &Session, ids: &[NodeId]) -> figcraft_doc::Connector {
+fn connector(s: &Session, ids: &[NodeId]) -> bellcraft_doc::Connector {
     let doc = s.doc().unwrap();
     ids.iter()
         .find_map(|i| match doc.node(*i)?.board.clone()? {
@@ -441,10 +441,10 @@ fn an_instance_nested_in_another_is_saved_on_its_own() {
     let nested = doc
         .subtree(outer)
         .into_iter()
-        .find(|i| *i != outer && matches!(doc.node(*i).unwrap().kind, figcraft_doc::NodeKind::Instance { .. }))
+        .find(|i| *i != outer && matches!(doc.node(*i).unwrap().kind, bellcraft_doc::NodeKind::Instance { .. }))
         .expect("the instance inside the card's instance");
     s.execute("board.saveTemplate", &json!({"name": "Icon", "ids": [nested]})).unwrap();
-    assert!(matches!(s.doc().unwrap().node(outer).unwrap().kind, figcraft_doc::NodeKind::Instance { .. }), "saving leaves the file as it was");
+    assert!(matches!(s.doc().unwrap().node(outer).unwrap().kind, bellcraft_doc::NodeKind::Instance { .. }), "saving leaves the file as it was");
     s.execute("file.newBoard", &json!({})).unwrap();
     let placed = ids(&s.execute("board.template", &json!({"name": "Icon", "x": 0, "y": 0})).unwrap());
     assert_eq!(placed.len(), 1);
@@ -467,7 +467,7 @@ fn placed_fills(s: &Session, placed: &[NodeId]) -> Vec<String> {
     let doc = s.doc().unwrap();
     let all: Vec<NodeId> = placed.iter().flat_map(|p| doc.subtree(*p)).collect();
     for i in &all {
-        if let figcraft_doc::NodeKind::Instance { component, .. } = doc.node(*i).unwrap().kind {
+        if let bellcraft_doc::NodeKind::Instance { component, .. } = doc.node(*i).unwrap().kind {
             assert!(all.contains(&component), "an instance placed names a main it didn't bring: {component:?}");
         }
     }

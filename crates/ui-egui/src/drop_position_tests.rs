@@ -3,7 +3,7 @@
 //! lands in the middle of the view, where it can be seen, instead of at the page's 0, 0.
 
 use egui::{Event, RawInput};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 
 use crate::devmode_tail_tests::DroppedBytes;
 use crate::layers_drag_tests::Ui;
@@ -18,7 +18,7 @@ fn png() -> Vec<u8> {
 /// Drops a file on the window with `events` in the same frame, then lets the import run.
 /// The imported layer's page position.
 fn drop_file(u: &mut Ui, name: &str, bytes: Vec<u8>, events: Vec<Event>) -> (f64, f64) {
-    let file = std::sync::Arc::new(DroppedBytes(std::path::Path::new("figcraft-drop-position").join(name), bytes)) as egui::DroppedFileHandle;
+    let file = std::sync::Arc::new(DroppedBytes(std::path::Path::new("bellcraft-drop-position").join(name), bytes)) as egui::DroppedFileHandle;
     u.frame_raw(RawInput { events, dropped_files: vec![file], ..Default::default() });
     for _ in 0..4 {
         u.frame(vec![]);
@@ -52,7 +52,7 @@ fn csv_dropped_on_a_board_lands_at_the_pointer_and_reports_truncation() {
     let mut u = Ui::new(session);
     let at = u.app.canvas.rect.center();
     let pos = u.app.to_page(at);
-    let csv = vec!["cell"; figcraft_engine::board_table::MAX_COLUMNS + 1].join(",");
+    let csv = vec!["cell"; bellcraft_engine::board_table::MAX_COLUMNS + 1].join(",");
     let position = drop_file(&mut u, "example.csv", csv.into_bytes(), vec![Event::PointerMoved(at)]);
     assert_eq!(position, (pos.x, pos.y));
     assert!(u.app.ui.import_report.is_some(), "the extra column is reported");

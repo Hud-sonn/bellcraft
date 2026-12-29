@@ -3,18 +3,18 @@
 //! (`diagramParentIndex`: the parent's GUID and a fractional index, ordered as `parentIndex` orders
 //! layers). The shared mapper draws each node as the layer its record is (a text, or a frame
 //! holding its text) and any connector between them as a connector. This adapter makes every map whose
-//! nodes all sit in one parent FigCraft's own: each node a mind map node, a frame hugging its text
-//! (its characters and colour kept, in FigCraft's node text), and each branch a board connector from
+//! nodes all sit in one parent BellCraft's own: each node a mind map node, a frame hugging its text
+//! (its characters and colour kept, in BellCraft's node text), and each branch a board connector from
 //! the parent to the child (`branch`), growing the way the first node's children lie from it: right,
 //! left, both sides, or down as an org chart when they are all below it. Nothing in a connector's
 //! record says it is a map's branch, so every connector the file draws between two nodes stays as
 //! it is (its label, ends, dashes and colour kept) beside the branch, with a note. The
-//! nodes are put in their order about where FigCraft's layout puts them; the editor lays the map out
+//! nodes are put in their order about where BellCraft's layout puts them; the editor lays the map out
 //! exactly when the file opens. A map that can't be read (a broken tree, a node that is its own
 //! parent, a node without a text or turned, a node holding more than its text, nodes in different
 //! parents, past the layer limit) keeps its layers, with a note.
 //!
-//! A file FigCraft wrote marks each node as a FigCraft mind map node ([`MIND_NODE_STASH`]), so a
+//! A file BellCraft wrote marks each node as a BellCraft mind map node ([`MIND_NODE_STASH`]), so a
 //! first node with nothing under it is a map of its own and a node keeps its fold (what the fold
 //! hides, the branches too, stays hidden). A branch that carries a label is written as its
 //! connector, marked as the branch (`branch` in [`super::CONNECTOR_STASH`]): it becomes the
@@ -22,29 +22,29 @@
 
 use std::collections::{HashMap, HashSet};
 
-use figcraft_doc::color::Color;
-use figcraft_doc::geom::{Point, Rect};
-use figcraft_doc::{MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox, NodeId, VectorNetwork, mind_layout, mind_layout_down};
+use bellcraft_doc::color::Color;
+use bellcraft_doc::geom::{Point, Rect};
+use bellcraft_doc::{MIND_MAX_DEPTH, MIND_MAX_NODES, MindBox, NodeId, VectorNetwork, mind_layout, mind_layout_down};
 use serde_json::{Value, json};
 
 use super::board_items::{layer_count, size_of, solid};
 use super::{
-    CONNECTOR_STASH, Kv, MAX_CONNECTOR_STASH, each_layer, each_tree_layer, figcraft_stash, layer_origin, origin, translation, tree_layer_count, warn,
+    CONNECTOR_STASH, Kv, MAX_CONNECTOR_STASH, each_layer, each_tree_layer, bellcraft_stash, layer_origin, origin, translation, tree_layer_count, warn,
 };
 
-/// The plugin id and key under which a mind map node FigCraft wrote is marked as one: an object,
+/// The plugin id and key under which a mind map node BellCraft wrote is marked as one: an object,
 /// `folded: true` when its branches are folded, and on a first node `layout: "down"` when its map
 /// grows down as an org chart. A folded node lists the layers under it hidden by hand
 /// (`keptHidden`: each `{layer: <record GUID>}`, or `{labelOf: <connector record GUID>}`), and a
 /// first node's child the side of it its branch grows on (`side`: `left` or `right`).
-pub(crate) const MIND_NODE_STASH: (&str, &str) = ("figcraft", "mindNode");
+pub(crate) const MIND_NODE_STASH: (&str, &str) = ("bellcraft", "mindNode");
 /// Longest such plugin data read: a fold's list of a map's layers fits.
 const MAX_MIND_STASH: usize = 1 << 20;
 /// Where a node layer hands its fold's `keptHidden` (record GUIDs) on until the connectors' labels
 /// are made and every one can be named by its REST id ([`kept_hidden_ids`]).
 const KEPT_FROM: &str = "keptHiddenFrom";
 
-/// What FigCraft marked on a mind map node it wrote ([`MIND_NODE_STASH`]).
+/// What BellCraft marked on a mind map node it wrote ([`MIND_NODE_STASH`]).
 #[derive(Clone)]
 struct Mark {
     folded: bool,
@@ -57,7 +57,7 @@ struct Mark {
 }
 
 /// The first node's text size and the other nodes', their line height (percent) and letter
-/// spacing (percent of the size), as a mind map made in FigCraft has them.
+/// spacing (percent of the size), as a mind map made in BellCraft has them.
 const ROOT_SIZE: f64 = 24.0;
 const NODE_SIZE: f64 = 16.0;
 const LINE_HEIGHT: f64 = 150.0;
@@ -67,7 +67,7 @@ const NODE_TRACKING: f64 = -1.1;
 const MIN_W: f64 = 8.0;
 /// A node's text colour when the file gives none: the board's ink.
 const INK: Color = Color::from_rgb8_const(0x1E, 0x1E, 0x1E);
-/// A branch's look, as FigCraft draws one.
+/// A branch's look, as BellCraft draws one.
 const BRANCH: Color = Color::from_rgb8_const(0x75, 0x75, 0x75);
 const BRANCH_WEIGHT: f64 = 4.0;
 /// Average advance of a glyph as a share of the text size: a node is sized before its text is
@@ -79,15 +79,15 @@ const ADVANCE: f64 = 0.6;
 struct Map {
     nodes: Vec<String>,
     parents: Vec<Option<usize>>,
-    /// Each node's fold, as FigCraft marked it.
+    /// Each node's fold, as BellCraft marked it.
     folded: Vec<bool>,
     /// Each folded node's layers hidden by hand ([`Mark::kept`]).
     kept: Vec<Value>,
-    /// Each node FigCraft marked as its own: it keeps its text's font.
+    /// Each node BellCraft marked as its own: it keeps its text's font.
     ours: Vec<bool>,
     /// Each node's saved side of the first node ([`Mark::left`]).
     left: Vec<Option<bool>>,
-    /// Whether the map grows down as an org chart, when FigCraft marked its first node: the
+    /// Whether the map grows down as an org chart, when BellCraft marked its first node: the
     /// layout it was saved with, ahead of where its nodes lie.
     down: Option<bool>,
 }
@@ -105,9 +105,9 @@ impl Map {
     }
 }
 
-/// How record `node` is marked as a FigCraft mind map node, or `None` when it isn't.
+/// How record `node` is marked as a BellCraft mind map node, or `None` when it isn't.
 fn mind_mark(node: &Kv) -> Option<Mark> {
-    let kept = figcraft_stash(node, MIND_NODE_STASH, MAX_MIND_STASH)?;
+    let kept = bellcraft_stash(node, MIND_NODE_STASH, MAX_MIND_STASH)?;
     Some(Mark {
         folded: kept.get("folded").and_then(Value::as_bool) == Some(true),
         down: kept.get("layout").and_then(Value::as_str) == Some("down"),
@@ -196,7 +196,7 @@ fn read_maps(changes: &[Kv]) -> (Vec<Map>, usize, usize) {
     let mut index = HashMap::new();
     let mut kids: HashMap<String, Vec<(String, usize, String)>> = HashMap::new();
     let mut named = HashSet::new();
-    // The nodes FigCraft marked as its mind map nodes, with their folds and layouts.
+    // The nodes BellCraft marked as its mind map nodes, with their folds and layouts.
     let mut marks: HashMap<String, Mark> = HashMap::new();
     for (i, node) in changes.iter().enumerate() {
         let Some(id) = node.get("guid").and_then(origin) else { continue };
@@ -224,7 +224,7 @@ fn read_maps(changes: &[Kv]) -> (Vec<Map>, usize, usize) {
     for list in kids.values_mut() {
         list.sort();
     }
-    // First nodes: those with nodes under them, and a node FigCraft marked with none, which is a
+    // First nodes: those with nodes under them, and a node BellCraft marked with none, which is a
     // map of its own.
     let lone = marks.keys().filter(|k| !kids.contains_key(*k));
     let mut roots: Vec<(usize, &String)> =
@@ -277,12 +277,12 @@ fn connector_counts(changes: &[Kv]) -> HashMap<(String, String), usize> {
     out
 }
 
-/// The connectors FigCraft wrote as a map's branch (`branch` in its [`CONNECTOR_STASH`]): each by
+/// The connectors BellCraft wrote as a map's branch (`branch` in its [`CONNECTOR_STASH`]): each by
 /// the layers it joins, from the parent to the child.
 fn branch_connectors(changes: &[Kv]) -> HashMap<(String, String), String> {
     let mut out = HashMap::new();
     for node in changes.iter().filter(|n| n.get("type").and_then(Kv::str) == Some("CONNECTOR")) {
-        if figcraft_stash(node, CONNECTOR_STASH, MAX_CONNECTOR_STASH).and_then(|k| k.get("branch").and_then(Value::as_bool)) != Some(true) {
+        if bellcraft_stash(node, CONNECTOR_STASH, MAX_CONNECTOR_STASH).and_then(|k| k.get("branch").and_then(Value::as_bool)) != Some(true) {
             continue;
         }
         let end = |key: &str| node.get(key)?.get("endpointNodeID").and_then(origin);
@@ -395,7 +395,7 @@ pub(super) fn native_mind_maps(msg: &Kv, json: &mut Value, warnings: &mut Vec<St
     warn("mind maps whose layers are damaged or in different frames import as frames with their text", damaged, warnings);
     warn("mind maps whose nodes hold more than their text import as frames with their layers", rich, warnings);
     warn("mind maps past the file's layer limit import as frames with their layers", over, warnings);
-    warn("mind maps take FigCraft's node text sizes and branch lines", native, warnings);
+    warn("mind maps take BellCraft's node text sizes and branch lines", native, warnings);
     (as_branch, kept)
 }
 
@@ -462,7 +462,7 @@ fn estimate(chars: &str, size: f64) -> (f64, f64) {
     ((longest * size * ADVANCE).max(MIN_W), lines.len().max(1) as f64 * size * LINE_HEIGHT / 100.0)
 }
 
-/// The map's nodes in FigCraft's form (one for each of `slots`, the nodes' places in `children`)
+/// The map's nodes in BellCraft's form (one for each of `slots`, the nodes' places in `children`)
 /// and its branches; an error when a node's layer isn't one [`saved`] reads, or the layout leaves a
 /// node out.
 fn build(children: &[Value], map: &Map, slots: &[usize]) -> Result<(Vec<Value>, Vec<Value>), Fault> {
@@ -474,7 +474,7 @@ fn build(children: &[Value], map: &Map, slots: &[usize]) -> Result<(Vec<Value>, 
 fn lay_out(map: &Map, read: &[Saved]) -> Option<(Vec<Value>, Vec<Value>)> {
     let n = read.len();
     let root = read[0].centre;
-    // Down as an org chart when FigCraft saved it so, or else when the first node's children all
+    // Down as an org chart when BellCraft saved it so, or else when the first node's children all
     // lie below it; else each of them grows on its side of the first node, and the nodes under it
     // its way.
     let below = |c: Point| c.y - root.y > 0.0 && c.y - root.y >= (c.x - root.x).abs();
@@ -517,18 +517,18 @@ fn lay_out(map: &Map, read: &[Saved]) -> Option<(Vec<Value>, Vec<Value>)> {
 }
 
 /// The text styling a node keeps on part of its text (a style override): its font face and weight,
-/// italics, decoration, case, colour and link. Its size, line height and spacing are FigCraft's
+/// italics, decoration, case, colour and link. Its size, line height and spacing are BellCraft's
 /// node text.
 const INLINE: [&str; 9] =
     ["fontFamily", "fontStyle", "fontWeight", "fontPostScriptName", "italic", "textDecoration", "textCase", "fills", "hyperlink"];
-/// What a node keeps of its text's own style: its decoration, case and link, and when FigCraft
-/// wrote it (`ours`), its font face and weight too (from another app a node takes FigCraft's).
+/// What a node keeps of its text's own style: its decoration, case and link, and when BellCraft
+/// wrote it (`ours`), its font face and weight too (from another app a node takes BellCraft's).
 const WHOLE: [&str; 3] = ["textDecoration", "textCase", "hyperlink"];
 const WHOLE_OURS: [&str; 5] = ["fontFamily", "fontStyle", "fontWeight", "fontPostScriptName", "italic"];
 
-/// A node's layer as FigCraft makes one: a frame hugging its text with no padding, the text on
+/// A node's layer as BellCraft makes one: a frame hugging its text with no padding, the text on
 /// one line growing as it is typed, the first node's larger and bold. The file's text, its colour,
-/// its inline styling ([`INLINE`], [`WHOLE`]; `ours`: FigCraft wrote it), the layer's id, source and
+/// its inline styling ([`INLINE`], [`WHOLE`]; `ours`: BellCraft wrote it), the layer's id, source and
 /// visibility are kept, and its fold (`folded`, with the layers under it hidden by hand, `kept`,
 /// named later by [`kept_hidden_ids`]).
 fn node_layer(saved: &Saved, rect: Rect, root: bool, ours: bool, folded: bool, kept: &Value) -> Option<Value> {

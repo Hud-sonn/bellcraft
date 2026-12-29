@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, MAX_ACTION_DEPTH, walk};
-use figcraft_doc::{Variable, VariableType, VariableValue, Variables};
+use bellcraft_doc::proto::{Action, ConditionalBlock, Expr, ExprOp, MAX_ACTION_DEPTH, walk};
+use bellcraft_doc::{Variable, VariableType, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use super::CommandSpec;

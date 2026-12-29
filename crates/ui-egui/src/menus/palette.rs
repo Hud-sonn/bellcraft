@@ -1,4 +1,4 @@
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 use crate::theme::compact_label_font;
 use crate::widgets::plugin_tile::{TILE, plugin_tile};
@@ -203,7 +203,7 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
         app.ui.palette = None;
         // Option (macOS) or Ctrl held while confirming a component swaps the selected instance.
         let m = run_mods.unwrap_or_else(|| ctx.input(|i| i.modifiers));
-        let swap = if crate::shortcuts::platform() == figcraft_engine::keymap::Platform::Mac { m.alt } else { m.ctrl };
+        let swap = if crate::shortcuts::platform() == bellcraft_engine::keymap::Platform::Mac { m.alt } else { m.ctrl };
         if !(swap && swap_selected(app, &key)) {
             run_action(app, &key);
         }
@@ -240,7 +240,7 @@ pub(crate) fn palette_sections(app: &FigApp, q: &str, tab: PaletteTab) -> Vec<(S
 }
 
 /// The id a query is as a whole: `12`, `0:12`, or the link Copy link to selection copies,
-/// `figcraft://node/12`. Text that only ends in a number (`ratio 16:9`) is a search, not an id.
+/// `bellcraft://node/12`. Text that only ends in a number (`ratio 16:9`) is a search, not an id.
 fn id_query(q: &str) -> Option<NodeId> {
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     let t = q.trim();
@@ -324,7 +324,7 @@ fn swap_selected(app: &mut FigApp, key: &str) -> bool {
     let Some(n) = key.strip_prefix("component:").and_then(|n| n.parse::<u64>().ok()) else { return false };
     let Ok(doc) = app.session.doc() else { return false };
     let &[id] = app.session.selection().as_slice() else { return false };
-    if !doc.node(id).is_some_and(|node| matches!(node.kind, figcraft_doc::NodeKind::Instance { .. })) {
+    if !doc.node(id).is_some_and(|node| matches!(node.kind, bellcraft_doc::NodeKind::Instance { .. })) {
         return false;
     }
     // Dev Mode refuses it with its notice; still handled, so the row doesn't insert instead.
@@ -350,8 +350,8 @@ pub(crate) enum ShortcutAction {
 /// a shortcut, remove it when it has one, reset it when the user changed it; `open`: opened from
 /// the keyboard this frame. The item picked.
 fn shortcut_menu(resp: &egui::Response, id: &str, open: bool) -> Option<ShortcutAction> {
-    let bound = figcraft_engine::keymap::bindings(id, crate::shortcuts::platform()).next().is_some();
-    let custom = figcraft_engine::keymap::is_custom(id);
+    let bound = bellcraft_engine::keymap::bindings(id, crate::shortcuts::platform()).next().is_some();
+    let custom = bellcraft_engine::keymap::is_custom(id);
     let mut pick = None;
     crate::right::context_popup_or_keys(resp, open).show(|ui| {
         let items = [
@@ -411,7 +411,7 @@ fn section(ui: &mut Ui, t: &Tokens, name: &str, rows: impl FnOnce(&mut Ui)) {
 
 /// Draw one row (a tile for plugins, else just the label) with its right-side hint,
 /// `highlighted` when Enter runs it.
-fn draw_row(ui: &mut Ui, t: &Tokens, s: &figcraft_engine::Session, row: &ActionRow, highlighted: bool) -> egui::Response {
+fn draw_row(ui: &mut Ui, t: &Tokens, s: &bellcraft_engine::Session, row: &ActionRow, highlighted: bool) -> egui::Response {
     let w = ui.available_width();
     let (r, resp) = ui.allocate_exact_size(vec2(w, 34.0), Sense::click());
     // Read out as drawn: the label, then the hint (a shortcut, or which layer an id names); the
@@ -435,10 +435,10 @@ fn draw_row(ui: &mut Ui, t: &Tokens, s: &figcraft_engine::Session, row: &ActionR
 }
 
 /// The text a search reads besides the label in the UI's language: the English label, the id, and
-/// a name the feature had before it was renamed ([`figcraft_engine::catalog::SEARCH_ALIASES`]).
+/// a name the feature had before it was renamed ([`bellcraft_engine::catalog::SEARCH_ALIASES`]).
 fn search_text(english: &str, id: &str) -> String {
     let mut text = format!("{english} {id}");
-    for (alias_id, alias) in figcraft_engine::catalog::SEARCH_ALIASES {
+    for (alias_id, alias) in bellcraft_engine::catalog::SEARCH_ALIASES {
         if *alias_id == id {
             text.push(' ');
             text.push_str(alias);
@@ -479,9 +479,9 @@ pub(crate) fn command_sections(q: &str) -> Vec<(String, Vec<ActionRow>)> {
     let menu_items = MENU.iter().filter(|m| m.label != SEP).map(|m| (m.id, m.label));
     // A row runs its command without parameters (as its menu item does, dialogs included): one
     // that needs them is offered only through a menu item, or when a dialog asks for them.
-    let engine = figcraft_engine::all_commands()
+    let engine = bellcraft_engine::all_commands()
         .iter()
-        .filter(|c| !figcraft_engine::cmd::needs_params(c.id) || super::ASKED_IN_UI.contains(&c.id))
+        .filter(|c| !bellcraft_engine::cmd::needs_params(c.id) || super::ASKED_IN_UI.contains(&c.id))
         .filter(|c| !DATA_ONLY.contains(&c.id))
         .map(|c| (c.id, c.label));
     let candidates: Box<dyn Iterator<Item = (&str, &str)>> = if ql.is_empty() { Box::new(menu_items) } else { Box::new(menu_items.chain(engine)) };
@@ -584,13 +584,13 @@ fn widget_rows(app: &FigApp, q: &str) -> Vec<ActionRow> {
 fn asset_sections(app: &FigApp, q: &str) -> Vec<(String, Vec<ActionRow>)> {
     let ql = q.to_lowercase();
     let Ok(doc) = app.session.doc() else { return Vec::new() };
-    let components: Vec<ActionRow> = figcraft_engine::library::local_components(doc)
+    let components: Vec<ActionRow> = bellcraft_engine::library::local_components(doc)
         .iter()
         .filter_map(|id| doc.node(*id))
         .filter(|n| matches(&ql, &n.name, ""))
         .map(|n| ActionRow { key: format!("component:{}", n.id.0), label: n.name.clone(), hint: tr("Component").to_string(), tile: None })
         .collect();
-    let styles: Vec<ActionRow> = figcraft_engine::library::local_styles(doc)
+    let styles: Vec<ActionRow> = bellcraft_engine::library::local_styles(doc)
         .filter(|s| matches(&ql, &s.name, ""))
         .map(|s| ActionRow { key: format!("style:{}", s.id), label: s.name.clone(), hint: tr("Style").to_string(), tile: None })
         .collect();
@@ -627,8 +627,8 @@ fn asset_sections(app: &FigApp, q: &str) -> Vec<(String, Vec<ActionRow>)> {
 pub(crate) fn recent_row(app: &FigApp, key: &str, q: &str) -> Option<ActionRow> {
     let ql = q.to_lowercase();
     if let Some(id) = key.strip_prefix("command:") {
-        let spec = figcraft_engine::find_command(id);
-        let menu_label = figcraft_engine::catalog::MENU.iter().find(|m| m.id == id);
+        let spec = bellcraft_engine::find_command(id);
+        let menu_label = bellcraft_engine::catalog::MENU.iter().find(|m| m.id == id);
         let english = menu_label.map(|m| m.label).or_else(|| spec.map(|s| s.label)).unwrap_or(id);
         let label = i18n::command(id, english);
         if DATA_ONLY.contains(&id) || !available(id) || !matches(&ql, &label, &format!("{english} {id}")) {

@@ -7,13 +7,13 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>FigCraft</string>
+  <string>BellCraft</string>
   <key>CFBundleName</key>
-  <string>FigCraft</string>
+  <string>BellCraft</string>
   <key>CFBundleExecutable</key>
-  <string>FigCraft</string>
+  <string>BellCraft</string>
   <key>CFBundleIdentifier</key>
-  <string>ai.storyteller.figcraft</string>
+  <string>ai.storyteller.bellcraft</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundlePackageType</key>
@@ -24,12 +24,12 @@
   <string>@SHORT_VERSION@</string>
   <key>CFBundleVersion</key>
   <string>@SHORT_VERSION@</string>
-  <key>FigCraftVersion</key>
+  <key>BellCraftVersion</key>
   <string>@VERSION@</string>
-  <key>FigCraftBuildCommit</key>
+  <key>BellCraftBuildCommit</key>
   <string>@BUILD_SHA@</string>
   <key>CFBundleIconFile</key>
-  <string>FigCraft</string>
+  <string>BellCraft</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.graphics-design</string>
   <!-- Must match MACOSX_DEPLOYMENT_TARGET in package.sh. Big Sur is the first release on
@@ -43,34 +43,34 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © the FigCraft authors. MIT OR Apache-2.0.</string>
+  <string>Copyright © the BellCraft authors. MIT OR Apache-2.0.</string>
 
-  <!-- FigCraft's own format. -->
+  <!-- BellCraft's own format. -->
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
       <key>UTTypeIdentifier</key>
-      <string>ai.storyteller.figcraft.document</string>
+      <string>ai.storyteller.bellcraft.document</string>
       <key>UTTypeDescription</key>
-      <string>FigCraft Document</string>
+      <string>BellCraft Document</string>
       <key>UTTypeConformsTo</key>
       <array>
         <string>public.data</string>
         <string>public.content</string>
       </array>
       <key>UTTypeIconFile</key>
-      <string>FigCraft</string>
+      <string>BellCraft</string>
       <key>UTTypeTagSpecification</key>
       <dict>
         <key>public.filename-extension</key>
-        <array><string>figcraft</string></array>
+        <array><string>bellcraft</string></array>
         <key>public.mime-type</key>
-        <array><string>application/x-figcraft</string></array>
+        <array><string>application/x-bellcraft</string></array>
       </dict>
     </dict>
   </array>
 
-  <!-- Other apps' formats FigCraft opens, declared by their public type identifiers so Open With
+  <!-- Other apps' formats BellCraft opens, declared by their public type identifiers so Open With
        knows them on a Mac without that app installed. -->
   <key>UTImportedTypeDeclarations</key>
   <array>
@@ -92,16 +92,16 @@
     </dict>
   </array>
 
-  <!-- figcraft://join?... live session invite links open FigCraft. -->
+  <!-- bellcraft://join?... live session invite links open BellCraft. -->
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>ai.storyteller.figcraft.invite</string>
+      <string>ai.storyteller.bellcraft.invite</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleURLSchemes</key>
-      <array><string>figcraft</string></array>
+      <array><string>bellcraft</string></array>
     </dict>
   </array>
 
@@ -109,15 +109,15 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
-      <string>FigCraft Document</string>
+      <string>BellCraft Document</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
       <string>Owner</string>
       <key>CFBundleTypeIconFile</key>
-      <string>FigCraft</string>
+      <string>BellCraft</string>
       <key>LSItemContentTypes</key>
-      <array><string>ai.storyteller.figcraft.document</string></array>
+      <array><string>ai.storyteller.bellcraft.document</string></array>
     </dict>
     <!-- Offered under "Open With", never forced as the default. -->
     <dict>
@@ -140,7 +140,7 @@
       <key>LSItemContentTypes</key>
       <array><string>com.bohemiancoding.sketch.drawing.single</string></array>
     </dict>
-    <!-- .fig design files and .jam boards, claimed by extension so Open With offers FigCraft
+    <!-- .fig design files and .jam boards, claimed by extension so Open With offers BellCraft
          whichever app (if any) declares their type. -->
     <dict>
       <key>CFBundleTypeName</key>

@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use figcraft_collab::message::{BranchEvent, BranchReq, BranchStatus, ClientMsg, SharedBranch};
-use figcraft_collab::{Access, Change, Mode, Replica, diff, diff_restoring};
-use figcraft_doc::Document;
-use figcraft_format::{Branch, BranchState};
+use bellcraft_collab::message::{BranchEvent, BranchReq, BranchStatus, ClientMsg, SharedBranch};
+use bellcraft_collab::{Access, Change, Mode, Replica, diff, diff_restoring};
+use bellcraft_doc::Document;
+use bellcraft_format::{Branch, BranchState};
 
 use super::types::SessionId;
 use super::{Session, busy};
@@ -582,7 +582,7 @@ impl Session {
             doc.set_client_id(client_id);
             let next_id = tab.doc.next_id();
             if next_id.0 > doc.next_id().0 {
-                doc.reserve_ids(figcraft_doc::NodeId(next_id.0 - 1));
+                doc.reserve_ids(bellcraft_doc::NodeId(next_id.0 - 1));
             }
             let doc = Arc::new(doc);
             if let Some(live) = self.live.sessions.get_mut(&session_id)

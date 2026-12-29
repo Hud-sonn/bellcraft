@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use figcraft_doc::{BoardItem, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use figcraft_geom::{Affine, Point, Rect, Vec2, transform_rect_bbox};
+use bellcraft_doc::{BoardItem, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use bellcraft_geom::{Affine, Point, Rect, Vec2, transform_rect_bbox};
 use serde::Serialize;
 
 use crate::guides;
@@ -199,7 +199,7 @@ impl Targets {
             for y in [b.y0, b.center().y, b.y1] {
                 t.ys.push((y, b.x0, b.x1));
             }
-            let (gx, gy) = figcraft_layout::grid_snap_lines_in(doc, parent, to * doc.world_transform(parent));
+            let (gx, gy) = bellcraft_layout::grid_snap_lines_in(doc, parent, to * doc.world_transform(parent));
             for x in gx {
                 t.xs.push((x, b.y0, b.y1));
             }
@@ -278,7 +278,7 @@ impl Targets {
         // The frame's own box and its layout grids.
         if let Some(b) = bbox(owner) {
             t.add_box(b);
-            let (gx, gy) = figcraft_layout::grid_snap_lines_in(doc, owner, to * doc.world_transform(owner));
+            let (gx, gy) = bellcraft_layout::grid_snap_lines_in(doc, owner, to * doc.world_transform(owner));
             for x in gx {
                 t.xs.push((x, b.y0, b.y1));
             }
@@ -364,7 +364,7 @@ impl Targets {
         // The moving box includes the entire selection. Its stationary snap target only spans
         // originals that show, recomputed in snap space as the canvas pans.
         let originals = if duplicate {
-            figcraft_geom::points_bounds(self.moving_corners.iter().filter(|(_, q)| quad_meets(q, view)).flat_map(|(_, q)| q.map(|p| to * p)))
+            bellcraft_geom::points_bounds(self.moving_corners.iter().filter(|(_, q)| quad_meets(q, view)).flat_map(|(_, q)| q.map(|p| to * p)))
         } else {
             None
         };

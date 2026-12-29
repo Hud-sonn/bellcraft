@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use figcraft_doc::{Document, ImageData, NodeId};
+use bellcraft_doc::{Document, ImageData, NodeId};
 
 use crate::change::{Change, Prop, Reads};
 use crate::history::{BACK, BatchKind, FWD, Notice, Step, Touches};

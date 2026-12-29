@@ -232,7 +232,7 @@ fn a_kept_port_is_said_whatever_else_the_pass_brings() {
     ex(&mut s, "collab.stop", json!({}));
     // The next pass tells them, and brings a newcomer to a session that goes on.
     ex(&mut s, "collab.host", json!({}));
-    let peer = figcraft_collab::message::Peer { client_id: 9, name: "Ada".into(), color: "#FF0000".into() };
+    let peer = bellcraft_collab::message::Peer { client_id: 9, name: "Ada".into(), color: "#FF0000".into() };
     script.lock().unwrap().events.push(Event::PeerJoined(peer));
     s.message = None;
     s.live_poll();
@@ -340,11 +340,11 @@ fn a_confined_command_lets_nobody_in() {
         // Nobody waits as this one: the refusal doesn't say so.
         ("collab.admit", json!({"request": 9})),
     ];
-    for allowed in [vec![], vec!["wss://figcraft.example.com/".to_string()]] {
+    for allowed in [vec![], vec!["wss://bellcraft.example.com/".to_string()]] {
         let (mut s, script) = session();
         ex(&mut s, "collab.share", json!({"via": "private"}));
         ada_waits(&mut s, &script);
-        let dir = std::env::temp_dir().join(format!("figcraft-roots-private-{}-{}", std::process::id(), allowed.len()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-roots-private-{}-{}", std::process::id(), allowed.len()));
         std::fs::create_dir_all(&dir).unwrap();
         let roots = crate::file_access::Roots::new(&[], &[dir.to_string_lossy().into_owned()]).unwrap().with_allowed_servers(allowed.clone());
         let roots = Arc::new(roots);

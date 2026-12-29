@@ -9,10 +9,10 @@ pub(super) fn layers_at(s: &mut Session, p: &Value) -> Result<Value> {
     let zoom = s.ds()?.view.zoom.max(1e-6);
     let sel = s.selection();
     let result = crate::booleans::result_outline(doc, &sel);
-    let image = |paint: &figcraft_color::ImagePaint, n: &Node, lp: figcraft_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
-    let opts = figcraft_doc::geometry::HitOpts { locked: true, ..Default::default() };
+    let image = |paint: &bellcraft_color::ImagePaint, n: &Node, lp: bellcraft_geom::Point| crate::canvas::image_hit::coverage(doc, paint, n, lp);
+    let opts = bellcraft_doc::geometry::HitOpts { locked: true, ..Default::default() };
     let layers: Vec<Value> =
-        figcraft_doc::geometry::layers_at_opts(doc, s.page()?, figcraft_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
+        bellcraft_doc::geometry::layers_at_opts(doc, s.page()?, bellcraft_geom::Point::new(x, y), 2.0 / zoom, Some(&result), opts, Some(&image))
             .into_iter()
             .filter_map(|(id, depth)| {
                 doc.node(id).map(
@@ -57,8 +57,8 @@ pub(super) fn select_area(s: &mut Session, p: &Value) -> Result<Value> {
     if ![x, y, w, h].iter().all(|v| v.is_finite() && v.abs() < 1e9) {
         return Err(bad(cmd, "the box is out of range"));
     }
-    let start = figcraft_geom::Point::new(x, y);
-    let r = figcraft_geom::Rect::from_points(start, figcraft_geom::Point::new(x + w, y + h));
+    let start = bellcraft_geom::Point::new(x, y);
+    let r = bellcraft_geom::Rect::from_points(start, bellcraft_geom::Point::new(x + w, y + h));
     let add = boolean(p, "add") == Some(true);
     let base = if add { s.selection() } else { Vec::new() };
     let within = s.marquee_within(start)?;
@@ -132,7 +132,7 @@ pub(super) fn select_sibling(s: &mut Session, dir: i64) -> Result<Value> {
 /// previews the same set before the command runs.
 pub fn matching_layers(doc: &Document, page: NodeId, sel: &[NodeId]) -> Vec<NodeId> {
     let Some(&first) = sel.first() else { return Vec::new() };
-    let is_scope = |n: &Node| n.id == page || matches!(n.kind, figcraft_doc::NodeKind::Section { .. } | figcraft_doc::NodeKind::ComponentSet { .. });
+    let is_scope = |n: &Node| n.id == page || matches!(n.kind, bellcraft_doc::NodeKind::Section { .. } | bellcraft_doc::NodeKind::ComponentSet { .. });
     // The chain from the top-level layer down to `first`, and what holds that top-level layer.
     let mut path = vec![first];
     let scope = loop {
@@ -149,7 +149,7 @@ pub fn matching_layers(doc: &Document, page: NodeId, sel: &[NodeId]) -> Vec<Node
     let alike_in = |parent: NodeId, n: &Node, k: usize| -> Vec<NodeId> {
         let Some(p) = doc.node(parent) else { return Vec::new() };
         let children = p.children.iter().copied().filter(|c| doc.node(*c).is_some_and(|c| alike(c, n, k)));
-        if k == 0 || p.layout.as_ref().is_some_and(|layout| layout.mode == figcraft_doc::LayoutMode::Vertical) {
+        if k == 0 || p.layout.as_ref().is_some_and(|layout| layout.mode == bellcraft_doc::LayoutMode::Vertical) {
             children.collect()
         } else {
             children.rev().collect()
@@ -275,8 +275,8 @@ pub(super) fn nudge(s: &mut Session, p: &Value) -> Result<Value> {
             let (lx, ly) = match doc.node(*i).and_then(|n| n.parent) {
                 Some(par) => {
                     let inv = doc.world_transform(par).inverse();
-                    let o = inv * figcraft_geom::Point::new(0.0, 0.0);
-                    let q = inv * figcraft_geom::Point::new(dx, dy);
+                    let o = inv * bellcraft_geom::Point::new(0.0, 0.0);
+                    let q = inv * bellcraft_geom::Point::new(dx, dy);
                     let (lx, ly) = (q.x - o.x, q.y - o.y);
                     if lx.is_finite() && ly.is_finite() { (lx, ly) } else { (dx, dy) }
                 }

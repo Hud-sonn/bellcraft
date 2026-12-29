@@ -21,7 +21,7 @@ pub const DEFAULT_MAX_STEPS: usize = 60;
 pub const MAX_STEPS_CEILING: usize = 10_000;
 /// The environment variable that sets the step limit (a whole number from 1 to
 /// [`MAX_STEPS_CEILING`]; anything else keeps [`DEFAULT_MAX_STEPS`]).
-pub const MAX_STEPS_ENV: &str = "FIGCRAFT_AGENT_MAX_STEPS";
+pub const MAX_STEPS_ENV: &str = "BELLCRAFT_AGENT_MAX_STEPS";
 /// Characters of conversation kept before the oldest tool output is shortened, per the model's
 /// context window (about three characters a token, with room for the answer).
 const CHARS_PER_TOKEN: usize = 3;
@@ -37,7 +37,7 @@ pub(crate) const TOOL_TEXT_MAX: usize = 60_000;
 /// a small context window; a request longer than its model's budget is refused.
 pub const MIN_REQUEST: usize = 60_000;
 /// The name every command runs as in the app (its avatar, its comment signature).
-pub const AGENT_NAME: &str = "FigCraft Agent";
+pub const AGENT_NAME: &str = "BellCraft Agent";
 /// What the agent is told when it is handed the canvas to check its own work.
 pub(crate) const REVIEW_PROMPT: &str = "Automatic self-review: the canvas after your changes is attached. \
 Compare it with what the user asked for. Fix anything wrong with the tools (overlap, clipping, \
@@ -104,7 +104,7 @@ pub struct Agent {
     /// Where a command-line agent runs (beside the saved chats); a temporary folder without one.
     pub workdir: Option<PathBuf>,
     /// The command-line agents' conversation (craft-agent): the program it runs, its session to
-    /// resume and the endpoint that serves it FigCraft's tools.
+    /// resume and the endpoint that serves it BellCraft's tools.
     cli: craft_agent::Agent,
     /// The UI end of `cli`'s tool calls, until the first command-line turn starts the thread that
     /// answers them ([`crate::tools::serve`]).
@@ -147,11 +147,11 @@ fn max_steps_from_env() -> usize {
 
 impl Agent {
     pub fn new(provider: Provider, backend: crate::bridge::Remote) -> Self {
-        let mut tools = figcraft_mcp::tool_definitions();
+        let mut tools = bellcraft_mcp::tool_definitions();
         tools.push(crate::skills::tool_definition());
         tools.push(crate::brief::tool_definition());
         let read_tools = crate::readonly::tool_definitions(&tools);
-        let session = format!("figcraft-{}", now_id());
+        let session = format!("bellcraft-{}", now_id());
         // The thread that answers it waits for the window itself, so the remote needs no wake.
         let (tool_bridge, tool_remote) = craft_agent::bridge::pair(Arc::new(|| {}));
         let cli = craft_agent::Agent::new(cli_connection(&provider), Arc::new(crate::tools::FigContext), tool_remote);
@@ -369,7 +369,7 @@ impl Agent {
         }
         let slot = Arc::new(std::sync::Mutex::new(self.tool_bridge.take()));
         let (theirs, remote) = (slot.clone(), self.backend.clone());
-        let started = std::thread::Builder::new().name("figcraft-agent-tools".into()).spawn(move || {
+        let started = std::thread::Builder::new().name("bellcraft-agent-tools".into()).spawn(move || {
             let bridge = theirs.lock().ok().and_then(|mut b| b.take());
             if let Some(bridge) = bridge {
                 crate::tools::serve(bridge, remote);
@@ -379,13 +379,13 @@ impl Agent {
             Ok(_) => Ok(()),
             Err(e) => {
                 self.tool_bridge = slot.lock().ok().and_then(|mut b| b.take());
-                Err(format!("can't serve FigCraft's tools: {e}"))
+                Err(format!("can't serve BellCraft's tools: {e}"))
             }
         }
     }
 
     /// One turn through an installed command-line agent: craft-agent starts the program, which
-    /// runs its own loop and calls FigCraft's tools over MCP; the tool cards reach the panel from
+    /// runs its own loop and calls BellCraft's tools over MCP; the tool cards reach the panel from
     /// the MCP side.
     fn run_cli_turn(
         &mut self,
@@ -439,7 +439,9 @@ impl Agent {
             ApiKind::AnthropicMessages => {
                 crate::anthropic::stream(&self.http, &provider, system, &messages, tools, &self.session, &mut on_text, cancel)
             }
-            ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode => Err("a command-line agent runs its own loop".to_string()),
+            ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode | ApiKind::Antigravity => {
+                Err("a command-line agent runs its own loop".to_string())
+            }
         };
         drop(messages);
         if let Ok(step) = &result {
@@ -541,7 +543,7 @@ impl Agent {
         let result = if call.name == crate::readonly::READ_TOOL {
             crate::readonly::read(&mut self.backend, &call.args)
         } else {
-            figcraft_mcp::call_tool(&mut self.backend, &call.name, &call.args)
+            bellcraft_mcp::call_tool(&mut self.backend, &call.name, &call.args)
         };
         if !result.is_error && mutating(&call.name, &call.args) {
             self.did_edit = true;
@@ -586,7 +588,7 @@ impl Agent {
     fn look(&mut self, out: &dyn Fn(ChatEvent)) -> Option<crate::neutral::Image> {
         let id = "self-review".to_string();
         out(ChatEvent::ToolStart { id: id.clone(), name: "screenshot".into(), args: json!({}) });
-        let result = figcraft_mcp::call_tool(&mut self.backend, "screenshot", &json!({}));
+        let result = bellcraft_mcp::call_tool(&mut self.backend, "screenshot", &json!({}));
         let (text, images) = crate::neutral::tool_output(&result);
         let image = images.into_iter().next().filter(|_| !result.is_error);
         out(ChatEvent::ToolEnd {
@@ -1035,7 +1037,7 @@ pub fn approval(tool: &str, args: &Value) -> Option<String> {
         "save_file" => Some("writes the document to a file".into()),
         "export" => Some("writes an export to a file".into()),
         "export_assets" => Some("writes assets into a project folder".into()),
-        "sync_mappings" => Some("reads or writes figcraft.connect.json".into()),
+        "sync_mappings" => Some("reads or writes bellcraft.connect.json".into()),
         "compare_design" => Some("reads a capture from disk".into()),
         "component_mappings" => Some("reads a code project".into()),
         "run_command" => {
@@ -1106,17 +1108,21 @@ fn command_reason(cmd: &str) -> Option<String> {
 /// The instructions an in-app agent gets: the MCP conventions the external clients get, plus how
 /// this one is expected to behave in front of the person.
 pub fn system_prompt() -> String {
-    format!("{}\n\n---\n{}", figcraft_mcp::INSTRUCTIONS, app_rules())
+    format!("{}\n\n---\n{}", bellcraft_mcp::INSTRUCTIONS, app_rules())
 }
 
 /// How the in-app agent behaves in front of the person. A command-line agent gets these alone:
-/// FigCraft's tool conventions reach it through the MCP server's own instructions.
+/// BellCraft's tool conventions reach it through the MCP server's own instructions.
 pub fn app_rules() -> String {
-    "You are the FigCraft agent, running inside the window the user has open. \
+    "You are the BellCraft agent, running inside the window the user has open. \
 They see every change on the canvas as you make it.\n\
 - Work in small steps and verify with `screenshot` (or `design_context`) before claiming a screen is done.\n\
 - The user's current selection is given with each request; change that unless they name something else.\n\
 - Prefer auto layout, components and variables over absolutely placed copies.\n\
+- Imagery: when the user asks for photos, illustrations, icons or images, or the design needs them, source real royalty-free images \
+(check the licence and credit) or generate images with your available tools, save them in the project folder, then place them with \
+`run_command` image.place (path, x/y/width/height/parent, or target to fill a layer) and check with `screenshot`. \
+Use real imagery when asked, never grey placeholders or drawn stand-ins.\n\
 - Read and change the file freely: every page and layer is yours to inspect (design_context, inspect_document, get_node, screenshot) \
 and to edit (create_node, set_properties, batch, run_command with any command: pages, layers, components, variables, styles, prototype). \
 Pages are part of the file's structure, like components: the request lists them with their frames. The design system lives on the page \
@@ -1242,7 +1248,7 @@ mod tests {
 
     #[test]
     fn the_conversation_round_trips_through_its_file() {
-        let dir = std::env::temp_dir().join(format!("figcraft-conv-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-conv-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("chat.context.json");
         let mut p = Provider::new("Go", ApiKind::OpenAiCompletions, "https://example.test/v1");
@@ -1423,7 +1429,7 @@ mod tests {
 
     #[test]
     fn a_reopened_conversation_is_sized_by_the_models_limits_not_the_connections() {
-        let dir = std::env::temp_dir().join(format!("figcraft-conv-limits-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-conv-limits-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("chat.context.json");
         let step = |_| Message {
@@ -1826,10 +1832,10 @@ mod tests {
 
     #[test]
     fn a_saved_chat_resumes_the_command_line_conversation_in_its_mode() {
-        let dir = std::env::temp_dir().join(format!("figcraft-cli-resume-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-cli-resume-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("chat.context.json");
-        for kind in [ApiKind::Codex, ApiKind::ClaudeCode, ApiKind::OpenCode] {
+        for kind in [ApiKind::Codex, ApiKind::ClaudeCode, ApiKind::OpenCode, ApiKind::Antigravity] {
             let cli = kind.cli_kind().expect("a command-line agent");
             let mut agent = agent_for("https://api.example.com/v1", "m");
             agent.set_provider(Provider::new("Agent", kind, ""));
@@ -1868,7 +1874,7 @@ mod tests {
 
     #[test]
     fn developer_mode_gives_code_and_changes_offers_assets_and_refuses_edits() {
-        use figcraft_engine::Session;
+        use bellcraft_engine::Session;
         let mut s = Session::new();
         let made = s.execute("node.create", &json!({"type": "frame", "name": "Card", "width": 200, "height": 120})).expect("a frame");
         let f = made["id"].as_u64().expect("its id");
@@ -1942,7 +1948,7 @@ mod tests {
 
     #[test]
     fn code_longer_than_the_model_is_sent_reaches_the_conversation_whole() {
-        use figcraft_engine::Session;
+        use bellcraft_engine::Session;
         let mut s = Session::new();
         let f = s.execute("node.create", &json!({"type": "frame", "name": "Long page", "width": 400, "height": 400})).expect("a frame")["id"]
             .as_u64()

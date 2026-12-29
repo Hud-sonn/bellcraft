@@ -2,17 +2,17 @@
 //! components separately. Keep the definitions their instances use, including nested dependencies.
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{Document, FIGMA_MAIN_KEY, NodeId, NodeKind, node_images};
-use figcraft_geom::Affine;
+use bellcraft_doc::{Document, FIGMA_MAIN_KEY, NodeId, NodeKind, node_images};
+use bellcraft_geom::Affine;
 
 use super::{asset_root, closure, component_refs, copy_images, relink_by_identity};
 use crate::Result;
 
-const COMPONENTS_PAGE: &str = "figcraft.pastedComponents";
+const COMPONENTS_PAGE: &str = "bellcraft.pastedComponents";
 
 /// An explicit paste of a main previously supplied with an instance promotes that editable main
 /// onto the requested page. Its node id, local edits, instance links and override sources survive.
-pub(crate) fn retained_main(doc: &Document, source: &figcraft_doc::Node) -> Option<NodeId> {
+pub(crate) fn retained_main(doc: &Document, source: &bellcraft_doc::Node) -> Option<NodeId> {
     if !super::is_asset(source) {
         return None;
     }
@@ -28,7 +28,7 @@ pub(crate) fn retained_main(doc: &Document, source: &figcraft_doc::Node) -> Opti
         .map(|n| n.id)
 }
 
-/// Earlier FigCraft versions retained the scoped identities but missed native componentKey.
+/// Earlier BellCraft versions retained the scoped identities but missed native componentKey.
 /// A later copy of the same source definition can safely teach its published identity.
 fn remember_published_keys(doc: &mut Document, src: &Document) {
     let keys: BTreeMap<_, _> = src
@@ -89,7 +89,7 @@ fn recover_nested_mains(
 
 /// Source definitions exist only in this paste's temporary document. Install their trees on an
 /// editable page and extend the same remap as the visible layers. Library copies from another
-/// native FigCraft file follow their own library import rules.
+/// native BellCraft file follow their own library import rules.
 pub(crate) fn retain_design_mains(doc: &mut Document, src: &Document, pasted: &mut BTreeMap<NodeId, NodeId>) -> Result<()> {
     remember_published_keys(doc, src);
     let mut needed = BTreeSet::new();

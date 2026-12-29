@@ -7,12 +7,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_color::{BlendMode, Color, Gradient, Hsb, Paint, PaintKind};
-use figcraft_doc::{
+use bellcraft_color::{BlendMode, Color, Gradient, Hsb, Paint, PaintKind};
+use bellcraft_doc::{
     BoolOp, CollectionId, DesignPreset, Document, Effect, EffectKind, LayoutMode, ModeId, Node, NodeId, NodeKind, Shadow, Sizing, StrokeAlign,
     TextAutoResize, TextData, VariableValue,
 };
-use figcraft_geom::Shape;
+use bellcraft_geom::Shape;
 use serde_json::{Map, Value, json};
 
 use crate::cmd::lists::paint_binding_key;
@@ -249,9 +249,9 @@ struct PlacedText {
     /// Where it paints on its page ([`paint_key`]): the greater one is drawn on top.
     order: Vec<usize>,
     /// Where its glyphs show on the page: their boxes, transformed, cut to its masks and clipping frames.
-    region: figcraft_geom::BezPath,
+    region: bellcraft_geom::BezPath,
     /// `region`'s page-aligned bounds, to skip pairs that cannot meet.
-    bounds: figcraft_geom::Rect,
+    bounds: bellcraft_geom::Rect,
 }
 
 /// A colour token's default-mode value, for the hardcoded-value check.
@@ -346,7 +346,7 @@ struct Ctx<'a> {
     /// Text layers the overlap comparison left at its finding cap.
     overlap_unmeasured: usize,
     /// What each mask over placed text shows (see [`mask_region`]).
-    masks: BTreeMap<NodeId, Option<figcraft_geom::BezPath>>,
+    masks: BTreeMap<NodeId, Option<bellcraft_geom::BezPath>>,
     /// Layers inside instances, and locked layers, looked at for text placement, capped apart from
     /// the walk's nodes so a measure no repair needs never stops the walk.
     placement_layers: usize,
@@ -991,7 +991,7 @@ impl Ctx<'_> {
                 return;
             }
             self.measured += 1;
-            let needed = figcraft_text::layout_cached(t, Some(n.width), None).height;
+            let needed = bellcraft_text::layout_cached(t, Some(n.width), None).height;
             if needed.is_finite() && needed > n.height + 1.0 {
                 self.push_details(
                     "layout.text-overflow",
@@ -1009,7 +1009,7 @@ impl Ctx<'_> {
     /// allows it: the box is narrower than the word.
     fn check_broken_words(&mut self, n: &Node, path: &str) {
         let NodeKind::Text(t) = &n.kind else { return };
-        let Some((layout, _)) = figcraft_text::layout_node(n) else { return };
+        let Some((layout, _)) = bellcraft_text::layout_node(n) else { return };
         if !layout.lines.iter().any(|l| l.splits_word) {
             return;
         }
@@ -1069,7 +1069,7 @@ impl Ctx<'_> {
             if self.settings.checks("layout.broken-word") && !std::mem::replace(&mut broken_checked, true) {
                 self.check_broken_words(n, path);
             }
-            let at = |k: usize| copy.get(k).map_or(figcraft_geom::Affine::IDENTITY, |c| c.0);
+            let at = |k: usize| copy.get(k).map_or(bellcraft_geom::Affine::IDENTITY, |c| c.0);
             let text = at(0) * world;
             // Copies of the frame itself carry the text with them: the first one stands for all.
             if outside
@@ -1080,7 +1080,7 @@ impl Ctx<'_> {
                 let to_frame = (at(level + 1) * self.doc.world_transform(frame.id)).inverse() * text;
                 let b = lines
                     .iter()
-                    .map(|r| figcraft_geom::transform_rect_bbox(to_frame, *r))
+                    .map(|r| bellcraft_geom::transform_rect_bbox(to_frame, *r))
                     .reduce(|a, r| a.union(r))
                     .unwrap_or_else(|| n.local_rect());
                 let f = frame.local_rect();
@@ -1089,7 +1089,7 @@ impl Ctx<'_> {
                 }
             }
             if overlap {
-                let mut region = figcraft_geom::BezPath::new();
+                let mut region = bellcraft_geom::BezPath::new();
                 for r in lines.iter() {
                     region.extend(text * r.to_path(0.1));
                 }
@@ -1151,7 +1151,7 @@ impl Ctx<'_> {
                 tested += 1;
                 // Where their glyphs show, glyph by glyph: leading, the gaps between words, the blank
                 // beside a short line, or between rotated lines, is no overlap.
-                let Ok(shared) = figcraft_pathops::boolean_step(&a.region, &b.region, BoolOp::Intersect) else {
+                let Ok(shared) = bellcraft_pathops::boolean_step(&a.region, &b.region, BoolOp::Intersect) else {
                     self.overlap_unmeasured += 1;
                     continue;
                 };
@@ -1467,7 +1467,7 @@ fn not_drawn(doc: &Document, n: &Node) -> bool {
 /// Where `n` paints on its page: its place in each parent's paint order (`reverseZ` and mask runs
 /// as the renderer paints them), from the page down, each after which of the parent's repeated
 /// copies of its children holds it (see [`repeat_copies`]). Of two layers, the greater key is on top.
-fn paint_key(doc: &Document, n: &Node, copy: &[(figcraft_geom::Affine, usize)]) -> Vec<usize> {
+fn paint_key(doc: &Document, n: &Node, copy: &[(bellcraft_geom::Affine, usize)]) -> Vec<usize> {
     let mut key = Vec::new();
     let mut child = n;
     for k in 0..256 {
@@ -1489,7 +1489,7 @@ fn paint_key(doc: &Document, n: &Node, copy: &[(figcraft_geom::Affine, usize)]) 
 /// layer draws inside it from where the document places it to the copy, and which of that
 /// layer's copies of its children it is in. Outside repeats: one copy, all identities. With
 /// `top`, only the repeats of the layers up to and including it (none when `n` is `top`).
-fn repeat_copies(doc: &Document, n: &Node, top: Option<NodeId>, limit: usize) -> Vec<Vec<(figcraft_geom::Affine, usize)>> {
+fn repeat_copies(doc: &Document, n: &Node, top: Option<NodeId>, limit: usize) -> Vec<Vec<(bellcraft_geom::Affine, usize)>> {
     let above = layers_above(doc, n, top);
     let mut copies = vec![Vec::with_capacity(above.len())];
     // Outermost first, each layer's maps inside the ones around it, as the renderer nests them.
@@ -1498,7 +1498,7 @@ fn repeat_copies(doc: &Document, n: &Node, top: Option<NodeId>, limit: usize) ->
         copies = copies
             .into_iter()
             .flat_map(|c: Vec<_>| {
-                let outer = c.last().map_or(figcraft_geom::Affine::IDENTITY, |l: &(figcraft_geom::Affine, usize)| l.0);
+                let outer = c.last().map_or(bellcraft_geom::Affine::IDENTITY, |l: &(bellcraft_geom::Affine, usize)| l.0);
                 maps.iter().enumerate().map(move |(i, m)| {
                     let mut c = c.clone();
                     c.push((outer * *m, i));
@@ -1526,12 +1526,12 @@ fn layers_above<'a>(doc: &'a Document, n: &Node, top: Option<NodeId>) -> Vec<&'a
 }
 
 /// The page maps of each copy `p` draws of its children (one identity outside repeats).
-fn repeat_maps(doc: &Document, p: &Node) -> Vec<figcraft_geom::Affine> {
+fn repeat_maps(doc: &Document, p: &Node) -> Vec<bellcraft_geom::Affine> {
     let world = doc.world_transform(p.id);
     let mut maps = Vec::new();
     // A layer squashed flat draws nothing to move.
     let flat = !world.determinant().is_normal();
-    figcraft_doc::each_repeat(doc, p, |t| maps.push(if flat { figcraft_geom::Affine::IDENTITY } else { world * t * world.inverse() }));
+    bellcraft_doc::each_repeat(doc, p, |t| maps.push(if flat { bellcraft_geom::Affine::IDENTITY } else { world * t * world.inverse() }));
     maps
 }
 
@@ -1560,19 +1560,19 @@ fn paints(p: &Paint) -> bool {
 /// paint bounds take in glyphs past a text box, but not the stroke and effects drawn around them.
 /// Every copy the repeated groups in `m` (and `m` itself) draw counts: each layer's copies of the
 /// bounds inside it, so the cost is the sum of the repeats, not their product.
-fn text_ink_reach(doc: &Document, m: &Node) -> Option<figcraft_geom::Rect> {
+fn text_ink_reach(doc: &Document, m: &Node) -> Option<bellcraft_geom::Rect> {
     doc.subtree(m.id)
         .into_iter()
         .filter_map(|id| doc.node(id))
         .filter(|n| n.visible && matches!(n.kind, NodeKind::Text(_)))
         .filter_map(|n| {
-            let (l, dy) = figcraft_text::layout_node(n)?;
-            let ink = (l.ink_bounds()? + figcraft_geom::Vec2::new(0.0, dy)).inflate(n.outline_reach(), n.outline_reach());
+            let (l, dy) = bellcraft_text::layout_node(n)?;
+            let ink = (l.ink_bounds()? + bellcraft_geom::Vec2::new(0.0, dy)).inflate(n.outline_reach(), n.outline_reach());
             let effects = n.effect_paint_reach();
-            let placed = figcraft_geom::transform_rect_bbox(doc.world_transform(n.id), ink);
+            let placed = bellcraft_geom::transform_rect_bbox(doc.world_transform(n.id), ink);
             layers_above(doc, n, Some(m.id))
                 .into_iter()
-                .try_fold(placed, |r, p| repeat_maps(doc, p).into_iter().map(|t| figcraft_geom::transform_rect_bbox(t, r)).reduce(|a, b| a.union(b)))
+                .try_fold(placed, |r, p| repeat_maps(doc, p).into_iter().map(|t| bellcraft_geom::transform_rect_bbox(t, r)).reduce(|a, b| a.union(b)))
                 .map(|r| r.inflate(effects, effects))
         })
         .reduce(|a, b| a.union(b))
@@ -1581,26 +1581,26 @@ fn text_ink_reach(doc: &Document, m: &Node) -> Option<figcraft_geom::Rect> {
 /// What mask `m` lets show, in page coordinates; `None`: nothing. A vector mask shows its outline;
 /// an alpha or luminance mask where the renderer draws it with some alpha (or brightness), read
 /// from its pixels as rectangles of whole pixels.
-fn mask_region(doc: &Document, m: &Node) -> Result<Option<figcraft_geom::BezPath>, figcraft_pathops::PathOpsError> {
-    if m.mask_type == figcraft_doc::MaskType::Vector {
-        let Some((p, rule)) = figcraft_render::subtree_outline(doc, m, 0) else { return Ok(None) };
-        let p = figcraft_pathops::simplify_with_rule(&p, rule == figcraft_render::FillRule::EvenOdd)?;
+fn mask_region(doc: &Document, m: &Node) -> Result<Option<bellcraft_geom::BezPath>, bellcraft_pathops::PathOpsError> {
+    if m.mask_type == bellcraft_doc::MaskType::Vector {
+        let Some((p, rule)) = bellcraft_render::subtree_outline(doc, m, 0) else { return Ok(None) };
+        let p = bellcraft_pathops::simplify_with_rule(&p, rule == bellcraft_render::FillRule::EvenOdd)?;
         return Ok(Some(doc.world_transform(m.id) * p));
     }
     // Drawn without its opacity, so a fully transparent mask is the one case that needs saying.
     // Over all the renderer paints, glyphs past a text box and the stroke round them included.
-    let Some(b) = figcraft_render::draw::paint_bounds(doc, m.id).filter(|_| m.opacity > 0.0) else { return Ok(None) };
+    let Some(b) = bellcraft_render::draw::paint_bounds(doc, m.id).filter(|_| m.opacity > 0.0) else { return Ok(None) };
     let b = text_ink_reach(doc, m).map_or(b, |t| b.union(t)).inflate(1.0, 1.0);
     let scale = (f64::from(MASK_PIXELS) / b.width().max(b.height())).min(2.0);
     let (width, height) = ((b.width() * scale).ceil() as u32, (b.height() * scale).ceil() as u32);
-    let view = figcraft_render::View { origin: (b.x0, b.y0), scale, width, height };
-    let Some(pix) = figcraft_render::render_alone(doc, m.id, &view, figcraft_render::Alone::Plain, true) else { return Ok(None) };
+    let view = bellcraft_render::View { origin: (b.x0, b.y0), scale, width, height };
+    let Some(pix) = bellcraft_render::render_alone(doc, m.id, &view, bellcraft_render::Alone::Plain, true) else { return Ok(None) };
     // Premultiplied RGBA: a luminance mask shows where any channel is lit, an alpha mask where alpha is.
-    let lit = if m.mask_type == figcraft_doc::MaskType::Luminance { 0..3 } else { 3..4 };
-    let mut region = figcraft_geom::BezPath::new();
+    let lit = if m.mask_type == bellcraft_doc::MaskType::Luminance { 0..3 } else { 3..4 };
+    let mut region = bellcraft_geom::BezPath::new();
     let mut put = |x0: u32, x1: u32, y0: u32, y1: u32| {
-        let at = |x: u32, y: u32| figcraft_geom::Point::new(b.x0 + f64::from(x) / scale, b.y0 + f64::from(y) / scale);
-        region.extend(figcraft_geom::Rect::from_points(at(x0, y0), at(x1, y1)).to_path(0.1));
+        let at = |x: u32, y: u32| bellcraft_geom::Point::new(b.x0 + f64::from(x) / scale, b.y0 + f64::from(y) / scale);
+        region.extend(bellcraft_geom::Rect::from_points(at(x0, y0), at(x1, y1)).to_path(0.1));
     };
     // Each row's covered runs; a run that continues the one above grows its rectangle down.
     let mut open: Vec<(u32, u32, u32)> = Vec::new();
@@ -1642,11 +1642,11 @@ fn mask_region(doc: &Document, m: &Node) -> Result<Option<figcraft_geom::BezPath
 fn shown_part(
     doc: &Document,
     n: &Node,
-    mut region: figcraft_geom::BezPath,
-    copy: &[(figcraft_geom::Affine, usize)],
-    masks: &mut BTreeMap<NodeId, Option<figcraft_geom::BezPath>>,
-) -> Result<Option<figcraft_geom::BezPath>, figcraft_pathops::PathOpsError> {
-    let at = |k: usize| copy.get(k).map_or(figcraft_geom::Affine::IDENTITY, |c| c.0);
+    mut region: bellcraft_geom::BezPath,
+    copy: &[(bellcraft_geom::Affine, usize)],
+    masks: &mut BTreeMap<NodeId, Option<bellcraft_geom::BezPath>>,
+) -> Result<Option<bellcraft_geom::BezPath>, bellcraft_pathops::PathOpsError> {
+    let at = |k: usize| copy.get(k).map_or(bellcraft_geom::Affine::IDENTITY, |c| c.0);
     let mut child = n;
     for k in 0..256 {
         let Some(p) = child.parent.and_then(|id| doc.node(id)) else { break };
@@ -1657,15 +1657,15 @@ fn shown_part(
             };
             let Some(shows) = shows else { return Ok(None) };
             // The mask is one of `p`'s children, drawn in the same copy as `child`.
-            region = figcraft_pathops::boolean_step(&region, &(at(k) * &*shows), BoolOp::Intersect)?;
+            region = bellcraft_pathops::boolean_step(&region, &(at(k) * &*shows), BoolOp::Intersect)?;
         }
         if p.is_page() {
             break;
         }
         // Only frame-like layers clip in the renderer, whatever a section's flag says.
         if p.clip && p.kind.is_frame_like() {
-            let outline = figcraft_doc::geometry::shape_path(p).unwrap_or_else(|| p.local_rect().to_path(0.1));
-            region = figcraft_pathops::boolean_step(&region, &(at(k + 1) * doc.world_transform(p.id) * outline), BoolOp::Intersect)?;
+            let outline = bellcraft_doc::geometry::shape_path(p).unwrap_or_else(|| p.local_rect().to_path(0.1));
+            region = bellcraft_pathops::boolean_step(&region, &(at(k + 1) * doc.world_transform(p.id) * outline), BoolOp::Intersect)?;
         }
         child = p;
     }
@@ -1680,8 +1680,8 @@ fn shown_part(
 /// A painted stroke adds each piece of the area the renderer strokes, one style's glyphs and
 /// decorations at a time (a brush's stamps run on across the whole style). Its box only when it
 /// does not lay out at all.
-fn drawn_text_rects(n: &Node) -> Vec<figcraft_geom::Rect> {
-    let Some((l, dy)) = figcraft_text::layout_node(n) else { return vec![n.local_rect()] };
+fn drawn_text_rects(n: &Node) -> Vec<bellcraft_geom::Rect> {
+    let Some((l, dy)) = bellcraft_text::layout_node(n) else { return vec![n.local_rect()] };
     let painted = |style: usize| l.styles.get(style).and_then(|s| s.fills.as_ref()).unwrap_or(&n.fills).iter().any(paints);
     let mut rects = Vec::new();
     for line in &l.lines {
@@ -1691,19 +1691,19 @@ fn drawn_text_rects(n: &Node) -> Vec<figcraft_geom::Rect> {
             if b.area() > 0.0 && (ink || painted(g.style)) {
                 rects.push(b);
             } else if ink {
-                let advance = figcraft_geom::Rect::new(g.x, line.top, g.x + g.advance, line.top + line.height);
-                rects.push(figcraft_geom::transform_rect_bbox(g.warp, advance));
+                let advance = bellcraft_geom::Rect::new(g.x, line.top, g.x + g.advance, line.top + line.height);
+                rects.push(bellcraft_geom::transform_rect_bbox(g.warp, advance));
             }
         }
     }
     rects.extend(l.decorations.iter().filter(|d| painted(d.style)).map(|d| d.rect));
     if n.has_visible_stroke() && n.strokes.iter().any(paints) {
-        for glyphs in figcraft_render::draw::text_style_paths(&l).values() {
-            let area = figcraft_render::draw::stroke_area(n, glyphs, true);
-            rects.extend(figcraft_geom::split_subpaths(&area).iter().map(|p| p.bounding_box()).filter(|b| b.area() > 0.0));
+        for glyphs in bellcraft_render::draw::text_style_paths(&l).values() {
+            let area = bellcraft_render::draw::stroke_area(n, glyphs, true);
+            rects.extend(bellcraft_geom::split_subpaths(&area).iter().map(|p| p.bounding_box()).filter(|b| b.area() > 0.0));
         }
     }
-    rects.into_iter().map(|r| r + figcraft_geom::Vec2::new(0.0, dy)).collect()
+    rects.into_iter().map(|r| r + bellcraft_geom::Vec2::new(0.0, dy)).collect()
 }
 
 /// A colour that reads as an accent: enough chroma to be a hue rather than a neutral, and neither
@@ -1931,7 +1931,7 @@ fn sibling_behind(
     doc: &Document,
     parent: &Node,
     current: NodeId,
-    target: figcraft_geom::Rect,
+    target: bellcraft_geom::Rect,
     overrides: Option<&BTreeMap<CollectionId, ModeId>>,
 ) -> Option<Behind> {
     let index = parent.children.iter().position(|c| *c == current)?;
@@ -1956,7 +1956,7 @@ fn sibling_behind(
 fn paint_behind(
     doc: &Document,
     node: &Node,
-    target: figcraft_geom::Rect,
+    target: bellcraft_geom::Rect,
     depth: usize,
     overrides: Option<&BTreeMap<CollectionId, ModeId>>,
 ) -> Option<Behind> {
@@ -1996,11 +1996,11 @@ fn paint_behind(
     Some(opaque_paint(color, node).unwrap_or(Behind::Unknown))
 }
 
-fn overlaps(b: figcraft_geom::Rect, target: figcraft_geom::Rect) -> bool {
+fn overlaps(b: bellcraft_geom::Rect, target: bellcraft_geom::Rect) -> bool {
     b.x0 < target.x1 && target.x0 < b.x1 && b.y0 < target.y1 && target.y0 < b.y1
 }
 
-fn contains(b: figcraft_geom::Rect, target: figcraft_geom::Rect) -> bool {
+fn contains(b: bellcraft_geom::Rect, target: bellcraft_geom::Rect) -> bool {
     b.x0 <= target.x0 && b.y0 <= target.y0 && b.x1 >= target.x1 && b.y1 >= target.y1
 }
 

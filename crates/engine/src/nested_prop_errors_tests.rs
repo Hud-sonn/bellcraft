@@ -1,18 +1,18 @@
 //! A wrong value inside a nested `node.set` property (an effect, a paint, a gradient stop) is
 //! refused with its path, the value given and the form it takes; unambiguous forms are read.
 
-use figcraft_color::PaintKind;
-use figcraft_doc::{Effect, EffectKind, TextAlignV};
+use bellcraft_color::PaintKind;
+use bellcraft_doc::{Effect, EffectKind, TextAlignV};
 use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
 
-fn make(s: &mut Session, p: Value) -> figcraft_doc::NodeId {
+fn make(s: &mut Session, p: Value) -> bellcraft_doc::NodeId {
     id_of(&s.execute("node.create", &p).unwrap()["id"]).unwrap()
 }
 
-fn refused(s: &mut Session, id: figcraft_doc::NodeId, props: Value) -> String {
+fn refused(s: &mut Session, id: bellcraft_doc::NodeId, props: Value) -> String {
     s.execute("node.set", &json!({"ids": [id], "props": props})).unwrap_err().to_string()
 }
 
@@ -30,7 +30,7 @@ fn an_offset_as_x_y_and_center_as_middle_are_read() {
 
     let t = make(&mut s, json!({"type": "text", "text": "Hi"}));
     s.execute("node.set", &json!({"ids": [t], "props": {"textAlignVertical": "center"}})).unwrap();
-    let figcraft_doc::NodeKind::Text(text) = &s.doc().unwrap().node(t).unwrap().kind else { panic!() };
+    let bellcraft_doc::NodeKind::Text(text) = &s.doc().unwrap().node(t).unwrap().kind else { panic!() };
     assert_eq!(text.align_v, TextAlignV::Middle);
 }
 
@@ -134,7 +134,7 @@ fn the_value_an_error_suggests_is_taken() {
     let EffectKind::Shader(sh) = &node.effects[0].kind else { panic!() };
     assert!(matches!(sh.code(), Some(Ok(_))), "the suggested shader code compiles: {:?}", sh.code().map(|c| c.err()));
     let PaintKind::Image(fill) = &node.fills[0].kind else { panic!() };
-    assert_eq!(fill.tile_transform, figcraft_color::IDENTITY6, "the suggested tile transform places the tile as it is");
+    assert_eq!(fill.tile_transform, bellcraft_color::IDENTITY6, "the suggested tile transform places the tile as it is");
     let PaintKind::Image(stroke) = &node.strokes[0].kind else { panic!() };
     let rendition = stroke.rendition.as_ref().expect("the suggested rendition is stored");
     assert!(!rendition.original.is_empty() && !rendition.image.is_empty(), "{rendition:?}");
@@ -142,7 +142,7 @@ fn the_value_an_error_suggests_is_taken() {
 
 /// Runs `cmd` on `id`, expects an error naming `at`, puts the value it suggests under `key` of the
 /// object at `path` and runs it again; returns the suggested value.
-fn take_suggestion(s: &mut Session, id: figcraft_doc::NodeId, cmd: &str, mut params: Value, path: &str, key: &str, at: &str) -> Value {
+fn take_suggestion(s: &mut Session, id: bellcraft_doc::NodeId, cmd: &str, mut params: Value, path: &str, key: &str, at: &str) -> Value {
     params["ids"] = json!([id]);
     let e = s.execute(cmd, &params).unwrap_err().to_string();
     assert!(e.contains(&format!("{at}: got")), "{params}: {e}");

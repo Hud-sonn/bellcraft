@@ -1,4 +1,4 @@
-use figcraft_doc::{AutoLayout, TextData};
+use bellcraft_doc::{AutoLayout, TextData};
 
 use super::swift::{one_line, swift_weight};
 use super::{
@@ -186,7 +186,7 @@ fn edge(v: &str, label: &str, dim: &str, used: &mut Vec<String>, out: &mut Strin
 /// hugs, spreads its children, or one of them fills along it.
 fn packed_spacers(n: &Node, l: &AutoLayout, arranged: &[&Node]) -> Option<(bool, bool, &'static str)> {
     let vertical = l.mode == LayoutMode::Vertical;
-    let along = |sizing: &figcraft_doc::ChildLayout| if vertical { sizing.sizing_v } else { sizing.sizing_h };
+    let along = |sizing: &bellcraft_doc::ChildLayout| if vertical { sizing.sizing_v } else { sizing.sizing_h };
     if along(&n.child_layout) == Sizing::Hug || arranged.iter().any(|c| along(&c.child_layout) == Sizing::Fill) {
         return None;
     }
@@ -640,7 +640,7 @@ mod tests {
         let factories: Vec<&str> = code.lines().filter(|l| l.starts_with("func make")).collect();
         let unique: std::collections::HashSet<&&str> = factories.iter().collect();
         assert_eq!((factories.len(), unique.len()), (4, 4), "one declaration per factory: {code}");
-        let path = std::env::temp_dir().join(format!("figcraft-uikit-{}.swift", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-uikit-{}.swift", std::process::id()));
         std::fs::write(&path, &code).unwrap();
         let parse = std::process::Command::new("swiftc").arg("-parse").arg(&path).output();
         // Type-checked against UIKit in Swift 6 mode where an iOS SDK is installed (Xcode).

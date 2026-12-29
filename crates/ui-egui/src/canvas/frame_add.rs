@@ -3,8 +3,8 @@
 //! (`frame.addBeside`). It stays while the pointer moves from the frame over to it.
 
 use egui::{Area, Id, Order, Pos2, Rect, Sense, pos2, vec2};
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::ToolId;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_engine::ToolId;
 use serde_json::json;
 
 use crate::FigApp;
@@ -59,7 +59,7 @@ pub fn show(app: &mut FigApp, ctx: &egui::Context) {
         && !app.session.tool.dev_mode
         && app.session.tool.tool == ToolId::Move
         && app.session.active_read_only().is_none()
-        && !app.session.doc().is_ok_and(figcraft_engine::board::is_board)
+        && !app.session.doc().is_ok_and(bellcraft_engine::board::is_board)
         && app.session.ds().is_ok_and(|ds| ds.text_edit.is_none());
     let pointer = ctx.input(|i| i.pointer.hover_pos()).filter(|p| idle && app.canvas.rect.contains(*p));
     // Ids are per document: the frame is remembered with its document and page.

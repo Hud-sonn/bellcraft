@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-use figcraft_color::ImageFilters;
+use bellcraft_color::ImageFilters;
 use serde_json::Value;
 
 use super::{API, INDEX_LIMIT, RecoveryBudget, Transfer, client, get};
@@ -113,7 +113,7 @@ fn resolve(
                 break;
             }
             let Some(url) = index["images"][*id].as_str().filter(|s| s.len() <= 16384 && valid_storage(s)) else { continue };
-            if let Ok(svg) = budget.request(figcraft_svg::svg_input_byte_limit(), 25, |cap, time| request(url, None, cap, time))
+            if let Ok(svg) = budget.request(bellcraft_svg::svg_input_byte_limit(), 25, |cap, time| request(url, None, cap, time))
                 && consume(svg, paint)
             {
                 recovered.push(paint.key().to_owned());

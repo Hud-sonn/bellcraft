@@ -2,8 +2,8 @@
 //! resizes them all, and its search finds presets by name or by their numbers.
 
 use egui::accesskit::{Action, ActionRequest, HasPopup, Live, Role, TreeId};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::tree;
@@ -21,12 +21,12 @@ fn at(u: &mut Ui, text: &str) -> Option<egui::Pos2> {
 
 /// The presets the search `query` finds, by name.
 fn found(query: &str) -> Vec<&'static str> {
-    figcraft_engine::cmd::create::FRAME_PRESETS.iter().filter(|(c, n, w, h)| preset_matches(query, c, n, *w, *h)).map(|p| p.1).collect()
+    bellcraft_engine::cmd::create::FRAME_PRESETS.iter().filter(|(c, n, w, h)| preset_matches(query, c, n, *w, *h)).map(|p| p.1).collect()
 }
 
 #[test]
 fn the_search_finds_presets_by_name_or_by_their_numbers() {
-    assert_eq!(found("").len(), figcraft_engine::cmd::create::FRAME_PRESETS.len(), "no search: every preset");
+    assert_eq!(found("").len(), bellcraft_engine::cmd::create::FRAME_PRESETS.len(), "no search: every preset");
     assert!(found("IPHONE 16 pro").contains(&"iPhone 16 Pro Max"), "by name, in any case");
     let tall = found("1920");
     assert!(tall.contains(&"Slide 16:9") && tall.contains(&"Instagram story"), "either side's number: {tall:?}");
@@ -175,7 +175,7 @@ fn a_preset_resizes_nested_frames_in_either_selection_order_as_one_edit() {
         assert_eq!(sizes(&u), [(1280.0, 720.0); 2]);
         let doc = u.app.session.doc().unwrap();
         assert_eq!(doc.node(child).unwrap().transform.as_coeffs()[5], 40.0);
-        let network = figcraft_engine::vectoredit::network(doc, v).unwrap();
+        let network = bellcraft_engine::vectoredit::network(doc, v).unwrap();
         let points: Vec<_> = network.vertices.iter().map(|v| (v.point().x, v.point().y)).collect();
         assert_eq!(points, [(0.0, 0.0), (120.0, 0.0), (40.0, 30.0)]);
         u.app.session.execute("edit.undo", &json!({})).unwrap();

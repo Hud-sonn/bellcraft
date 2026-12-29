@@ -5,7 +5,7 @@ use super::navigate::next_delay;
 use super::scroll::{COAST_MIN, DECAY_DRAG, DECAY_WHEEL, RUBBER_PTS, clamp_scroll, page_settings, rubber_band, scrollers_at, units_per_point};
 use super::transition::{direction_vec, lerp};
 use super::{Document, FLASH_SECS, Fling, Held, KeyEvent, KeyMods, NodeId, Pos2, Presenter, Rect, Scroller, Trigger, Vec2, vec2};
-use figcraft_doc::proto::Interaction;
+use bellcraft_doc::proto::Interaction;
 
 /// Keep a key the prototype used from reaching the editor's shortcuts.
 fn consume_key(ctx: &egui::Context, key: egui::Key) {
@@ -393,13 +393,13 @@ fn play_keys(p: &mut Presenter, ctx: &egui::Context, l: &Layout, root: NodeId, p
 fn widget_click(p: &mut Presenter, doc: &Document, root: NodeId, place: &Place, q: Pos2) -> bool {
     let Some(hit) = layer_at(doc, root, place, q) else { return false };
     let at = place.page(q);
-    if let Some((w, target)) = figcraft_engine::widgets::target_at(doc, hit, at) {
+    if let Some((w, target)) = bellcraft_engine::widgets::target_at(doc, hit, at) {
         // A field typed in hands its value on first: the click's callback sees it in the state.
         p.end_field_edit();
         p.widget_events.push(super::WidgetEvent::Click(w, target));
         return true;
     }
-    let Some(f) = figcraft_engine::widgets::field_at(doc, hit, at) else { return false };
+    let Some(f) = bellcraft_engine::widgets::field_at(doc, hit, at) else { return false };
     // The field already typed in keeps its typing; another one's value is handed on first.
     // Behind values still to reach their widgets, it opens once they did: their redraw may replace
     // the field's layer.
@@ -407,7 +407,7 @@ fn widget_click(p: &mut Presenter, doc: &Document, root: NodeId, place: &Place, 
         p.end_field_edit();
         if p.widget_events.is_empty() {
             p.field_edit = Some(super::FieldEdit::new(doc, f));
-        } else if let Some((w, field, nth)) = figcraft_engine::widgets::field_place(doc, f) {
+        } else if let Some((w, field, nth)) = bellcraft_engine::widgets::field_place(doc, f) {
             p.widget_events.push(super::WidgetEvent::Edit(w, field, nth));
         }
     }

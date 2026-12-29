@@ -1,6 +1,6 @@
 //! `design.audit`, `design.fix` and `design.rules`: the checks, the repairs and the report.
 
-use figcraft_doc::{EffectKind, NodeId, NodeKind, Sizing};
+use bellcraft_doc::{EffectKind, NodeId, NodeKind, Sizing};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -548,7 +548,7 @@ fn fix_leaves_content_and_gradients_alone() {
     let doc = s.doc().unwrap();
     let NodeKind::Text(td) = &doc.node(t).unwrap().kind else { panic!() };
     assert_eq!(td.characters, "Ship it 🚀!");
-    assert!(matches!(&td.style.fills.as_deref().unwrap_or(&doc.node(t).unwrap().fills)[0].kind, figcraft_color::PaintKind::Gradient(_)));
+    assert!(matches!(&td.style.fills.as_deref().unwrap_or(&doc.node(t).unwrap().fills)[0].kind, bellcraft_color::PaintKind::Gradient(_)));
 }
 
 #[test]
@@ -565,7 +565,7 @@ fn fix_darkens_low_contrast_text() {
         let NodeKind::Text(td) = &n.kind else { panic!() };
         let paints = td.style.fills.as_deref().unwrap_or(&n.fills);
         let color = paints.iter().rev().find_map(|p| p.solid_color()).unwrap();
-        assert!(color.contrast(figcraft_color::Color::WHITE) >= 4.5, "{color:?}");
+        assert!(color.contrast(bellcraft_color::Color::WHITE) >= 4.5, "{color:?}");
     }
     assert!(!has(&ex(&mut s, "design.audit", json!({"scope": "page"})), "color.contrast"));
 }
@@ -573,7 +573,7 @@ fn fix_darkens_low_contrast_text() {
 #[test]
 fn reports_text_that_overflows_its_box() {
     // Measure with system fonts when the optional craft-fonts checkout is absent.
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let t = id(&ex(
         &mut s,
@@ -637,7 +637,7 @@ fn fix_uses_the_sibling_background_for_contrast() {
     let w = fill(white);
     assert_eq!((w.r, w.g, w.b), (1.0, 1.0, 1.0), "the legible white text is left alone");
     let d = fill(dark);
-    assert!(d.contrast(figcraft_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E)) >= 4.5, "the dark text is lightened: {d:?}");
+    assert!(d.contrast(bellcraft_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E)) >= 4.5, "the dark text is lightened: {d:?}");
 }
 
 #[test]
@@ -1200,7 +1200,7 @@ fn finding<'a>(report: &'a Value, rule: &str) -> &'a Value {
 /// (#3954), are found by the default preset.
 #[test]
 fn reports_text_outside_its_frame_and_overlapping_text() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "name": "Page", "width": 400, "height": 300, "props": {"fill": "#ffffff"}})));
     let text = |s: &mut Session, x: f64, y: f64, width: f64, words: &str| {
@@ -1253,7 +1253,7 @@ fn touching_hidden_and_separate_texts_are_not_overlaps() {
 #[test]
 fn text_placement_measures_the_drawn_lines() {
     // Measure with system fonts when the optional craft-fonts checkout is absent.
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 400, "height": 100})));
     let text = |s: &mut Session, x: f64, y: f64, width: f64, words: &str| {
@@ -1278,7 +1278,7 @@ fn text_placement_measures_the_drawn_lines() {
 /// A rotated frame keeps its own sides: text past its right edge is reported on the right.
 #[test]
 fn text_outside_a_rotated_frame_names_the_frame_side() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let frame = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 200, "height": 100})));
     let p = json!({"type": "text", "parent": frame, "x": 150, "y": 10, "width": 200, "height": 40, "text": "Wide label",
@@ -1294,7 +1294,7 @@ fn text_outside_a_rotated_frame_names_the_frame_side() {
 /// Loose labels on the canvas are compared with each other.
 #[test]
 fn overlapping_canvas_labels_are_reported() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let below = id(&ex(&mut s, "text.create", json!({"text": "First label", "x": 0, "y": 0})));
     let above = id(&ex(&mut s, "text.create", json!({"text": "Second label", "x": 4, "y": 4})));
@@ -1307,7 +1307,7 @@ fn overlapping_canvas_labels_are_reported() {
 /// filtered to another rule does not compare at all.
 #[test]
 fn stacked_text_gives_a_bounded_overlap_report() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     for _ in 0..40 {
         ex(&mut s, "text.create", json!({"text": "Stacked", "x": 0, "y": 0}));
@@ -1348,7 +1348,7 @@ fn overlaps(s: &mut Session) -> Vec<u64> {
 /// clear of it, and moved onto that line it is not.
 #[test]
 fn a_label_beside_a_shorter_line_does_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 600, "height": 200})));
     let p = json!({"type": "text", "parent": page, "x": 0, "y": 0, "text": "A much wider first line of heading\nOk", "props": {"fontSize": 20}});
@@ -1362,7 +1362,7 @@ fn a_label_beside_a_shorter_line_does_not_overlap() {
 /// Labels keep their own shape when their frame turns: rows that are apart stay apart.
 #[test]
 fn separated_labels_rotated_together_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let frame = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     label_at(&mut s, frame, 100.0, 100.0, "A longer row label");
@@ -1377,7 +1377,7 @@ fn separated_labels_rotated_together_do_not_overlap() {
 /// corner of a round frame do not show, so they do not collide; inside it they do.
 #[test]
 fn labels_clipped_away_by_a_round_frame_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let p = json!({"type": "frame", "width": 200, "height": 200, "props": {"cornerRadius": 100, "clipsContent": true}});
     let frame = id(&ex(&mut s, "node.create", p));
@@ -1394,7 +1394,7 @@ fn labels_clipped_away_by_a_round_frame_do_not_overlap() {
 /// a hidden frame even when the audit starts below it.
 #[test]
 fn text_hidden_by_an_ancestor_is_not_placed() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let section = id(&ex(&mut s, "node.create", json!({"type": "section", "width": 300, "height": 300})));
     label_at(&mut s, section, 10.0, 10.0, "Stacked");
@@ -1414,7 +1414,7 @@ fn text_hidden_by_an_ancestor_is_not_placed() {
 /// A fix over a scope whose overlap comparison was capped says its tallies are partial.
 #[test]
 fn fix_tallies_name_the_capped_rules() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     for _ in 0..40 {
         ex(&mut s, "text.create", json!({"text": "Stacked", "x": 0, "y": 0}));
@@ -1430,7 +1430,7 @@ fn fix_tallies_name_the_capped_rules() {
 /// each other until their letters meet.
 #[test]
 fn tall_line_heights_do_not_make_labels_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     let label = |s: &mut Session, y: f64| {
@@ -1447,7 +1447,7 @@ fn tall_line_heights_do_not_make_labels_overlap() {
 /// Text along a path is measured where its glyphs sit on the path, not by the path's flat box.
 #[test]
 fn text_on_a_path_is_measured_by_its_glyphs() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 100})));
     let t = label_at(&mut s, page, 0.0, 0.0, "Along the line");
@@ -1466,7 +1466,7 @@ fn text_on_a_path_is_measured_by_its_glyphs() {
 /// A text mask that does not show itself is no visible label.
 #[test]
 fn a_hidden_text_mask_is_not_a_label() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     let mask = label_at(&mut s, page, 10.0, 10.0, "Stacked");
@@ -1482,7 +1482,7 @@ fn a_hidden_text_mask_is_not_a_label() {
 /// they do.
 #[test]
 fn labels_outside_their_mask_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     let p = json!({"type": "rectangle", "parent": page, "x": 150, "y": 150, "width": 100, "height": 100,
@@ -1501,7 +1501,7 @@ fn labels_outside_their_mask_do_not_overlap() {
 /// past its edge.
 #[test]
 fn a_section_clip_flag_does_not_hide_overlaps() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let section = id(&ex(&mut s, "node.create", json!({"type": "section", "width": 100, "height": 100})));
     label_at(&mut s, section, 120.0, 10.0, "Stacked");
@@ -1515,7 +1515,7 @@ fn a_section_clip_flag_does_not_hide_overlaps() {
 /// audited ids does not.
 #[test]
 fn overlap_goes_to_the_layer_painted_on_top() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     // Reversed stacking is an auto layout setting: a negative gap makes the row's labels overlap.
     let p = json!({"type": "frame", "width": 300, "height": 300, "props": {"layout": "horizontal", "gap": -30}});
@@ -1536,7 +1536,7 @@ fn overlap_goes_to_the_layer_painted_on_top() {
 /// bright: stacked labels under a clear or a black mask do not show, so they do not collide.
 #[test]
 fn labels_under_a_clear_or_black_mask_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     let p = json!({"type": "rectangle", "parent": page, "width": 300, "height": 300, "props": {"isMask": true, "fill": "#00000000"}});
@@ -1556,7 +1556,7 @@ fn labels_under_a_clear_or_black_mask_do_not_overlap() {
 /// moved onto a word it is not.
 #[test]
 fn a_label_in_a_word_gap_does_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 600, "height": 200})));
     let p = json!({"type": "text", "parent": page, "x": 0, "y": 0, "text": format!("Left{}Right", " ".repeat(40)), "props": {"fontSize": 20}});
@@ -1570,7 +1570,7 @@ fn a_label_in_a_word_gap_does_not_overlap() {
 /// Text with no paint draws nothing: with its only fill turned off it collides with nothing.
 #[test]
 fn text_without_visible_paint_does_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     label_at(&mut s, page, 10.0, 10.0, "Stacked");
@@ -1586,7 +1586,7 @@ fn text_without_visible_paint_does_not_overlap() {
 /// collide is found there, while the main component stays clean.
 #[test]
 fn an_instance_text_override_that_collides_is_found() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let card = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 60})));
     label_at(&mut s, card, 10.0, 10.0, "Ok");
@@ -1605,7 +1605,7 @@ fn an_instance_text_override_that_collides_is_found() {
 /// and a luminance mask not where black is painted over its white.
 #[test]
 fn labels_where_a_mask_paints_nothing_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let stroke_only = json!({"isMask": true, "fills": [], "stroke": "#000000", "strokeWeight": 40, "strokeAlign": "inside"});
     let black_over_white = json!({"isMask": true, "maskType": "luminance", "fill": "#ffffff"});
     for (kind, props, black_middle) in [("rectangle", stroke_only, false), ("frame", black_over_white, true)] {
@@ -1656,7 +1656,7 @@ fn an_instance_walk_keeps_to_the_node_limit() {
 /// gradient do not collide, under its painted half they do.
 #[test]
 fn labels_under_the_clear_part_of_a_gradient_mask_do_not_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 300})));
     let mask = id(&ex(&mut s, "node.create", json!({"type": "rectangle", "parent": page, "width": 300, "height": 300, "props": {"isMask": true}})));
@@ -1676,7 +1676,7 @@ fn labels_under_the_clear_part_of_a_gradient_mask_do_not_overlap() {
 /// they do not show.
 #[test]
 fn labels_on_a_stroked_text_mask_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 600, "height": 400})));
     let p = json!({"type": "text", "parent": page, "x": 0, "y": 0, "text": "I", "props": {"fontSize": 200, "isMask": true, "stroke": "#000000", "strokeWeight": 40}});
@@ -1696,7 +1696,7 @@ fn labels_on_a_stroked_text_mask_overlap() {
 /// reported overhang is where the renderer's stroke ends.
 #[test]
 fn a_brushed_text_stroke_is_measured_as_drawn() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 100})));
     let t = label_at(&mut s, page, 0.0, 40.0, "Wavy brush");
@@ -1705,8 +1705,8 @@ fn a_brushed_text_stroke_is_measured_as_drawn() {
     let n = s.doc().unwrap().node(t).unwrap().clone();
     let x = 300.0 - n.width + 4.0;
     ex(&mut s, "node.set", json!({"id": t, "props": {"x": x}}));
-    let (areas, _) = figcraft_render::draw::text_stroke_areas(&n).unwrap();
-    let drawn = areas.iter().map(|a| figcraft_geom::Shape::bounding_box(&**a).x1).fold(f64::MIN, f64::max) + x - 300.0;
+    let (areas, _) = bellcraft_render::draw::text_stroke_areas(&n).unwrap();
+    let drawn = areas.iter().map(|a| bellcraft_geom::Shape::bounding_box(&**a).x1).fold(f64::MIN, f64::max) + x - 300.0;
     assert!(drawn > 0.5, "the stroke passes the right edge: {drawn}");
     let r = ex(&mut s, "design.audit", json!({"scope": "page", "rules": ["layout.text-outside"]}));
     let right = finding(&r, "layout.text-outside")["details"]["sides"]["right"].as_f64().unwrap();
@@ -1717,7 +1717,7 @@ fn a_brushed_text_stroke_is_measured_as_drawn() {
 /// meets the next label's stroke is found, though the letters alone fit.
 #[test]
 fn a_text_stroke_counts_in_its_placement() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 100})));
     let first = label_at(&mut s, page, 20.0, 40.0, "ab");
@@ -1740,15 +1740,15 @@ fn a_text_stroke_counts_in_its_placement() {
 /// stacked labels over its last line collide, below all of it they show nothing.
 #[test]
 fn labels_over_the_overflowing_lines_of_a_text_mask_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 400})));
     let props = json!({"fontSize": 120, "fill": "#000000", "textAutoResize": "none", "isMask": true});
     let p = json!({"type": "text", "parent": page, "x": 0, "y": 0, "width": 300, "height": 40, "text": "I\nI", "props": props});
     let mask = id(&ex(&mut s, "node.create", p));
     let node = s.doc().unwrap().node(mask).unwrap().clone();
-    let (layout, dy) = figcraft_text::layout_node(&node).unwrap();
-    let stem = figcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + figcraft_geom::Vec2::new(0.0, dy);
+    let (layout, dy) = bellcraft_text::layout_node(&node).unwrap();
+    let stem = bellcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + bellcraft_geom::Vec2::new(0.0, dy);
     assert!(stem.y0 > node.height, "the second line is drawn below the box: {stem:?}");
     // Stacked on the middle of the second line's letter.
     let under = label_at(&mut s, page, stem.center().x - 7.0, stem.center().y, "ab");
@@ -1764,7 +1764,7 @@ fn labels_over_the_overflowing_lines_of_a_text_mask_overlap() {
 /// below the last line collide, and past the stroke they do not.
 #[test]
 fn labels_in_the_stroke_below_an_overflowing_text_mask_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 800})));
     let props = json!({"fontSize": 120, "fill": "#000000", "textAutoResize": "none", "isMask": true,
@@ -1772,9 +1772,9 @@ fn labels_in_the_stroke_below_an_overflowing_text_mask_overlap() {
     let p = json!({"type": "text", "parent": page, "x": 0, "y": 0, "width": 300, "height": 40, "text": "I\nI\nI\nI", "props": props});
     let mask = id(&ex(&mut s, "node.create", p));
     let node = s.doc().unwrap().node(mask).unwrap().clone();
-    let (layout, dy) = figcraft_text::layout_node(&node).unwrap();
-    let stem = figcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + figcraft_geom::Vec2::new(0.0, dy);
-    let paint = figcraft_render::draw::paint_bounds(s.doc().unwrap(), mask).unwrap();
+    let (layout, dy) = bellcraft_text::layout_node(&node).unwrap();
+    let stem = bellcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + bellcraft_geom::Vec2::new(0.0, dy);
+    let paint = bellcraft_render::draw::paint_bounds(s.doc().unwrap(), mask).unwrap();
     // In the stroke under the second line's letter, below what the paint bounds take in.
     let y = paint.y1.max(stem.y1) + 8.0;
     assert!(y + 16.0 < stem.y1 + 120.0, "the labels sit in the stroke: {stem:?} {paint:?}");
@@ -1792,7 +1792,7 @@ fn labels_in_the_stroke_below_an_overflowing_text_mask_overlap() {
 /// earlier copies' stroke, collide, and past that stroke they do not.
 #[test]
 fn labels_in_the_stroke_below_a_repeated_text_mask_overlap() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 4000})));
     let props =
@@ -1809,17 +1809,17 @@ fn labels_in_the_stroke_below_a_repeated_text_mask_overlap() {
     ex(&mut s, "node.set", json!({"id": group, "props": {"isMask": true, "repeat": {"kind": "vertical", "count": 3, "offset": reach + 200.0}}}));
     let doc = s.doc().unwrap();
     let node = doc.node(text).unwrap().clone();
-    let (layout, dy) = figcraft_text::layout_node(&node).unwrap();
-    let stem = figcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + figcraft_geom::Vec2::new(0.0, dy);
-    let mut inner_last = figcraft_geom::Affine::IDENTITY;
-    figcraft_doc::each_repeat(doc, doc.node(inner).unwrap(), |t| inner_last = t);
+    let (layout, dy) = bellcraft_text::layout_node(&node).unwrap();
+    let stem = bellcraft_geom::Shape::bounding_box(&layout.glyphs.last().unwrap().path()) + bellcraft_geom::Vec2::new(0.0, dy);
+    let mut inner_last = bellcraft_geom::Affine::IDENTITY;
+    bellcraft_doc::each_repeat(doc, doc.node(inner).unwrap(), |t| inner_last = t);
     let mut copies = Vec::new();
-    figcraft_doc::each_repeat(doc, doc.node(group).unwrap(), |t| copies.push(t * inner_last));
+    bellcraft_doc::each_repeat(doc, doc.node(group).unwrap(), |t| copies.push(t * inner_last));
     assert_eq!(copies.len(), 3, "the renderer draws every outer copy");
     let last = copies[2];
     // The copy before the last one, still among those the audit places.
-    let first = figcraft_geom::transform_rect_bbox(copies[1], stem);
-    let stem = figcraft_geom::transform_rect_bbox(last, stem);
+    let first = bellcraft_geom::transform_rect_bbox(copies[1], stem);
+    let stem = bellcraft_geom::transform_rect_bbox(last, stem);
     // In the stroke under the last copy's last letter, past the stroke of the earlier copies (a
     // group draws no further than its paint bounds, which take in the last copy).
     let y = stem.y1 + 30.0;
@@ -1837,7 +1837,7 @@ fn labels_in_the_stroke_below_a_repeated_text_mask_overlap() {
 /// collide with a label over the cut, and released from the group it draws and does.
 #[test]
 fn text_in_a_boolean_group_is_not_placed() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 100})));
     let rect = id(&ex(
@@ -1858,7 +1858,7 @@ fn text_in_a_boolean_group_is_not_placed() {
 /// locked label past its frame is still found.
 #[test]
 fn locked_layers_do_not_use_up_the_node_limit() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = s.page().unwrap();
     {
@@ -1890,7 +1890,7 @@ fn locked_layers_do_not_use_up_the_node_limit() {
 /// while hiding it clears them.
 #[test]
 fn locked_text_is_still_placed() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 100, "height": 60})));
     label_at(&mut s, page, 70.0, 20.0, "abcdefgh");
@@ -1915,7 +1915,7 @@ fn locked_text_is_still_placed() {
 /// it and one that passes the frame's edge runs out of it, though the original fits.
 #[test]
 fn text_copies_of_a_repeated_group_are_placed_where_drawn() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let page = id(&ex(&mut s, "node.create", json!({"type": "frame", "width": 300, "height": 100})));
     let label = label_at(&mut s, page, 10.0, 40.0, "abcdefgh");
@@ -1942,7 +1942,7 @@ fn text_copies_of_a_repeated_group_are_placed_where_drawn() {
 /// allow the break, give no finding.
 #[test]
 fn reports_words_broken_in_the_middle() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let text = |s: &mut Session, y: f64, words: &str| {
         let props = json!({"fontSize": 24, "textAutoResize": "height"});

@@ -9,8 +9,8 @@ use crate::Session;
 use crate::components::tests::{ex, idv};
 use crate::plugins_tests::{install, undo_len};
 use crate::widgets_tests::{W, err, state};
-use figcraft_doc::NodeId;
-use figcraft_plugin::widget::{MAX_TIMERS, MIN_TIMER_MS};
+use bellcraft_doc::NodeId;
+use bellcraft_plugin::widget::{MAX_TIMERS, MIN_TIMER_MS};
 
 const ID: &str = "org.test.ticker";
 /// Long enough never to come due during a test.
@@ -277,7 +277,7 @@ fn a_prototypes_timers_end_with_the_plugin_install_that_asked_for_them() {
     use crate::widgets::{CopyTimers, click_on, fire_on};
     let mut s = session();
     let w = insert(&mut s);
-    let ticks = |d: &figcraft_doc::Document| d.node(w).and_then(|n| n.plugin_data.get("figcraft.widget.state").cloned());
+    let ticks = |d: &bellcraft_doc::Document| d.node(w).and_then(|n| n.plugin_data.get("bellcraft.widget.state").cloned());
     let wait = || std::thread::sleep(std::time::Duration::from_secs_f64(MIN_TIMER_MS / 1000.0 * 1.5));
     let mut t = CopyTimers::default();
     // Removed and installed again under the same id before it is due: it never calls back.
@@ -324,7 +324,7 @@ fn a_prototypes_copy_keeps_its_own_timers_that_fire_while_presenting() {
     let steps = undo_len(&s);
     let (copy, fired) = fire_on(&s, copy, &mut t).unwrap();
     assert_eq!(fired.iter().map(|f| f["timer"].clone()).collect::<Vec<_>>(), [json!("show")]);
-    let copy_state = copy.node(w).and_then(|n| n.plugin_data.get("figcraft.widget.state").cloned());
+    let copy_state = copy.node(w).and_then(|n| n.plugin_data.get("bellcraft.widget.state").cloned());
     assert_eq!(copy_state.as_deref(), Some(r#"{"shown":true}"#));
     assert!(t.is_empty() && t.next().is_none());
     assert_eq!((state(&mut s, w), undo_len(&s)), (json!({"ticks": 0}), steps));

@@ -8,7 +8,7 @@
 //! layers, and applies them all with one `object.renameFromContent {names}`: one undo step.
 //!
 //! Only an API-key connection is asked: a command-line agent runs with its own setup's tools
-//! (`figcraft_agent::answers_without_tools`). An answer that isn't the JSON asked for, leaves out a
+//! (`bellcraft_agent::answers_without_tools`). An answer that isn't the JSON asked for, leaves out a
 //! layer of its request or gives one back its default name is asked for once more; when that one
 //! falls short too, nothing is renamed. Names that arrive while a gesture on the canvas (a drag, a
 //! resize) is under way wait for it to end, so they make an undo step of their own; names that
@@ -68,7 +68,7 @@ pub(crate) struct Budget {
 
 impl Budget {
     /// The limits of a connection: its context window and the longest answer it is asked for.
-    pub(crate) fn of(provider: &figcraft_agent::Provider) -> Self {
+    pub(crate) fn of(provider: &bellcraft_agent::Provider) -> Self {
         let output = provider.output_limit.map_or(provider.max_tokens, |o| o.min(provider.max_tokens)) as usize;
         let input = (provider.context_window as usize).saturating_sub(output).saturating_sub(tokens(SYSTEM));
         Budget { input, output }
@@ -78,7 +78,7 @@ impl Budget {
 impl Default for Budget {
     /// The limits a connection has until it is told others.
     fn default() -> Self {
-        Self::of(&figcraft_agent::Provider::new("", figcraft_agent::ApiKind::OpenAiCompletions, ""))
+        Self::of(&bellcraft_agent::Provider::new("", bellcraft_agent::ApiKind::OpenAiCompletions, ""))
     }
 }
 
@@ -507,7 +507,7 @@ pub(crate) fn parse_summaries(answer: &str, wanted: &BTreeSet<u64>) -> Option<BT
 /// Every part's phrases ([`context_requests`]), asked with `ask`, gathered by the layer to rename
 /// each is about (every layer sharing it). An answer that leaves one out is asked for once more;
 /// when that one falls short too, or a request fails, the whole rename fails. An answer the model
-/// cut short at its length ([`figcraft_agent::CUT_SHORT`]) is asked for again in two halves
+/// cut short at its length ([`bellcraft_agent::CUT_SHORT`]) is asked for again in two halves
 /// ([`ContextRequest::split`]), the phrases already given kept.
 pub(crate) fn summarize(parts: &[ContextRequest], mut ask: impl FnMut(&str) -> Result<String, String>) -> Result<BTreeMap<u64, Vec<String>>, String> {
     let mut summaries: BTreeMap<u64, Vec<String>> = BTreeMap::new();
@@ -519,7 +519,7 @@ pub(crate) fn summarize(parts: &[ContextRequest], mut ask: impl FnMut(&str) -> R
         for _ in 0..2 {
             match ask(&prompt) {
                 Ok(answer) => answered = parse_summaries(&answer, &wanted),
-                Err(e) if e == figcraft_agent::CUT_SHORT => {
+                Err(e) if e == bellcraft_agent::CUT_SHORT => {
                     let Some((first, second)) = request.split() else { return Err(e) };
                     queue.push_front(second);
                     queue.push_front(first);
@@ -602,7 +602,7 @@ pub(crate) fn condense(phrases: &[String], budget: Budget, ask: &mut impl FnMut(
 }
 
 /// One request of [`condense`]: one phrase is kept as it is. An answer the model cut short at its
-/// length ([`figcraft_agent::CUT_SHORT`]) leaves the phrases joined here instead ([`join_here`]):
+/// length ([`bellcraft_agent::CUT_SHORT`]) leaves the phrases joined here instead ([`join_here`]):
 /// they are usable as they are, and a shorter request would only be cut short again.
 fn join(batch: &[String], ask: &mut impl FnMut(&str) -> Result<String, String>) -> Result<String, String> {
     if let [one] = batch {
@@ -611,7 +611,7 @@ fn join(batch: &[String], ask: &mut impl FnMut(&str) -> Result<String, String>) 
     let request = condense_prompt(batch);
     for _ in 0..2 {
         let answer = match ask(&request) {
-            Err(e) if e == figcraft_agent::CUT_SHORT => return Ok(join_here(batch)),
+            Err(e) if e == bellcraft_agent::CUT_SHORT => return Ok(join_here(batch)),
             answer => answer?,
         };
         if let Some(p) = parse_condensed(&answer) {
@@ -751,7 +751,7 @@ pub(crate) fn complete_names(answer: &str, wanted: &BTreeSet<u64>, current: &BTr
 /// Every request's names, asked with `ask`. A request whose answer falls short ([`complete_names`])
 /// is asked once more; when that answer falls short too, or a request fails, the whole rename
 /// fails and nothing of it is kept. An answer the model cut short at its length
-/// ([`figcraft_agent::CUT_SHORT`]: an endpoint that reports no answer length isn't told one, and
+/// ([`bellcraft_agent::CUT_SHORT`]: an endpoint that reports no answer length isn't told one, and
 /// may stop at a shorter one of its own) is asked for again in two requests, each for half the
 /// names ([`Naming::split`]), the names already given kept.
 pub(crate) fn ask_all(
@@ -767,7 +767,7 @@ pub(crate) fn ask_all(
         for _ in 0..2 {
             match ask(&prompt) {
                 Ok(answer) => answered = complete_names(&answer, &request.wanted, current),
-                Err(e) if e == figcraft_agent::CUT_SHORT => {
+                Err(e) if e == bellcraft_agent::CUT_SHORT => {
                     let Some((first, second)) = request.split() else { return Err(e) };
                     queue.push_front(second);
                     queue.push_front(first);
@@ -829,9 +829,9 @@ pub(crate) fn start(app: &mut FigApp, data: &Value) {
     let (thread_cancel, wake) = (cancel.clone(), app.ui_context.clone());
     let spawned = std::thread::Builder::new().name("rename-layers".into()).spawn(move || {
         // Sized as the Agent tab sizes its requests: by the limits the endpoint reports for the model.
-        let provider = figcraft_agent::sized_for_requests(&provider, SYSTEM);
+        let provider = bellcraft_agent::sized_for_requests(&provider, SYSTEM);
         let budget = Budget::of(&provider);
-        let outcome = name_layers(&layers, budget, |request| figcraft_agent::complete(&provider, SYSTEM, request, &thread_cancel));
+        let outcome = name_layers(&layers, budget, |request| bellcraft_agent::complete(&provider, SYSTEM, request, &thread_cancel));
         let _ = tx.send(outcome);
         if let Some(ctx) = wake {
             ctx.request_repaint();
@@ -874,13 +874,13 @@ fn apply(app: &mut FigApp, job: &Job, names: BTreeMap<u64, String>) {
         return;
     }
     // Switched to Inspect while the model was answering: Developer Mode doesn't edit.
-    if app.ui.right_tab == crate::RightTab::Inspect && !figcraft_engine::devinspect::dev_mode_allows("object.renameFromContent") {
+    if app.ui.right_tab == crate::RightTab::Inspect && !bellcraft_engine::devinspect::dev_mode_allows("object.renameFromContent") {
         app.toast(tr("Developer Mode only inspects: the layers were not renamed."));
         return;
     }
     // Only the layers asked about: a layer that took one's id meanwhile has another token.
     let still = |id: u64| {
-        let guid = app.session.doc().ok().and_then(|d| d.node(figcraft_doc::NodeId(id)).map(|n| n.guid.to_string()));
+        let guid = app.session.doc().ok().and_then(|d| d.node(bellcraft_doc::NodeId(id)).map(|n| n.guid.to_string()));
         guid.is_some() && job.eligible.get(&id) == guid.as_ref()
     };
     let names: Map<String, Value> = names.into_iter().filter(|(id, _)| still(*id)).map(|(id, name)| (id.to_string(), Value::String(name))).collect();
@@ -890,7 +890,7 @@ fn apply(app: &mut FigApp, job: &Job, names: BTreeMap<u64, String>) {
     }
     // A layer selected then deleted meanwhile drops out; the others are still renamed.
     let roots: Vec<u64> =
-        job.roots.iter().copied().filter(|id| app.session.doc().is_ok_and(|d| d.node(figcraft_doc::NodeId(*id)).is_some())).collect();
+        job.roots.iter().copied().filter(|id| app.session.doc().is_ok_and(|d| d.node(bellcraft_doc::NodeId(*id)).is_some())).collect();
     if roots.is_empty() {
         app.toast(tr("The model gave no names for these layers."));
         return;

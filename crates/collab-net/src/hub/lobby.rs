@@ -9,9 +9,9 @@
 //! the host's certificate (0.19.0 and later). Don't add a message clients must understand here
 //! without gating it on their `client_version`.
 
-use figcraft_collab::message::{PROTOCOL, shows_code};
-use figcraft_collab::same_secret;
-use figcraft_engine::live::Knock;
+use bellcraft_collab::message::{PROTOCOL, shows_code};
+use bellcraft_collab::same_secret;
+use bellcraft_engine::live::Knock;
 
 use super::backend::Backend;
 use super::conn::{encode, refuse};

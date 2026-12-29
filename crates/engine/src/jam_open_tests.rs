@@ -10,10 +10,10 @@ use crate::Session;
 
 /// A `.jam` holding one page with a rectangle named `Card`, written to a temporary file.
 fn jam_file(tag: &str) -> std::path::PathBuf {
-    let mut doc = figcraft_doc::Document::new("Synthetic board");
+    let mut doc = bellcraft_doc::Document::new("Synthetic board");
     let page = doc.first_page().unwrap();
-    doc.create(page, figcraft_doc::NodeKind::Rectangle, "Card", 10.0, 10.0, 80.0, 40.0).unwrap();
-    let (fig, _) = figcraft_format::fig::export(&doc, None).unwrap();
+    doc.create(page, bellcraft_doc::NodeKind::Rectangle, "Card", 10.0, 10.0, 80.0, 40.0).unwrap();
+    let (fig, _) = bellcraft_format::fig::export(&doc, None).unwrap();
     let mut from = zip::ZipArchive::new(std::io::Cursor::new(fig)).unwrap();
     let mut to = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for i in 0..from.len() {
@@ -27,7 +27,7 @@ fn jam_file(tag: &str) -> std::path::PathBuf {
         to.start_file(member.name().expect("ZIP member name"), zip::write::SimpleFileOptions::default()).unwrap();
         to.write_all(&bytes).unwrap();
     }
-    let path = std::env::temp_dir().join(format!("figcraft-jam-{tag}-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-{tag}-{}.jam", std::process::id()));
     std::fs::write(&path, to.finish().unwrap().into_inner()).unwrap();
     path
 }
@@ -57,13 +57,13 @@ fn a_jam_file_opens_and_imports_like_a_fig() {
 /// What a board object is in a file: its board item, its size, its colour (a sticky's own, a
 /// shape's outline's), its text and text size, for a shape its outline's line colour and weight, and
 /// its corner radii.
-type BoardObject = (figcraft_doc::BoardItem, (f64, f64), Option<[u8; 4]>, String, Option<([u8; 4], f64)>, [f64; 4]);
+type BoardObject = (bellcraft_doc::BoardItem, (f64, f64), Option<[u8; 4]>, String, Option<([u8; 4], f64)>, [f64; 4]);
 
 /// The board objects on the first page of `s`'s file, in order.
 fn board_objects(s: &Session) -> Vec<BoardObject> {
     let doc = s.doc().unwrap();
     let page = doc.node(doc.pages[0]).unwrap();
-    let colour = |n: &figcraft_doc::Node| n.fills.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8());
+    let colour = |n: &bellcraft_doc::Node| n.fills.iter().find_map(bellcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8());
     page.children
         .iter()
         .filter_map(|c| doc.node(*c))
@@ -72,12 +72,12 @@ fn board_objects(s: &Session) -> Vec<BoardObject> {
             let kids: Vec<_> = n.children.iter().filter_map(|c| doc.node(*c)).collect();
             let text = kids.iter().find_map(|k| k.kind.text()).map(|t| format!("{} at {}", t.characters, t.style.font_size)).unwrap_or_default();
             let (fill, line) = match &mut item {
-                figcraft_doc::BoardItem::Shape { fit, .. } => {
-                    // How a shape last fitted its text is FigCraft's own record, not the file's.
+                bellcraft_doc::BoardItem::Shape { fit, .. } => {
+                    // How a shape last fitted its text is BellCraft's own record, not the file's.
                     *fit = Default::default();
-                    let outline = kids.iter().find(|k| matches!(k.kind, figcraft_doc::NodeKind::Vector { .. })).unwrap();
+                    let outline = kids.iter().find(|k| matches!(k.kind, bellcraft_doc::NodeKind::Vector { .. })).unwrap();
                     let stroke =
-                        outline.strokes.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| (c.to_rgba8(), outline.stroke.weight));
+                        outline.strokes.iter().find_map(bellcraft_doc::color::Paint::solid_color).map(|c| (c.to_rgba8(), outline.stroke.weight));
                     (colour(outline), stroke)
                 }
                 _ => (colour(n), None),
@@ -101,7 +101,7 @@ fn a_board_of_stickies_and_shapes_exports_as_a_jam_that_opens_the_same() {
         let size = [16, 40, 24, 16, 24][i];
         s.execute("board.sticky", &json!({"x": i as f64 * 300.0, "y": 0, "color": color, "text": text, "author": author, "fontSize": size})).unwrap();
     }
-    for (i, shape) in figcraft_doc::BoardShape::ALL.iter().enumerate() {
+    for (i, shape) in bellcraft_doc::BoardShape::ALL.iter().enumerate() {
         let (x, y) = ((i % 6) as f64 * 250.0, 400.0 + (i / 6) as f64 * 250.0);
         let color = ["green", "#FFC2A6", "violet"][i % 3];
         let (w, h) = (120.0 + i as f64 * 3.0, 100.0 + i as f64 * 2.0);
@@ -111,13 +111,13 @@ fn a_board_of_stickies_and_shapes_exports_as_a_jam_that_opens_the_same() {
     let before = board_objects(&s);
     assert_eq!(before.len(), 5 + 30);
     for blank in ["  ", "\n\n"] {
-        let sticky = |o: &&BoardObject| matches!(o.0, figcraft_doc::BoardItem::Sticky { .. });
+        let sticky = |o: &&BoardObject| matches!(o.0, bellcraft_doc::BoardItem::Sticky { .. });
         let blanks: Vec<_> = before.iter().filter(|o| o.3.starts_with(&format!("{blank} at "))).collect();
         assert!(blanks.iter().any(sticky) && !blanks.iter().all(sticky), "a blank note and label {blank:?}: {before:?}");
     }
-    assert!(before.iter().any(|o| matches!(o.0, figcraft_doc::BoardItem::Sticky { .. }) && o.5[0] > 0.0), "stickies have round corners");
+    assert!(before.iter().any(|o| matches!(o.0, bellcraft_doc::BoardItem::Sticky { .. }) && o.5[0] > 0.0), "stickies have round corners");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-export-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-export-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     assert_eq!(out["format"], "jam");
     assert_eq!(out["warnings"], json!([]), "stickies and shapes leave nothing out");
@@ -184,7 +184,7 @@ fn hundredths(x: f64) -> f64 {
 /// and places, its line style and path reshaped by hand, its caps, weight, dashes and colour, its
 /// label's text, size and colour, and the page points its line runs through.
 fn connector_report(s: &Session, name: &str) -> String {
-    use figcraft_doc::{BoardItem, ConnectorPath, End};
+    use bellcraft_doc::{BoardItem, ConnectorPath, End};
     let doc = s.doc().unwrap();
     let n = doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no {name}"));
     let Some(BoardItem::Connector(c)) = &n.board else { panic!("{name} isn't a board connector: {:?}", n.board) };
@@ -197,16 +197,16 @@ fn connector_report(s: &Session, name: &str) -> String {
         ConnectorPath::Bow { x, y } => format!("bow {} {}", hundredths(*x), hundredths(*y)),
         ConnectorPath::Bends { at } => format!("bends {:?}", at.iter().map(|[x, y]| (hundredths(*x), hundredths(*y))).collect::<Vec<_>>()),
     });
-    let colour = |n: &figcraft_doc::Node, strokes: bool| {
+    let colour = |n: &bellcraft_doc::Node, strokes: bool| {
         let paints = if strokes { &n.strokes } else { &n.fills };
-        paints.iter().find_map(figcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8())
+        paints.iter().find_map(bellcraft_doc::color::Paint::solid_color).map(|c| c.to_rgba8())
     };
     let label = doc.nodes().find(|l| l.board == Some(BoardItem::Label { connector: n.id })).map(|l| {
         let t = doc.node(l.children[0]).unwrap();
         let data = t.kind.text().unwrap();
         format!("{:?} at {} in {:?} on {:?}", data.characters, data.style.font_size, colour(t, false), colour(l, false))
     });
-    let figcraft_doc::NodeKind::Vector { network } = &n.kind else { panic!("{name} isn't a line") };
+    let bellcraft_doc::NodeKind::Vector { network } = &n.kind else { panic!("{name} isn't a line") };
     let w = doc.world_transform(n.id);
     let line: Vec<(f64, f64)> = network.vertices.iter().map(|v| w * v.point()).map(|p| (hundredths(p.x), hundredths(p.y))).collect();
     format!(
@@ -224,11 +224,11 @@ fn connector_report(s: &Session, name: &str) -> String {
 }
 
 /// Where the middle of the label of connector `name` is on the page.
-fn label_middle(s: &Session, name: &str) -> figcraft_doc::geom::Point {
+fn label_middle(s: &Session, name: &str) -> bellcraft_doc::geom::Point {
     let doc = s.doc().unwrap();
     let c = doc.nodes().find(|n| n.name == name).unwrap().id;
-    let l = doc.nodes().find(|l| l.board == Some(figcraft_doc::BoardItem::Label { connector: c })).unwrap();
-    doc.world_transform(l.id) * figcraft_doc::geom::Point::new(l.width / 2.0, l.height / 2.0)
+    let l = doc.nodes().find(|l| l.board == Some(bellcraft_doc::BoardItem::Label { connector: c })).unwrap();
+    doc.world_transform(l.id) * bellcraft_doc::geom::Point::new(l.width / 2.0, l.height / 2.0)
 }
 
 /// #147: a board's connectors export as FigJam connector records and open again as native board
@@ -260,7 +260,7 @@ fn connectors_export_as_a_jam_that_opens_attached_and_styled() {
     let before: Vec<String> = names.iter().map(|n| connector_report(&s, n)).collect();
     assert!(before[0].contains("runs") && before[1].contains("bow") && before[2].contains("bends"), "reshaped by hand: {before:#?}");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-connectors-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-connectors-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     assert_eq!(out["warnings"], json!([]), "connectors and their labels leave nothing out");
     let mut opened = Session::new();
@@ -334,10 +334,10 @@ fn mind_maps_export_as_a_jam_that_opens_with_every_node_and_branch() {
     let before = mind_maps(&s);
     assert_eq!(before.len(), 3);
     let branches =
-        |s: &Session| s.doc().unwrap().nodes().filter(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Connector(c)) if c.branch)).count();
+        |s: &Session| s.doc().unwrap().nodes().filter(|n| matches!(&n.board, Some(bellcraft_doc::BoardItem::Connector(c)) if c.branch)).count();
     assert_eq!(branches(&s), 14);
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-mind-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-mind-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let warnings = out["warnings"].to_string();
     assert!(!warnings.contains("(layer "), "every node maps: {warnings}");
@@ -347,7 +347,7 @@ fn mind_maps_export_as_a_jam_that_opens_with_every_node_and_branch() {
     assert_eq!(mind_maps(&opened), before);
     assert_eq!(branches(&opened), 14);
     assert!(
-        !opened.doc().unwrap().nodes().any(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Connector(c)) if !c.branch)),
+        !opened.doc().unwrap().nodes().any(|n| matches!(&n.board, Some(bellcraft_doc::BoardItem::Connector(c)) if !c.branch)),
         "no branch comes back as a connector of its own"
     );
     std::fs::remove_file(path).unwrap();
@@ -356,7 +356,7 @@ fn mind_maps_export_as_a_jam_that_opens_with_every_node_and_branch() {
 /// `s`'s board exported as a `.jam` and opened again: the export's warnings, the opened session and
 /// its warnings.
 fn jam_round_trip(s: &mut Session, tag: &str) -> (Vec<String>, Session, Vec<String>) {
-    let path = std::env::temp_dir().join(format!("figcraft-jam-{tag}-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-{tag}-{}.jam", std::process::id()));
     let out = s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let mut opened = Session::new();
     let o = opened.execute("file.open", &json!({"path": path})).unwrap();
@@ -365,12 +365,12 @@ fn jam_round_trip(s: &mut Session, tag: &str) -> (Vec<String>, Session, Vec<Stri
 }
 
 /// The layer whose text is `text`'s mind map node in `s`.
-fn mind_node(s: &Session, text: &str) -> figcraft_doc::NodeId {
+fn mind_node(s: &Session, text: &str) -> bellcraft_doc::NodeId {
     let doc = s.doc().unwrap();
     doc.nodes()
         .find(|n| {
-            matches!(n.board, Some(figcraft_doc::BoardItem::MindNode { .. }))
-                && n.children.iter().any(|c| matches!(&doc.node(*c).unwrap().kind, figcraft_doc::NodeKind::Text(t) if t.characters == text))
+            matches!(n.board, Some(bellcraft_doc::BoardItem::MindNode { .. }))
+                && n.children.iter().any(|c| matches!(&doc.node(*c).unwrap().kind, bellcraft_doc::NodeKind::Text(t) if t.characters == text))
         })
         .map(|n| n.id)
         .unwrap_or_else(|| panic!("no mind map node {text:?}"))
@@ -382,7 +382,7 @@ fn connector_kinds(s: &Session) -> (usize, usize) {
     let lines: Vec<bool> = doc
         .nodes()
         .filter_map(|n| match &n.board {
-            Some(figcraft_doc::BoardItem::Connector(c)) => Some(c.branch),
+            Some(bellcraft_doc::BoardItem::Connector(c)) => Some(c.branch),
             _ => None,
         })
         .collect();
@@ -420,11 +420,11 @@ fn a_folded_mind_map_node_opens_folded_with_what_it_hides_hidden() {
     assert_eq!(mind_maps(&opened), before);
     let doc = opened.doc().unwrap();
     let a = mind_node(&opened, "A");
-    assert!(matches!(doc.node(a).unwrap().board, Some(figcraft_doc::BoardItem::MindNode { folded: true, .. })));
+    assert!(matches!(doc.node(a).unwrap().board, Some(bellcraft_doc::BoardItem::MindNode { folded: true, .. })));
     let shown = |s: &Session, text: &str| s.doc().unwrap().node(mind_node(s, text)).unwrap().visible;
     assert!(shown(&opened, "A") && shown(&opened, "B") && !shown(&opened, "Under A") && !shown(&opened, "Deeper"));
     let hidden_branches = |s: &Session| {
-        s.doc().unwrap().nodes().filter(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Connector(c)) if c.branch) && !n.visible).count()
+        s.doc().unwrap().nodes().filter(|n| matches!(&n.board, Some(bellcraft_doc::BoardItem::Connector(c)) if c.branch) && !n.visible).count()
     };
     assert_eq!(hidden_branches(&opened), 2, "the branches under the fold are hidden with their nodes");
     opened.execute("board.mindMapFold", &json!({"id": a, "folded": false})).unwrap();
@@ -450,15 +450,15 @@ fn a_labelled_mind_map_branch_opens_as_the_branch_with_its_label() {
     let label = doc
         .nodes()
         .find_map(|n| match n.board {
-            Some(figcraft_doc::BoardItem::Label { connector }) => Some((n, connector)),
+            Some(bellcraft_doc::BoardItem::Label { connector }) => Some((n, connector)),
             _ => None,
         })
         .expect("the label comes back");
     let line = doc.node(label.1).unwrap();
-    let Some(figcraft_doc::BoardItem::Connector(c)) = &line.board else { panic!("the label is on a connector") };
+    let Some(bellcraft_doc::BoardItem::Connector(c)) = &line.board else { panic!("the label is on a connector") };
     assert!(c.branch && c.from.node() == Some(mind_node(&opened, "Root")) && c.to.node() == Some(mind_node(&opened, "A")));
     let text = crate::board::text_of(doc, label.0.id).and_then(|t| doc.node(t));
-    assert!(matches!(text.map(|t| &t.kind), Some(figcraft_doc::NodeKind::Text(t)) if t.characters == "because"));
+    assert!(matches!(text.map(|t| &t.kind), Some(bellcraft_doc::NodeKind::Text(t)) if t.characters == "because"));
 }
 
 /// An org chart whose first row is far wider than it is deep opens as an org chart, its siblings
@@ -489,9 +489,9 @@ fn labels(s: &Session) -> std::collections::BTreeMap<String, (bool, bool)> {
     let doc = s.doc().unwrap();
     doc.nodes()
         .filter_map(|n| match n.board {
-            Some(figcraft_doc::BoardItem::Label { connector }) => {
+            Some(bellcraft_doc::BoardItem::Label { connector }) => {
                 let text = match &doc.node(crate::board::text_of(doc, n.id)?)?.kind {
-                    figcraft_doc::NodeKind::Text(t) => t.characters.clone(),
+                    bellcraft_doc::NodeKind::Text(t) => t.characters.clone(),
                     _ => return None,
                 };
                 Some((text, (n.visible, doc.node(connector)?.visible)))
@@ -551,7 +551,7 @@ fn a_branch_hidden_by_hand_opens_hidden() {
     let shown: Vec<(bool, bool)> = doc
         .nodes()
         .filter_map(|n| match &n.board {
-            Some(figcraft_doc::BoardItem::Connector(c)) => Some((c.to.node() == Some(b), n.visible)),
+            Some(bellcraft_doc::BoardItem::Connector(c)) => Some((c.to.node() == Some(b), n.visible)),
             _ => None,
         })
         .collect();
@@ -595,12 +595,12 @@ fn a_folded_map_written_as_plain_layers_is_unfolded() {
     let doc = opened.doc().unwrap();
     let shown = |text: &str| {
         doc.nodes()
-            .find(|n| n.children.iter().any(|c| matches!(&doc.node(*c).unwrap().kind, figcraft_doc::NodeKind::Text(t) if t.characters == text)))
+            .find(|n| n.children.iter().any(|c| matches!(&doc.node(*c).unwrap().kind, bellcraft_doc::NodeKind::Text(t) if t.characters == text)))
             .unwrap_or_else(|| panic!("{text}"))
             .visible
     };
     assert!(shown("Shown") && !shown("By hand"));
-    let lines: Vec<bool> = doc.nodes().filter(|n| matches!(n.board, Some(figcraft_doc::BoardItem::Connector(_)))).map(|n| n.visible).collect();
+    let lines: Vec<bool> = doc.nodes().filter(|n| matches!(n.board, Some(bellcraft_doc::BoardItem::Connector(_)))).map(|n| n.visible).collect();
     assert_eq!(lines, vec![true; 4], "every line shows");
 }
 
@@ -614,15 +614,15 @@ fn links_on_mind_map_topics_open_again() {
     let docs = text_in(&s, id(&out["children"][0], "id"));
     s.execute("text.link", &json!({"ids": [docs], "url": "https://example.com/docs"})).unwrap();
     let part = text_in(&s, id(&out["children"][1], "id"));
-    if let figcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().node_mut(part).unwrap().kind {
+    if let bellcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().node_mut(part).unwrap().kind {
         let mut style = t.style.clone();
         style.link = Some("https://example.com/more".into());
-        t.runs = vec![figcraft_doc::StyleRun { start: 5, end: 9, style }];
+        t.runs = vec![bellcraft_doc::StyleRun { start: 5, end: 9, style }];
     }
     let (_, opened, _) = jam_round_trip(&mut s, "mind-links");
     let doc = opened.doc().unwrap();
     let text = |topic: &str| match &doc.node(crate::board::text_of(doc, mind_node(&opened, topic)).unwrap()).unwrap().kind {
-        figcraft_doc::NodeKind::Text(t) => t.clone(),
+        bellcraft_doc::NodeKind::Text(t) => t.clone(),
         _ => panic!("{topic} has no text"),
     };
     assert_eq!(text("Docs").style.link.as_deref(), Some("https://example.com/docs"));
@@ -643,8 +643,8 @@ fn a_folded_map_moved_past_its_hidden_nodes_keeps_its_sides() {
     let root = id(&out, "id");
     let auto = id(&out["children"][2], "connector");
     s.execute("board.reattach", &json!({"id": auto, "end": "from", "target": root, "side": "auto"})).unwrap();
-    let Some(figcraft_doc::BoardItem::Connector(c)) = &s.doc().unwrap().node(auto).unwrap().board else { panic!("a branch") };
-    assert!(c.branch && matches!(c.from, figcraft_doc::End::Node { side: figcraft_doc::Side::Auto, .. }));
+    let Some(bellcraft_doc::BoardItem::Connector(c)) = &s.doc().unwrap().node(auto).unwrap().board else { panic!("a branch") };
+    assert!(c.branch && matches!(c.from, bellcraft_doc::End::Node { side: bellcraft_doc::Side::Auto, .. }));
     s.execute("board.mindMapFold", &json!({"id": root, "folded": true})).unwrap();
     s.execute("transform.move", &json!({"ids": [root], "dx": 3000, "dy": 0})).unwrap();
     let before = mind_maps(&s);
@@ -674,18 +674,18 @@ fn a_labelled_second_branch_between_two_nodes_stays_a_connector() {
     let (_, opened, _) = jam_round_trip(&mut s, "mind-second-label");
     let doc = opened.doc().unwrap();
     let (root, a) = (mind_node(&opened, "Root"), mind_node(&opened, "A"));
-    let joining: Vec<(figcraft_doc::NodeId, bool)> = doc
+    let joining: Vec<(bellcraft_doc::NodeId, bool)> = doc
         .nodes()
         .filter_map(|n| match &n.board {
-            Some(figcraft_doc::BoardItem::Connector(c)) if c.from.node() == Some(root) && c.to.node() == Some(a) => Some((n.id, c.branch)),
+            Some(bellcraft_doc::BoardItem::Connector(c)) if c.from.node() == Some(root) && c.to.node() == Some(a) => Some((n.id, c.branch)),
             _ => None,
         })
         .collect();
     assert_eq!(joining.len(), 2, "both lines come back: {joining:?}");
-    let labelled: Vec<figcraft_doc::NodeId> = doc
+    let labelled: Vec<bellcraft_doc::NodeId> = doc
         .nodes()
         .filter_map(|n| match n.board {
-            Some(figcraft_doc::BoardItem::Label { connector }) => Some(connector),
+            Some(bellcraft_doc::BoardItem::Label { connector }) => Some(connector),
             _ => None,
         })
         .collect();
@@ -704,7 +704,7 @@ fn a_branch_moved_onto_a_shape_is_reported() {
     let line = id(&out["children"][1], "connector");
     let shape = id(&s.execute("board.shape", &json!({"x": 600, "y": 400, "width": 100, "height": 100})).unwrap(), "id");
     s.execute("board.reattach", &json!({"id": line, "end": "to", "target": shape})).unwrap();
-    let Some(figcraft_doc::BoardItem::Connector(c)) = &s.doc().unwrap().node(line).unwrap().board else { panic!("a connector") };
+    let Some(bellcraft_doc::BoardItem::Connector(c)) = &s.doc().unwrap().node(line).unwrap().board else { panic!("a connector") };
     assert!(c.branch && c.to.node() == Some(shape), "still a branch, now ending on the shape");
     let (warnings, opened, _) = jam_round_trip(&mut s, "mind-onto-shape");
     assert!(
@@ -722,25 +722,25 @@ fn emphasis_in_mind_map_topics_opens_again() {
     let out = s.execute("board.mindMap", &json!({"x": 0, "y": 0, "text": "Root", "children": ["Make it bold", "All of it"]})).unwrap();
     let text_in = |s: &Session, node| crate::board::text_of(s.doc().unwrap(), node).unwrap();
     let part = text_in(&s, id(&out["children"][0], "id"));
-    if let figcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().node_mut(part).unwrap().kind {
+    if let bellcraft_doc::NodeKind::Text(t) = &mut s.doc_mut().unwrap().node_mut(part).unwrap().kind {
         let (mut bold, mut italic) = (t.style.clone(), t.style.clone());
         bold.font_style = "Bold".into();
         italic.font_style = "Medium Italic".into();
-        t.runs = vec![figcraft_doc::StyleRun { start: 0, end: 4, style: italic }, figcraft_doc::StyleRun { start: 8, end: 12, style: bold }];
+        t.runs = vec![bellcraft_doc::StyleRun { start: 0, end: 4, style: italic }, bellcraft_doc::StyleRun { start: 8, end: 12, style: bold }];
     }
     let all = text_in(&s, id(&out["children"][1], "id"));
     s.execute("text.underline", &json!({"ids": [all]})).unwrap();
     let (_, opened, _) = jam_round_trip(&mut s, "mind-emphasis");
     let doc = opened.doc().unwrap();
     let text = |topic: &str| match &doc.node(crate::board::text_of(doc, mind_node(&opened, topic)).unwrap()).unwrap().kind {
-        figcraft_doc::NodeKind::Text(t) => t.clone(),
+        bellcraft_doc::NodeKind::Text(t) => t.clone(),
         _ => panic!("{topic} has no text"),
     };
     let made = text("Make it bold");
     let styled: Vec<(usize, usize, &str)> =
         made.runs.iter().filter(|r| r.style.font_style != made.style.font_style).map(|r| (r.start, r.end, r.style.font_style.as_str())).collect();
     assert_eq!(styled, vec![(0, 4, "Medium Italic"), (8, 12, "Bold")]);
-    assert_eq!(text("All of it").style.decoration, figcraft_doc::TextDecoration::Underline);
+    assert_eq!(text("All of it").style.decoration, bellcraft_doc::TextDecoration::Underline);
 }
 
 /// A second branch reaching a node, and nodes in a loop of branches, can't be a map's tree: they
@@ -760,7 +760,7 @@ fn branches_outside_a_maps_tree_are_reported() {
     let warnings = jam_warnings(&mut s);
     let doc = s.doc().unwrap();
     let extra: Vec<_> =
-        doc.nodes().filter(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Connector(c)) if c.branch && c.to.node() == Some(a))).collect();
+        doc.nodes().filter(|n| matches!(&n.board, Some(bellcraft_doc::BoardItem::Connector(c)) if c.branch && c.to.node() == Some(a))).collect();
     assert_eq!(extra.len(), 2, "two branches reach A");
     let later = extra.iter().map(|n| n.id).max().unwrap();
     assert!(
@@ -795,7 +795,7 @@ fn a_mind_map_the_file_cant_rebuild_keeps_its_lines_as_connectors_with_a_note() 
     s.execute("node.reparent", &json!({"ids": [moved], "parent": sec})).unwrap();
     assert_eq!(connector_kinds(&s), (4, 0));
     let (warnings, opened, _) = jam_round_trip(&mut s, "mind-plain");
-    let names = |node: figcraft_doc::NodeId, why: &str| {
+    let names = |node: bellcraft_doc::NodeId, why: &str| {
         warnings.iter().any(|w| w.starts_with("mind map node") && w.contains(&format!("(layer {})", node.0)) && w.contains(why))
     };
     assert!(names(pictured, "picture"), "{warnings:?}");
@@ -803,7 +803,7 @@ fn a_mind_map_the_file_cant_rebuild_keeps_its_lines_as_connectors_with_a_note() 
     assert_eq!(connector_kinds(&opened), (0, 4), "every line comes back, as a connector of its own");
     let doc = opened.doc().unwrap();
     for text in ["Pictured", "P1", "P2", "Split", "S1", "S2"] {
-        assert!(doc.nodes().any(|n| matches!(&n.kind, figcraft_doc::NodeKind::Text(t) if t.characters == text)), "{text} comes back");
+        assert!(doc.nodes().any(|n| matches!(&n.kind, bellcraft_doc::NodeKind::Text(t) if t.characters == text)), "{text} comes back");
     }
 }
 
@@ -817,7 +817,7 @@ fn an_ink_stroke_is_a_plain_vector_with_a_warning() {
         s.pointer(&crate::PointerEvent::at(k, x, 50.0, 1.0)).unwrap();
     }
     let doc = s.doc().unwrap();
-    let ink = doc.nodes().find(|n| n.board == Some(figcraft_doc::BoardItem::Ink)).map(|n| n.id).expect("a stroke");
+    let ink = doc.nodes().find(|n| n.board == Some(bellcraft_doc::BoardItem::Ink)).map(|n| n.id).expect("a stroke");
     let warnings = jam_warnings(&mut s);
     let mine = format!("(layer {})", ink.0);
     assert!(warnings.iter().any(|w| w.starts_with("ink stroke") && w.contains(&mine) && w.contains("plain vector")), "{warnings:?}");
@@ -844,7 +844,7 @@ fn a_sticky_or_shape_with_a_layer_of_its_own_stays_a_frame_with_a_warning() {
     }
     assert!(!warnings.iter().any(|w| w.contains(&format!("(layer {})", plain.0))), "an ordinary sticky maps: {warnings:?}");
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-extra-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-extra-{}.jam", std::process::id()));
     s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path})).unwrap();
@@ -852,7 +852,7 @@ fn a_sticky_or_shape_with_a_layer_of_its_own_stays_a_frame_with_a_warning() {
     for name in ["Extra in sticky", "Extra in shape"] {
         assert!(doc.nodes().any(|n| n.name == name), "{name} kept");
     }
-    assert!(doc.nodes().any(|n| matches!(n.board, Some(figcraft_doc::BoardItem::Sticky { .. }))), "the ordinary sticky is native");
+    assert!(doc.nodes().any(|n| matches!(n.board, Some(bellcraft_doc::BoardItem::Sticky { .. }))), "the ordinary sticky is native");
     std::fs::remove_file(path).unwrap();
 }
 
@@ -876,7 +876,7 @@ fn a_sticky_with_a_text_that_isnt_its_author_stays_a_frame() {
         assert!(warnings.iter().any(|w| w.starts_with(&mine) && w.contains("plain frame")), "{owner:?}: {warnings:?}");
     }
 
-    let path = std::env::temp_dir().join(format!("figcraft-jam-texts-{}.jam", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jam-texts-{}.jam", std::process::id()));
     s.execute("file.export", &json!({"format": "jam", "path": path})).unwrap();
     let mut opened = Session::new();
     opened.execute("file.open", &json!({"path": path})).unwrap();
@@ -887,7 +887,7 @@ fn a_sticky_with_a_text_that_isnt_its_author_stays_a_frame() {
     }
     assert!(
         !doc.nodes()
-            .any(|n| matches!(&n.board, Some(figcraft_doc::BoardItem::Sticky { author }) if author == "Not an author" || author == "Someone else")),
+            .any(|n| matches!(&n.board, Some(bellcraft_doc::BoardItem::Sticky { author }) if author == "Not an author" || author == "Someone else")),
         "no author made up from a text"
     );
     std::fs::remove_file(path).unwrap();

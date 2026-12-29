@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use egui::accesskit::{Node, Role};
 use egui::{Pos2, vec2};
-use figcraft_engine::{Prefs, Session};
+use bellcraft_engine::{Prefs, Session};
 
 use crate::layers_drag_tests::Ui;
 
@@ -102,7 +102,7 @@ fn optional_controls_appear_once_with_their_sections() {
             Some(std::path::PathBuf::from("test-profile"))
         }
     }
-    impl figcraft_engine::invite_links::LinkRegistrar for Profile {
+    impl bellcraft_engine::invite_links::LinkRegistrar for Profile {
         fn installed(&self) -> bool {
             false
         }
@@ -120,7 +120,7 @@ fn optional_controls_appear_once_with_their_sections() {
     u.app.agents =
         Some(crate::agents::Agents::new(None, "Test".into(), craft_automation::agents::AgentSwitch::fixed(false, false), Box::new(|_, _| None)));
     let nodes = nodes(&mut u);
-    let invite = top(unique(&nodes, "Open invite links in FigCraft", Role::CheckBox));
+    let invite = top(unique(&nodes, "Open invite links in BellCraft", Role::CheckBox));
     assert!(top(unique(&nodes, "Collaboration", Role::Heading)) < invite && invite < top(unique(&nodes, "Files", Role::Heading)));
     let integrations = top(unique(&nodes, "Integrations", Role::Heading));
     for label in ["Clipboard images", "AI agents…"] {

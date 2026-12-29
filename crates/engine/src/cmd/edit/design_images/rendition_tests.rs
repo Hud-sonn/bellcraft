@@ -1,8 +1,8 @@
 //! Original, deliberately unrelated colours make double adjustment and stale pixels detectable.
 use super::*;
 use crate::Session;
-use figcraft_color::{ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_color::{ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 use serde_json::json;
 
 fn png(color: [u8; 4], width: u32) -> Vec<u8> {
@@ -23,18 +23,18 @@ fn fixture() -> (String, Value, ImageFilters) {
         tint: -0.5,
         highlights: 0.125,
         shadows: -0.25,
-        model: figcraft_color::ImageFilterModel::DesignArchive,
+        model: bellcraft_color::ImageFilterModel::DesignArchive,
     };
     let mut source = Document::new("Original");
     let bytes = png(SOURCE, 8);
-    let row = json!({"imageRef":figcraft_format::fig::image_reference(&bytes),"filters":filters.rendition_settings(),"data":STANDARD.encode(png(AUTHORED,8))});
-    let (hash, _, _) = figcraft_format::add_image(&mut source, bytes).unwrap();
+    let row = json!({"imageRef":bellcraft_format::fig::image_reference(&bytes),"filters":filters.rendition_settings(),"data":STANDARD.encode(png(AUTHORED,8))});
+    let (hash, _, _) = bellcraft_format::add_image(&mut source, bytes).unwrap();
     let id = source.create(source.first_page().unwrap(), NodeKind::Rectangle, "Swatch", 0., 0., 8., 8.).unwrap();
     let mut paint = Paint::image(hash, ImageScaleMode::Fill);
     let PaintKind::Image(img) = &mut paint.kind else { panic!("expected an image paint on the test swatch") };
     img.filters = filters;
     source.get_mut(id).unwrap().fills = vec![paint];
-    (STANDARD.encode(figcraft_format::fig::export(&source, None).unwrap().0), row, filters)
+    (STANDARD.encode(bellcraft_format::fig::export(&source, None).unwrap().0), row, filters)
 }
 
 fn swatch(doc: &Document) -> NodeId {
@@ -52,12 +52,12 @@ fn set_filters(doc: &mut Document, filters: ImageFilters) {
 }
 
 fn pixel(doc: &Document) -> [u8; 4] {
-    let p = figcraft_render::render_node(doc, swatch(doc), 1.).unwrap().pixel(4, 4).unwrap();
+    let p = bellcraft_render::render_node(doc, swatch(doc), 1.).unwrap().pixel(4, 4).unwrap();
     [p.red(), p.green(), p.blue(), p.alpha()]
 }
 
 fn svg_pixel(doc: &Document) -> [u8; 4] {
-    let svg = figcraft_svg::export_svg(doc, &[swatch(doc)], &Default::default()).unwrap();
+    let svg = bellcraft_svg::export_svg(doc, &[swatch(doc)], &Default::default()).unwrap();
     let (_, data) = svg.split_once("data:image/png;base64,").unwrap();
     let (data, _) = data.split_once('"').unwrap();
     image::load_from_memory(&STANDARD.decode(data).unwrap()).unwrap().to_rgba8().get_pixel(4, 4).0
@@ -78,8 +78,8 @@ fn matching_rendition_preserves_exact_pixels_and_editable_original_across_save_c
     assert_eq!(pixel(doc), AUTHORED);
     let original = image(doc).image.clone();
     assert_eq!(doc.images[&original].bytes().unwrap().as_slice(), png(SOURCE, 8));
-    let native = figcraft_format::save_bytes(doc, None).unwrap();
-    let (mut back, issues) = figcraft_format::load_bytes(&native).unwrap();
+    let native = bellcraft_format::save_bytes(doc, None).unwrap();
+    let (mut back, issues) = bellcraft_format::load_bytes(&native).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     assert_eq!(pixel(&back), AUTHORED);
     assert_eq!(svg_pixel(&back), AUTHORED);
@@ -91,8 +91,8 @@ fn matching_rendition_preserves_exact_pixels_and_editable_original_across_save_c
     set_filters(&mut back, filters);
     assert_eq!(pixel(&back), AUTHORED);
 
-    let (fig, _) = figcraft_format::fig::export(&back, None).unwrap();
-    let (foreign, _) = figcraft_format::fig::import(&fig, "Exported").unwrap();
+    let (fig, _) = bellcraft_format::fig::export(&back, None).unwrap();
+    let (foreign, _) = bellcraft_format::fig::import(&fig, "Exported").unwrap();
     assert_eq!(image(&foreign).filters, filters);
     assert_eq!(foreign.images[&image(&foreign).image].bytes().unwrap().as_slice(), png(SOURCE, 8));
 
@@ -139,14 +139,14 @@ fn unmatched_source_settings_or_size_fall_back_and_wrong_sidecars_never_modify_t
 
 #[test]
 fn ordinary_paste_with_only_raw_art_uses_archive_model_and_preserves_it_on_reopen() {
-    use figcraft_color::ImageFilterModel;
+    use bellcraft_color::ImageFilterModel;
     let (data, _, _) = fixture();
     let mut s = Session::new();
     let out = s.execute("edit.pasteDesignLayers", &json!({"data": data})).unwrap();
     assert!(!approximates(&out));
     let id = swatch(s.doc().unwrap());
-    let saved = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (doc, _) = figcraft_format::load_bytes(&saved).unwrap();
+    let saved = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (doc, _) = bellcraft_format::load_bytes(&saved).unwrap();
     let f = image(&doc).filters;
     assert_eq!(f.model, ImageFilterModel::DesignArchive);
     assert!(image(&doc).rendition.is_none());
@@ -156,8 +156,8 @@ fn ordinary_paste_with_only_raw_art_uses_archive_model_and_preserves_it_on_reope
     let mut copy = doc.clone();
     set_filters(&mut copy, f.in_model(ImageFilterModel::DesignApi));
     assert_eq!(pixel(&copy), rendered, "public and binary units draw identically");
-    let api_roundtrip = figcraft_format::fig::export(&copy, None).unwrap().0;
-    let (back, _) = figcraft_format::fig::import(&api_roundtrip, "Back").unwrap();
+    let api_roundtrip = bellcraft_format::fig::export(&copy, None).unwrap().0;
+    let (back, _) = bellcraft_format::fig::import(&api_roundtrip, "Back").unwrap();
     assert!((image(&back).filters.contrast - f.contrast).abs() < 1e-6);
     assert_eq!(pixel(&back), rendered);
     set_filters(&mut copy, ImageFilters { model: ImageFilterModel::Native, ..f });

@@ -3,7 +3,7 @@
 //! stay with it when it is merged or archived; merging adds a version to the main file's history.
 //! Also fills merging item by item through real commands.
 
-use figcraft_doc::{NodeId, NodeKind};
+use bellcraft_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -62,9 +62,9 @@ fn versions_saved_on_a_branch_are_the_branchs_own() {
 
 #[test]
 fn branch_versions_save_with_the_file_and_survive_merging() {
-    let dir = std::env::temp_dir().join(format!("figcraft-branch-versions-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-branch-versions-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("file.figcraft").to_string_lossy().to_string();
+    let path = dir.join("file.bellcraft").to_string_lossy().to_string();
     let (mut s, id, r) = branched();
     ok(&mut s, "node.set", json!({"id": r, "props": {"name": "On the branch"}}));
     ok(&mut s, "file.saveVersion", json!({"name": "Branch v1"}));
@@ -92,7 +92,7 @@ fn a_merge_never_drops_the_design_before_it_to_make_room() {
     let (mut s, id, r) = branched();
     ok(&mut s, "node.set", json!({"id": r, "props": {"name": "On the branch"}}));
     ok(&mut s, "doc.switch", json!({"index": 0}));
-    for i in 1..figcraft_format::MAX_VERSIONS - 1 {
+    for i in 1..bellcraft_format::MAX_VERSIONS - 1 {
         ok(&mut s, "file.saveVersion", json!({"name": format!("v{i}")}));
     }
     // An edit on main whose only autosave is deleted: 99 named versions, the edit in none.
@@ -105,7 +105,7 @@ fn a_merge_never_drops_the_design_before_it_to_make_room() {
     assert!(s.execute("branch.merge", &json!({"id": id})).unwrap_err().to_string().contains("version history is full"));
     assert_eq!(ok(&mut s, "version.list", json!({})), before, "the preview and history stay intact");
     ok(&mut s, "version.exitPreview", json!({}));
-    assert_eq!(names(&mut s).len(), figcraft_format::MAX_VERSIONS - 1);
+    assert_eq!(names(&mut s).len(), bellcraft_format::MAX_VERSIONS - 1);
     assert_eq!(s.doc().unwrap().nodes().count(), edited);
     assert_ne!(layer_name(&s, r), "On the branch");
 
@@ -113,10 +113,10 @@ fn a_merge_never_drops_the_design_before_it_to_make_room() {
     ok(&mut s, "version.delete", json!({"index": 0}));
     ok(&mut s, "branch.merge", json!({"id": id}));
     let n = names(&mut s);
-    assert_eq!(n.len(), figcraft_format::MAX_VERSIONS);
+    assert_eq!(n.len(), bellcraft_format::MAX_VERSIONS);
     assert_eq!(n[n.len() - 2..], ["Autosave", "Merged “Explore”"]);
     assert_eq!(layer_name(&s, r), "On the branch");
-    let kept = ok(&mut s, "version.list", json!({}))[figcraft_format::MAX_VERSIONS - 2]["id"].clone();
+    let kept = ok(&mut s, "version.list", json!({}))[bellcraft_format::MAX_VERSIONS - 2]["id"].clone();
     ok(&mut s, "version.preview", json!({"id": kept}));
     assert_eq!(s.doc().unwrap().nodes().count(), edited, "the kept version holds the edit");
     assert_ne!(layer_name(&s, r), "On the branch");
@@ -128,7 +128,7 @@ fn merging_requires_room_beyond_the_existing_checkpoint() {
         let (mut s, id, r) = branched();
         ok(&mut s, "node.set", json!({"id": r, "props": {"name": "On the branch"}}));
         ok(&mut s, "doc.switch", json!({"index": 0}));
-        for _ in 1..figcraft_format::MAX_VERSIONS - 1 {
+        for _ in 1..bellcraft_format::MAX_VERSIONS - 1 {
             ok(&mut s, "file.saveVersion", json!({}));
         }
         ok(&mut s, "shape.rectangle", json!({"x": 500, "y": 0, "width": 10, "height": 10}));
@@ -150,7 +150,7 @@ fn a_merge_keeps_a_restored_autosave_when_another_can_make_room() {
     let (mut s, id, r) = branched();
     ok(&mut s, "node.set", json!({"id": r, "props": {"name": "On the branch"}}));
     ok(&mut s, "doc.switch", json!({"index": 0}));
-    for _ in 1..figcraft_format::MAX_VERSIONS - 2 {
+    for _ in 1..bellcraft_format::MAX_VERSIONS - 2 {
         ok(&mut s, "file.saveVersion", json!({}));
     }
     ok(&mut s, "shape.rectangle", json!({"x": 500, "y": 0, "width": 10, "height": 10}));
@@ -161,7 +161,7 @@ fn a_merge_keeps_a_restored_autosave_when_another_can_make_room() {
     ok(&mut s, "version.restore", json!({"id": kept}));
     ok(&mut s, "branch.merge", json!({"id": id}));
 
-    let path = std::env::temp_dir().join(format!("figcraft-merge-checkpoint-{}.figcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-merge-checkpoint-{}.bellcraft", std::process::id()));
     ok(&mut s, "file.saveAs", json!({"path": path}));
     let mut reopened = Session::empty();
     ok(&mut reopened, "file.open", json!({"path": path}));

@@ -5,7 +5,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
-use figcraft_doc::{
+use bellcraft_doc::{
     CODE_PLATFORMS, Collection, CollectionId, ColorOperand, Document, ModeId, NodeId, NodeKind, Variable, VariableId, VariableType, VariableValue,
     Variables, normalize_scopes, scope_known,
 };
@@ -266,7 +266,7 @@ fn copy_name(name: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
 }
 
 /// The key of the list in the text `variable.copy` writes.
-const COPIED: &str = "figcraftVariables";
+const COPIED: &str = "bellcraftVariables";
 
 /// At most this many variables are read from a paste.
 const MAX_PASTE: usize = 10_000;
@@ -692,7 +692,7 @@ pub(crate) fn forget_variables(doc: &mut Document, gone: &BTreeSet<VariableId>) 
         // Interactions keep the timing the variables gave them.
         n.map_interaction_variables(|v| (!gone.contains(v)).then(|| v.to_string()));
         // Region paints keep the colours the variables gave them.
-        if let figcraft_doc::NodeKind::Vector { network } = &mut n.kind {
+        if let bellcraft_doc::NodeKind::Vector { network } = &mut n.kind {
             for region in network.regions.iter_mut().filter(|r| r.bound.values().any(|v| gone.contains(v))) {
                 super::styles::unbind_region(region, |v| gone.contains(v));
             }

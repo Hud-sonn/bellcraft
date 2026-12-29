@@ -2,7 +2,7 @@
 //! host is shown before they answer.
 
 use egui::{Event, Key, PointerButton};
-use figcraft_engine::live::{Access, Event as LiveEvent, Knock};
+use bellcraft_engine::live::{Access, Event as LiveEvent, Knock};
 use serde_json::json;
 
 use super::{click, harness, key, open};
@@ -45,7 +45,7 @@ fn a_private_session_shows_who_waits_until_they_are_answered() {
     script.lock().unwrap().events.push(LiveEvent::Lobby { waiting: vec![knock(2, Access::Edit, false)], closed: vec![1] });
     let shapes = h.frames(3);
     assert!(
-        has_text(&shapes, "Their FigCraft is too old to show a code: make sure it is them another way.")
+        has_text(&shapes, "Their BellCraft is too old to show a code: make sure it is them another way.")
             && !has_text(&shapes, "Their code must be 1234 5678")
     );
     click(&mut h, &shapes, "Turn away");

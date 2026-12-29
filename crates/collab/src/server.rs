@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::{Duration, Instant};
 
-use figcraft_doc::{Document, ImageData, NodeGuid, NodeId, Repeat};
+use bellcraft_doc::{Document, ImageData, NodeGuid, NodeId, Repeat};
 use serde::{Deserialize, Serialize};
 
 use crate::change::{Change, Entry, Family, Json, Prop, Reads, Target};

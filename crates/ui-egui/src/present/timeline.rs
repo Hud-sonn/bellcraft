@@ -5,8 +5,8 @@
 //! Navigating to another screen leaves the old one's timeline; showing it again starts it over. The
 //! file never changes: only the copy that is drawn is animated.
 
-use figcraft_doc::anim::motion::{TimelineSettings, animated_nodes, evaluate_node};
-use figcraft_engine::cmd::animation::LaidOutText;
+use bellcraft_doc::anim::motion::{TimelineSettings, animated_nodes, evaluate_node};
+use bellcraft_engine::cmd::animation::LaidOutText;
 use serde_json::{Value, json};
 
 use super::scroll::clamp_scroll;

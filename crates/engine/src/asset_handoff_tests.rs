@@ -16,7 +16,7 @@ fn session() -> Session {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-assets-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-assets-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::canonicalize(dir).unwrap()
@@ -52,7 +52,7 @@ fn images_are_the_files_own_bytes_named_by_their_content() {
         let v = export(&mut s, json!({"ids": [id], "dir": dir}));
         let a = &assets(&v)[0];
         assert_eq!(a["source"], "original");
-        let hash = figcraft_format::image_hash(&bytes);
+        let hash = bellcraft_format::image_hash(&bytes);
         assert!(a["file"].as_str().unwrap().starts_with(&hash[..16]), "{a}");
         assert_eq!(std::fs::read(a["path"].as_str().unwrap()).unwrap(), bytes, "not re-encoded");
         assert_eq!((a["width"].as_u64(), a["height"].as_u64()), (Some(16), Some(8)));
@@ -145,7 +145,7 @@ fn an_image_the_file_lacks_is_skipped_with_a_reason() {
     let id = place(&mut s, &image_bytes(image::ImageFormat::Png, 8));
     let doc = s.doc_mut().unwrap();
     let key = doc.images.keys().next().unwrap().clone();
-    doc.images.insert(key, figcraft_doc::ImageData::new(Arc::new(vec![]), 0, 0));
+    doc.images.insert(key, bellcraft_doc::ImageData::new(Arc::new(vec![]), 0, 0));
     let v = export(&mut s, json!({"ids": [id]}));
     assert!(assets(&v).is_empty());
     assert_eq!(v["skipped"][0]["id"], id);
@@ -176,7 +176,7 @@ fn nothing_is_written_outside_the_project() {
         assert!(confined(Some(&roots), || s.execute("file.exportAssets", &json!({"ids": [id], "dir": inside.join("out/deep")}))).is_err());
         assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
     }
-    let ok = confined(Some(&roots), || s.execute("file.exportAssets", &json!({"ids": [id], "dir": inside.join("public/figcraft")})));
+    let ok = confined(Some(&roots), || s.execute("file.exportAssets", &json!({"ids": [id], "dir": inside.join("public/bellcraft")})));
     assert_eq!(ok.unwrap()["written"], 1);
 }
 
@@ -206,11 +206,11 @@ fn avif_source_survives_reopening() {
     let dir = folder("avif");
     let mut s = session();
     let id = place(&mut s, &bytes);
-    let saved = dir.join("photo.figcraft");
+    let saved = dir.join("photo.bellcraft");
     s.execute("file.save", &json!({"path": saved})).unwrap();
     let mut s = Session::empty();
     s.execute("file.open", &json!({"path": saved})).unwrap();
-    assert_eq!(crate::asset_handoff::original_ext(s.doc().unwrap(), figcraft_doc::NodeId(id), 0), Some("avif"));
+    assert_eq!(crate::asset_handoff::original_ext(s.doc().unwrap(), bellcraft_doc::NodeId(id), 0), Some("avif"));
     let path = dir.join("photo.avif");
     let reply = s.execute("file.exportImage", &json!({"id": id, "path": path})).unwrap();
     assert_eq!(reply["format"], "avif");
@@ -224,10 +224,10 @@ fn inspect_lists_and_exports_a_texts_shared_image_fill() {
     let mut s = session();
     let bytes = image_bytes(image::ImageFormat::Jpeg, 17);
     let image = place(&mut s, &bytes);
-    let fills = s.doc().unwrap().get(figcraft_doc::NodeId(image)).unwrap().fills.clone();
+    let fills = s.doc().unwrap().get(bellcraft_doc::NodeId(image)).unwrap().fills.clone();
     let text = s.execute("text.create", &json!({"text": "word"})).unwrap()["id"].clone();
     s.execute("text.style", &json!({"id": text, "start": 0, "end": 4, "textFills": fills})).unwrap();
-    let id = figcraft_doc::NodeId(text.as_u64().unwrap());
+    let id = bellcraft_doc::NodeId(text.as_u64().unwrap());
     let doc = s.doc().unwrap();
     let listed = crate::devinspect::assets(doc, &[id]);
     assert_eq!(listed.len(), 1);
@@ -248,7 +248,7 @@ fn inspect_lists_and_exports_a_texts_shared_image_fill() {
     let handed = export(&mut s, json!({"id": id}));
     assert_eq!(assets(&handed).len(), 1);
     let original = &assets(&handed)[0];
-    assert_eq!(original["hash"], figcraft_format::image_hash(&bytes));
+    assert_eq!(original["hash"], bellcraft_format::image_hash(&bytes));
     assert_eq!(original["layers"].as_array().unwrap().len(), 1);
 }
 
@@ -270,8 +270,8 @@ fn a_rotation_is_reported_as_it_is_drawn() {
     let mut s = session();
     let id = place(&mut s, &image_bytes(image::ImageFormat::Png, 12));
     let rotated = |s: &mut Session, quarter_turns: i32| {
-        let node = s.doc_mut().unwrap().get_mut(figcraft_doc::NodeId(id)).unwrap();
-        if let Some(figcraft_color::PaintKind::Image(i)) = node.fills.first_mut().map(|p| &mut p.kind) {
+        let node = s.doc_mut().unwrap().get_mut(bellcraft_doc::NodeId(id)).unwrap();
+        if let Some(bellcraft_color::PaintKind::Image(i)) = node.fills.first_mut().map(|p| &mut p.kind) {
             i.rotation = quarter_turns;
         }
         export(s, json!({"ids": [id]}))["assets"][0]["adjustments"].clone()

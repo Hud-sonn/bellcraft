@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::Session;
 use crate::booleans_tests::{area, ex};
 use crate::params::id_of;
-use figcraft_doc::{BoolOp, NodeId, NodeKind};
+use bellcraft_doc::{BoolOp, NodeId, NodeKind};
 
 /// A red and a blue 100 × 100 square side by side under a green bar across their lower halves:
 /// (red, blue, bar).
@@ -199,20 +199,20 @@ fn cut_in_a_layout(props: serde_json::Value) {
         let (target_box, sibling_box, cutter_box) = (place(&s, target), place(&s, sibling), place(&s, cutter));
         let g = ids(&ex(&mut s, cmd, json!({"ids": [cutter, target]})))[0];
         let near =
-            |a: figcraft_geom::Rect, b: figcraft_geom::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-6);
+            |a: bellcraft_geom::Rect, b: bellcraft_geom::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-6);
         let doc = s.doc().unwrap();
         assert!(matches!(doc.node(g).unwrap().kind, NodeKind::BooleanOp { op: o } if o == op));
         assert_eq!(doc.node(g).unwrap().parent, Some(frame), "{cmd} {props}");
         assert!(near(place(&s, g), target_box), "{cmd} {props}: the group takes the layer's box, {:?} vs {target_box:?}", place(&s, g));
         assert!(near(place(&s, sibling), sibling_box), "{cmd} {props}: the layer after it stays put, {:?} vs {sibling_box:?}", place(&s, sibling));
-        let mut result = figcraft_render::node_outline(doc, doc.node(g).unwrap()).unwrap().0;
+        let mut result = bellcraft_render::node_outline(doc, doc.node(g).unwrap()).unwrap().0;
         result.apply_affine(doc.world_transform(g));
-        let b = figcraft_geom::Shape::bounding_box(&result);
+        let b = bellcraft_geom::Shape::bounding_box(&result);
         let (x0, x1, mid) = (target_box.x0, target_box.x1, target_box.y0 + 50.0);
         let half = if op == BoolOp::Subtract {
-            figcraft_geom::Rect::new(x0, target_box.y0, x1, mid)
+            bellcraft_geom::Rect::new(x0, target_box.y0, x1, mid)
         } else {
-            figcraft_geom::Rect::new(x0, mid, x1, target_box.y1)
+            bellcraft_geom::Rect::new(x0, mid, x1, target_box.y1)
         };
         assert!(near(b, half), "{cmd} {props}: the cut is {b:?}, not {half:?}");
         assert!((area(&s, g) - half.area()).abs() < 1.0, "{cmd} {props}: {}", area(&s, g));
@@ -264,7 +264,7 @@ fn a_turned_circle_keeps_its_slot_in_the_layout_when_cut_inside() {
         let cutter = make(&mut s, "shape.rectangle", json!({"x": centre.x - 10.0, "y": centre.y - 10.0, "width": 20, "height": 20}));
         let g = ids(&ex(&mut s, cmd, json!({"ids": [cutter, circle]})))[0];
         let near =
-            |a: figcraft_geom::Rect, b: figcraft_geom::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-6);
+            |a: bellcraft_geom::Rect, b: bellcraft_geom::Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|d| d.abs() < 1e-6);
         assert!(near(place(&s, g), slot), "{cmd} mask {mask}: the group takes the layer's slot, {:?} vs {slot:?}", place(&s, g));
         assert!(near(place(&s, sibling), sibling_box), "{cmd} mask {mask}: the layer after it stays put, {:?}", place(&s, sibling));
     }
@@ -286,10 +286,10 @@ fn a_half_turned_oval_cut_inside_needs_no_cut_area() {
 
 #[test]
 fn a_cutter_too_complex_to_combine_is_kept_as_it_is_in_the_layout() {
-    use figcraft_geom::kurbo::{Rect, Shape};
+    use bellcraft_geom::kurbo::{Rect, Shape};
     // Bars across and bars down: their union is past the path operations' caps.
     let bars = |across: bool| {
-        let mut p = figcraft_geom::BezPath::new();
+        let mut p = bellcraft_geom::BezPath::new();
         for i in 0..750 {
             let at = f64::from(i) * 4.0;
             let r = if across { Rect::new(0.0, at, 3000.0, at + 2.0) } else { Rect::new(at, 0.0, at + 2.0, 3000.0) };
@@ -305,7 +305,7 @@ fn a_cutter_too_complex_to_combine_is_kept_as_it_is_in_the_layout() {
     let parts: Vec<NodeId> = [true, false]
         .into_iter()
         .map(|across| {
-            let network = figcraft_doc::VectorNetwork::from_path(&bars(across));
+            let network = bellcraft_doc::VectorNetwork::from_path(&bars(across));
             s.doc_mut().unwrap().create(page, NodeKind::Vector { network: network.into() }, "Bars", -1000.0, -1000.0, 3000.0, 3000.0).unwrap()
         })
         .collect();

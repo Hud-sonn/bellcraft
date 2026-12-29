@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 
 use super::{component_docs, inside_instance, owning_component, variant_set};
 

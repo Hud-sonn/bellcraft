@@ -15,8 +15,8 @@
 //! was saved (#1025), whose text may wrap or space differently here.
 
 use egui::RichText;
-use figcraft_doc::Document;
-use figcraft_engine::fonts::{Download, FontMatch, Missing, UsedFont, allow_downloads, downloads, downloads_allowed, missing, source, used};
+use bellcraft_doc::Document;
+use bellcraft_engine::fonts::{Download, FontMatch, Missing, UsedFont, allow_downloads, downloads, downloads_allowed, missing, source, used};
 use serde_json::{Value, json};
 use std::sync::{Arc, Weak};
 
@@ -82,14 +82,14 @@ fn list(app: &mut FigApp, uid: u64) -> Option<Vec<Missing>> {
     let consent = app.ui.missing_fonts.as_mut().filter(|m| m.uid == uid).and_then(|m| m.consent.take());
     let listed = Arc::downgrade(&ds.doc);
     app.ui.missing_fonts =
-        Some(Shown { consent, other_versions, listed, fonts: figcraft_text::layout_generation(), ..Shown::new(uid, families.clone(), false) });
+        Some(Shown { consent, other_versions, listed, fonts: bellcraft_text::layout_generation(), ..Shown::new(uid, families.clone(), false) });
     Some(families)
 }
 
 /// Text ▸ Missing fonts (`dialog.missingFonts`): the window for the file in front.
 pub fn request(app: &mut FigApp) {
     let Ok(uid) = app.session.ds().map(|d| d.uid) else { return };
-    if figcraft_text::installed_fonts_known() {
+    if bellcraft_text::installed_fonts_known() {
         list(app, uid);
     } else {
         app.ui.missing_fonts = Some(Shown::new(uid, Vec::new(), true));
@@ -129,7 +129,7 @@ fn list_when_known(app: &mut FigApp) {
     let changed = app.ui.missing_fonts.as_ref().filter(|m| !m.indexing).and_then(|m| {
         let ds = app.session.docs.iter().find(|d| d.uid == m.uid)?;
         // The weak reference keeps the listed version's address from being reused.
-        (m.listed.as_ptr() != Arc::as_ptr(&ds.doc) || m.fonts != figcraft_text::layout_generation()).then_some(m.uid)
+        (m.listed.as_ptr() != Arc::as_ptr(&ds.doc) || m.fonts != bellcraft_text::layout_generation()).then_some(m.uid)
     });
     if let Some(uid) = changed {
         list(app, uid);
@@ -137,7 +137,7 @@ fn list_when_known(app: &mut FigApp) {
     // Whether the installed fonts are indexed is asked only while a list waits for it.
     let waiting = app.ui.missing_fonts.as_ref().filter(|m| m.indexing).map(|m| m.uid);
     let queued = app.ui.font_checks.iter().position(|uid| Some(*uid) == active);
-    if (waiting.is_some() || queued.is_some()) && figcraft_text::installed_fonts_known() {
+    if (waiting.is_some() || queued.is_some()) && bellcraft_text::installed_fonts_known() {
         if let Some(uid) = waiting {
             list(app, uid);
         }
@@ -210,7 +210,7 @@ fn body(ui: &mut egui::Ui, t: &Tokens, shown: &Shown) -> Clicks {
 /// downloads as its Download button would, in the window for the file in front (its progress
 /// shows there).
 pub fn fetch(app: &mut FigApp, family: &str) {
-    if !figcraft_text::has_family(family) && source(family).is_some() {
+    if !bellcraft_text::has_family(family) && source(family).is_some() {
         request(app);
         download(app, family.to_string());
     }

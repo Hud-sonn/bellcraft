@@ -5,15 +5,15 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Event, Key, MouseWheelUnit, Pos2, TouchPhase, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::dev_compare::Mode;
 use crate::dev_mode::CategoryFilter;
 use crate::present_tests::{Ui, id};
 
-fn setup() -> (Ui, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn setup() -> (Ui, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let mut s = Session::new();
     let f = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "Login"})).unwrap());
     let r = id(&s
@@ -435,11 +435,11 @@ fn a_note_request_for_a_layer_that_is_not_selected_is_dropped() {
 fn the_toolbar_keeps_the_inspect_tab_for_the_annotation_tool() {
     let (mut u, _, r) = setup();
     u.app.session.execute("select.set", &json!({"ids": [r]})).unwrap();
-    crate::toolbar::choose(&mut u.app, figcraft_engine::ToolId::Annotation);
+    crate::toolbar::choose(&mut u.app, bellcraft_engine::ToolId::Annotation);
     u.frames(2, Vec::new);
     assert_eq!(u.app.ui.right_tab, crate::RightTab::Inspect);
     assert!(u.ctx.memory(|m| m.has_focus(egui::Id::unique(("annot_new", r)).with("te"))), "the note field has the caret");
-    crate::toolbar::choose(&mut u.app, figcraft_engine::ToolId::Rectangle);
+    crate::toolbar::choose(&mut u.app, bellcraft_engine::ToolId::Rectangle);
     assert_eq!(u.app.ui.right_tab, crate::RightTab::Design, "a drawing tool leaves it");
 }
 
@@ -545,7 +545,7 @@ fn an_unfinished_group_edit_stays_with_its_document() {
     let enter = |pressed| Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
     u.frame(vec![enter(true), enter(false)]);
     idle(&mut u, 2);
-    let group = u.app.session.doc().unwrap().node(b).unwrap().plugin_data.get("figcraft.viewportGroup").cloned();
+    let group = u.app.session.doc().unwrap().node(b).unwrap().plugin_data.get("bellcraft.viewportGroup").cloned();
     assert_ne!(group.as_deref(), Some("Alpha"), "the other document's edit didn't land here");
 }
 
@@ -622,7 +622,7 @@ fn the_annotation_button_shows_in_developer_mode_and_chooses_the_tool() {
     // A click chooses the tool, as Shift+T does, and keeps Developer Mode.
     click(&mut u, centre(&b));
     idle(&mut u, 2);
-    assert_eq!(u.app.session.tool.tool, figcraft_engine::ToolId::Annotation);
+    assert_eq!(u.app.session.tool.tool, bellcraft_engine::ToolId::Annotation);
     assert_eq!(u.app.ui.right_tab, crate::RightTab::Inspect);
     assert_eq!(button(&mut u).unwrap().toggled(), Some(egui::accesskit::Toggled::True), "shown active");
     // A press on the empty canvas gives it the keyboard and keeps the tool. Then V leaves it;
@@ -630,13 +630,13 @@ fn the_annotation_button_shows_in_developer_mode_and_chooses_the_tool() {
     let canvas = u.app.canvas.rect.center();
     click(&mut u, canvas);
     idle(&mut u, 2);
-    assert_eq!(u.app.session.tool.tool, figcraft_engine::ToolId::Annotation, "an empty-canvas press keeps the tool");
+    assert_eq!(u.app.session.tool.tool, bellcraft_engine::ToolId::Annotation, "an empty-canvas press keeps the tool");
     for (key, modifiers) in [(Key::V, egui::Modifiers::NONE), (Key::T, egui::Modifiers::SHIFT), (Key::Escape, egui::Modifiers::NONE)] {
         u.frame(vec![Event::PointerMoved(canvas)]);
         let k = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
         u.frame_with(vec![k(true), k(false)], modifiers);
         idle(&mut u, 2);
-        let want = if key == Key::T { figcraft_engine::ToolId::Annotation } else { figcraft_engine::ToolId::Move };
+        let want = if key == Key::T { bellcraft_engine::ToolId::Annotation } else { bellcraft_engine::ToolId::Move };
         assert_eq!(u.app.session.tool.tool, want, "after {key:?}");
     }
     assert_eq!(button(&mut u).unwrap().toggled(), Some(egui::accesskit::Toggled::False));

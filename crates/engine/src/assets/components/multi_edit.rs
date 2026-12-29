@@ -1,12 +1,12 @@
 //! Editing variants together: with the mode on, a property edit to a layer inside a variant also
 //! goes to the layers with the same name path in the other variants of its set.
 
-use figcraft_geom::{Affine, Point, Vec2};
+use bellcraft_geom::{Affine, Point, Vec2};
 use serde_json::{Map, Value};
 
 use super::{BTreeSet, Document, Node, NodeId, NodeKind, owning_component, refused_override, variant_set};
 use crate::cmd::{lists, styles};
-use figcraft_doc::TextData;
+use bellcraft_doc::TextData;
 
 /// Fields an edit never carries to another layer: its type, identity and place in the tree; what
 /// ties it to a main component (the main layer it mirrors, its overrides, property bindings, an
@@ -501,7 +501,7 @@ fn reshaped(old: &Node, new: &Node) -> bool {
 /// Whether `n`'s width (`is_w`) or height follows from something else: its content (hugging, an
 /// auto-sized text) or its auto layout parent (filling).
 fn follows(n: &Node, is_w: bool) -> bool {
-    use figcraft_doc::{Sizing, TextAutoResize};
+    use bellcraft_doc::{Sizing, TextAutoResize};
     let sizing = if is_w { n.child_layout.sizing_h } else { n.child_layout.sizing_v };
     let text = n.kind.text().is_some_and(|t| match t.auto_resize {
         TextAutoResize::WidthAndHeight => true,
@@ -541,7 +541,7 @@ fn corner_props(old: &Node, new: &Node, props: Option<&Map<String, Value>>) -> V
     out
 }
 
-/// The `node.set` fields of the four corners' radii, in the order of [`figcraft_doc::Corners`].
+/// The `node.set` fields of the four corners' radii, in the order of [`bellcraft_doc::Corners`].
 const CORNERS: [&str; 4] = ["topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"];
 
 /// The fields of `new` that differ from `old`, each as deep as both still have the same shape.
@@ -937,7 +937,7 @@ mod tests {
     fn a_name_holding_a_separator_is_not_a_nested_layer() {
         let mut doc = Document::new("t");
         let page = doc.first_page().unwrap();
-        let frame = |doc: &mut Document, parent, name| doc.create(parent, figcraft_doc::NodeKind::Frame, name, 0.0, 0.0, 10.0, 10.0).unwrap();
+        let frame = |doc: &mut Document, parent, name| doc.create(parent, bellcraft_doc::NodeKind::Frame, name, 0.0, 0.0, 10.0, 10.0).unwrap();
         let (a, b) = (frame(&mut doc, page, "A"), frame(&mut doc, page, "B"));
         let inner = frame(&mut doc, a, "Frame");
         let nested = frame(&mut doc, inner, "Label");

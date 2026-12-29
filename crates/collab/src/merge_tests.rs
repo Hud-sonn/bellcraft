@@ -1,7 +1,7 @@
 //! Three-way merges of documents edited directly (the engine's branch tests run real commands).
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeGuid, NodeId, NodeKind, Style, StyleKind};
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{Document, NodeGuid, NodeId, NodeKind, Style, StyleKind};
 
 use crate::change::{Change, Json, Prop};
 use crate::merge::{Key, Plan, Side, plan};

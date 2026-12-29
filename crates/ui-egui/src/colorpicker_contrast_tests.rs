@@ -5,8 +5,8 @@
 
 use egui::accesskit::Node;
 use egui::{Pos2, Rect, Shape, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::colorpicker::PickerTarget;
@@ -173,7 +173,7 @@ fn a_category_picked_by_hand_changes_what_passes() {
     assert!(shows(&mut u, "AA needs 4.5:1"), "normal text by its size");
     click(&mut u, "Contrast category");
     click(&mut u, "Graphics");
-    assert_eq!(u.app.session.prefs.contrast_category, Some(figcraft_engine::contrast::Category::Graphics), "kept in the preferences");
+    assert_eq!(u.app.session.prefs.contrast_category, Some(bellcraft_engine::contrast::Category::Graphics), "kept in the preferences");
     assert!(shows(&mut u, "AA needs 3:1"), "graphics need less");
     assert_eq!(contrast_names(&mut u), ["Contrast 4.4:1, passes AA"]);
 }
@@ -201,8 +201,8 @@ fn the_fix_keeps_a_translucent_fills_opacity() {
     let paint = json!({"type": "solid", "color": "#AAAAAAE6", "opacity": 0.9});
     u.app.session.execute("node.set", &json!({"id": t, "fills": [paint]})).unwrap();
     let fill = |u: &Ui| u.app.session.doc().unwrap().node(t).unwrap().fills[0].clone();
-    let colour_alpha = |p: &figcraft_color::Paint| match &p.kind {
-        figcraft_color::PaintKind::Solid { color } => color.a,
+    let colour_alpha = |p: &bellcraft_color::Paint| match &p.kind {
+        bellcraft_color::PaintKind::Solid { color } => color.a,
         _ => 1.0,
     };
     assert!(colour_alpha(&fill(&u)) < 1.0 && fill(&u).opacity < 1.0, "the alpha is in both the colour and the paint: {:?}", fill(&u));
@@ -277,7 +277,7 @@ fn a_variable_from_libraries_binds_the_paint_the_picker_edited() {
     click(&mut u, "accent");
     let doc = u.app.session.doc().unwrap();
     let n = doc.node(r).unwrap();
-    let bound = |paint| figcraft_engine::cmd::lists::paint_binding_key(n, true, paint).and_then(|k| n.bound.get(k));
+    let bound = |paint| bellcraft_engine::cmd::lists::paint_binding_key(n, true, paint).and_then(|k| n.bound.get(k));
     assert!(bound(1).is_some(), "the second fill, the one edited, is bound: {:?}", n.bound);
     assert!(bound(0).is_none(), "the first fill is left alone: {:?}", n.bound);
 }
@@ -286,7 +286,7 @@ fn a_variable_from_libraries_binds_the_paint_the_picker_edited() {
 // picked in Libraries binds the paint the characters show, not one the layer doesn't have.
 #[test]
 fn a_variable_from_libraries_binds_a_texts_character_fill() {
-    use figcraft_engine::cmd::lists::{character_fills, paint_binding_key};
+    use bellcraft_engine::cmd::lists::{character_fills, paint_binding_key};
     let mut s = Session::new();
     let t = id(s.execute("text.create", &json!({"text": "Grey", "x": 20, "y": 20, "props": {"fill": "#777777"}})).unwrap());
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 4, "textFills": ["#FF0000", "#0000FF"]})).unwrap();
@@ -310,7 +310,7 @@ fn a_variable_from_libraries_binds_a_texts_character_fill() {
 // The same text: a colour style picked in Libraries is what its characters show.
 #[test]
 fn a_colour_style_from_libraries_shows_on_a_texts_characters() {
-    use figcraft_engine::cmd::lists::character_fills;
+    use bellcraft_engine::cmd::lists::character_fills;
     let mut s = Session::new();
     let t = id(s.execute("text.create", &json!({"text": "Grey", "x": 20, "y": 20, "props": {"fill": "#777777"}})).unwrap());
     s.execute("text.style", &json!({"id": t, "start": 0, "end": 4, "textFills": ["#FF0000", "#0000FF"]})).unwrap();
@@ -324,7 +324,7 @@ fn a_colour_style_from_libraries_shows_on_a_texts_characters() {
     click(&mut u, "Brand");
     let doc = u.app.session.doc().unwrap();
     let n = doc.node(t).unwrap();
-    let green = figcraft_color::Color::from_hex("#00FF00").unwrap();
+    let green = bellcraft_color::Color::from_hex("#00FF00").unwrap();
     let shown = character_fills(n).unwrap_or_default();
     assert!(n.styles.fill.is_some(), "the layer links to the style");
     assert_eq!(shown.len(), 1, "the characters show the style's one paint: {shown:?}");
@@ -351,7 +351,7 @@ fn the_dropdown_shows_the_pages_colours_or_the_recent_ones() {
     let mut u = picker_on_grey_text(None, None);
     let recent = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF", "#123456"];
     for hex in recent {
-        u.app.session.recent_colors.push(figcraft_color::Color::from_hex(hex).unwrap());
+        u.app.session.recent_colors.push(bellcraft_color::Color::from_hex(hex).unwrap());
     }
     nodes(&mut u);
     let page = swatches(&mut u);

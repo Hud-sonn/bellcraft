@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use egui::{Color32, Event, PointerButton, Pos2, RawInput, Rect, Shape, ViewportId, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
-use figcraft_engine::live::{Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo, Status};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
+use bellcraft_engine::live::{Event as LiveEvent, HostOptions, LiveLink, Peer, Presence, Role, SessionInfo, Status};
 use serde_json::json;
 
 use crate::present_tests::id;
@@ -28,13 +28,13 @@ impl LiveLink for Mock {
         self.1 = session;
         Ok(())
     }
-    fn publish(&mut self, session: u64, _: figcraft_engine::live::PublishOptions) -> Result<(), String> {
+    fn publish(&mut self, session: u64, _: bellcraft_engine::live::PublishOptions) -> Result<(), String> {
         self.1 = session;
         Ok(())
     }
     fn leave(&mut self, _: u64) {}
     fn presence(&mut self, _: u64, _: &Presence) {}
-    fn send(&mut self, _: u64, _: figcraft_engine::figcraft_collab::message::ClientMsg) {}
+    fn send(&mut self, _: u64, _: bellcraft_engine::bellcraft_collab::message::ClientMsg) {}
     fn poll(&mut self) -> Vec<(u64, LiveEvent)> {
         std::mem::take(&mut *self.0.lock().unwrap()).into_iter().map(|e| (self.1, e)).collect()
     }
@@ -144,31 +144,31 @@ impl Harness {
 
     /// Joined as Ada, with Hana (the host) already here.
     pub(crate) fn joined(&mut self) {
-        self.app.session.execute("collab.join", &json!({"link": "figcraft://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
+        self.app.session.execute("collab.join", &json!({"link": "bellcraft://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
         self.welcome();
     }
 
     /// The host's welcome for the join started last: you are Ada, with Hana (the host) here.
     pub(crate) fn welcome(&mut self) {
-        self.welcome_as(figcraft_engine::live::Access::Edit);
+        self.welcome_as(bellcraft_engine::live::Access::Edit);
     }
 
     /// [`welcome`](Self::welcome) for a link that gives `access`.
-    pub(crate) fn welcome_as(&mut self, access: figcraft_engine::live::Access) {
+    pub(crate) fn welcome_as(&mut self, access: bellcraft_engine::live::Access) {
         self.send(vec![welcome(access)]);
     }
 
     /// The host's welcome with the document (a session server seeded with this document): it opens
     /// as a new tab, which is then the synced document.
     pub(crate) fn sync(&mut self) {
-        self.sync_as(figcraft_engine::live::Access::Edit);
+        self.sync_as(bellcraft_engine::live::Access::Edit);
         assert!(self.app.session.live_shared());
     }
 
     /// [`sync`](Self::sync) for a link that gives `access` (the window may leave at once).
-    pub(crate) fn sync_as(&mut self, access: figcraft_engine::live::Access) {
-        use figcraft_engine::figcraft_collab::message::{ClientMsg, ServerMsg};
-        use figcraft_engine::figcraft_collab::{Client, Limits, Outgoing, Server};
+    pub(crate) fn sync_as(&mut self, access: bellcraft_engine::live::Access) {
+        use bellcraft_engine::bellcraft_collab::message::{ClientMsg, ServerMsg};
+        use bellcraft_engine::bellcraft_collab::{Client, Limits, Outgoing, Server};
         let mut server = Server::new(self.app.session.doc().unwrap().clone(), "", Limits::default());
         let ClientMsg::Hello(host) = Client::hello("f", "", "Hana", "") else { panic!("no hello") };
         server.join(host).unwrap();
@@ -202,15 +202,15 @@ impl Harness {
 /// A session server, minus the sockets, and what it sent each person in it (by client id) that
 /// their session hasn't taken in yet.
 struct Room {
-    server: figcraft_engine::figcraft_collab::Server,
+    server: bellcraft_engine::bellcraft_collab::Server,
     inboxes: Vec<(u32, Vec<LiveEvent>)>,
 }
 
 impl Room {
     /// Hand the edits and refusals the server sent out to whom they are for.
-    fn route(&mut self, out: Vec<figcraft_engine::figcraft_collab::Outgoing>) {
-        use figcraft_engine::figcraft_collab::Outgoing;
-        use figcraft_engine::figcraft_collab::message::ServerMsg;
+    fn route(&mut self, out: Vec<bellcraft_engine::bellcraft_collab::Outgoing>) {
+        use bellcraft_engine::bellcraft_collab::Outgoing;
+        use bellcraft_engine::bellcraft_collab::message::ServerMsg;
         for o in out {
             let (msg, only, but) = match o {
                 Outgoing::To(id, m) => (m, Some(id), None),
@@ -247,7 +247,7 @@ impl LiveLink for Relay {
     }
     fn leave(&mut self, _: u64) {}
     fn presence(&mut self, _: u64, _: &Presence) {}
-    fn send(&mut self, _: u64, msg: figcraft_engine::figcraft_collab::message::ClientMsg) {
+    fn send(&mut self, _: u64, msg: bellcraft_engine::bellcraft_collab::message::ClientMsg) {
         let mut room = self.room.lock().unwrap();
         let out = room.server.receive(self.me, msg);
         room.route(out);
@@ -262,9 +262,9 @@ impl LiveLink for Relay {
 /// Put `s` in the room, with edit access, as `name`: its next poll opens the shared file as a new
 /// tab, which is then the synced document.
 fn enter(room: &Arc<Mutex<Room>>, s: &mut Session, name: &str) {
-    use figcraft_engine::figcraft_collab::message::{ClientMsg, ServerMsg};
-    use figcraft_engine::figcraft_collab::{Client, Outgoing};
-    let access = figcraft_engine::live::Access::Edit;
+    use bellcraft_engine::bellcraft_collab::message::{ClientMsg, ServerMsg};
+    use bellcraft_engine::bellcraft_collab::{Client, Outgoing};
+    let access = bellcraft_engine::live::Access::Edit;
     let ClientMsg::Hello(hello) = Client::hello("f", "", name, "") else { panic!("no hello") };
     let mut r = room.lock().unwrap();
     let (me, out) = r.server.join_as(hello, access).unwrap();
@@ -276,14 +276,14 @@ fn enter(room: &Arc<Mutex<Room>>, s: &mut Session, name: &str) {
     r.route(out);
     drop(r);
     s.live.install(Box::new(Relay { room: room.clone(), me, session: 0 }));
-    s.execute("collab.join", &json!({"link": "figcraft://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
+    s.execute("collab.join", &json!({"link": "bellcraft://join?host=127.0.0.1:47900&file=f&token=t"})).unwrap();
 }
 
 /// Share `s`'s open file in a live session with a second person, both editing, through links
 /// that carry their edits to the session server and its answers back. `s`'s next poll (its next
 /// frame) opens the shared file as a new tab; the second person's session, returned, shows it.
 pub(crate) fn share_with_peer(s: &mut Session) -> Session {
-    use figcraft_engine::figcraft_collab::{Limits, Server};
+    use bellcraft_engine::bellcraft_collab::{Limits, Server};
     let server = Server::new(s.doc().unwrap().clone(), "", Limits::default());
     let room = Arc::new(Mutex::new(Room { server, inboxes: Vec::new() }));
     enter(&room, s, "Ada");
@@ -296,7 +296,7 @@ pub(crate) fn share_with_peer(s: &mut Session) -> Session {
 
 /// The host's welcome for the join started last, with a link that gives `access`: you are Ada,
 /// with Hana (the host) here.
-fn welcome(access: figcraft_engine::live::Access) -> LiveEvent {
+fn welcome(access: bellcraft_engine::live::Access) -> LiveEvent {
     let info = SessionInfo {
         role: Role::Guest,
         me: 2,
@@ -304,7 +304,7 @@ fn welcome(access: figcraft_engine::live::Access) -> LiveEvent {
         color: "#14AE5C".into(),
         file_name: "Shared".into(),
         pages: vec![],
-        link: "figcraft://join?host=127.0.0.1:47900&file=f&token=t".into(),
+        link: "bellcraft://join?host=127.0.0.1:47900&file=f&token=t".into(),
         url: String::new(),
         address: "127.0.0.1:47900".into(),
         network: false,

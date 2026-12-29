@@ -73,7 +73,7 @@ pub(crate) fn repeat_refusal(doc: &Document, before: &Document) -> Option<String
         .flat_map(|i| doc.subtree(*i))
         .find(|i| capped(doc, *i) && !capped(before, *i));
     if newly.is_some() {
-        return Some(format!("repeat: repeats inside repeats draw at most {} copies together", figcraft_doc::MAX_REPEAT_LOAD));
+        return Some(format!("repeat: repeats inside repeats draw at most {} copies together", bellcraft_doc::MAX_REPEAT_LOAD));
     }
     // A finite gap or size can still put a later copy beyond the number range (its place is the
     // gap times its index, and a copy inside a copy multiplies both): refuse a repeat, or a box,
@@ -112,18 +112,18 @@ pub(crate) fn repeat_refusal(doc: &Document, before: &Document) -> Option<String
 /// Whether a copy of a layer in `top` lands beyond the number range: in `top`'s own space, where
 /// the renderer measures the copies' bounds, or on the page, where it draws them.
 fn copies_overflow(d: &Document, top: NodeId) -> bool {
-    copies_overflow_from(d, top, figcraft_geom::Affine::IDENTITY) || copies_overflow_from(d, top, d.world_transform(top))
+    copies_overflow_from(d, top, bellcraft_geom::Affine::IDENTITY) || copies_overflow_from(d, top, d.world_transform(top))
 }
 
 /// [`copies_overflow`] from `top` placed by `start`: each layer placed through each drawn repeat
 /// (copies of copies multiplying) and the layers further in. The copies drawn together stay under
 /// `MAX_REPEAT_LOAD`. Walked with a stack of its own, one layer and copy at a time, so neither the
 /// depth nor the number of layers side by side times their copies piles up.
-fn copies_overflow_from(d: &Document, top: NodeId, start: figcraft_geom::Affine) -> bool {
-    let finite = |t: &figcraft_geom::Affine| t.as_coeffs().iter().all(|c| c.is_finite());
+fn copies_overflow_from(d: &Document, top: NodeId, start: bellcraft_geom::Affine) -> bool {
+    let finite = |t: &bellcraft_geom::Affine| t.as_coeffs().iter().all(|c| c.is_finite());
     // Where a layer's copies are, or `None` past the range.
-    let placed = |n: &figcraft_doc::Node, at: figcraft_geom::Affine| -> Option<Vec<figcraft_geom::Affine>> {
-        let placed: Vec<figcraft_geom::Affine> = match d.shown_repeat(n) {
+    let placed = |n: &bellcraft_doc::Node, at: bellcraft_geom::Affine| -> Option<Vec<bellcraft_geom::Affine>> {
+        let placed: Vec<bellcraft_geom::Affine> = match d.shown_repeat(n) {
             Some(r) => r.copies(n.width, n.height).map(|t| at * t).collect(),
             None => vec![at],
         };
@@ -580,11 +580,11 @@ impl Session {
         .and_then(|s| ds.doc.style(&s))
         .and_then(|st| {
             let field = match &st.kind {
-                figcraft_doc::StyleKind::Paint { .. } if params::string(&params, "target").as_deref() == Some("stroke") => "strokeStyle",
-                figcraft_doc::StyleKind::Paint { .. } => "fillStyle",
-                figcraft_doc::StyleKind::Effect { .. } => "effectStyle",
-                figcraft_doc::StyleKind::Grid { .. } => "gridStyle",
-                figcraft_doc::StyleKind::Text { .. } => "textStyle",
+                bellcraft_doc::StyleKind::Paint { .. } if params::string(&params, "target").as_deref() == Some("stroke") => "strokeStyle",
+                bellcraft_doc::StyleKind::Paint { .. } => "fillStyle",
+                bellcraft_doc::StyleKind::Effect { .. } => "effectStyle",
+                bellcraft_doc::StyleKind::Grid { .. } => "gridStyle",
+                bellcraft_doc::StyleKind::Text { .. } => "textStyle",
                 _ => return None,
             };
             Some((field, st.id.clone()))
@@ -742,7 +742,7 @@ impl Session {
 
 #[cfg(test)]
 mod repeat_depth_tests {
-    use figcraft_doc::{Document, NodeKind, Repeat, RepeatKind};
+    use bellcraft_doc::{Document, NodeKind, Repeat, RepeatKind};
 
     /// A repeat above a long chain of frames is checked down to its last layer without running out
     /// of stack.
@@ -758,7 +758,7 @@ mod repeat_depth_tests {
         let mut doc = before.clone();
         doc.get_mut(g).unwrap().repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 2, offset: 4.0 }));
         assert_eq!(super::repeat_refusal(&doc, &before), None);
-        doc.get_mut(at).unwrap().transform = figcraft_geom::Affine::translate((1e308, 0.0));
+        doc.get_mut(at).unwrap().transform = bellcraft_geom::Affine::translate((1e308, 0.0));
         doc.get_mut(g).unwrap().repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 2, offset: 1e308 }));
         assert!(super::repeat_refusal(&doc, &before).is_some(), "the last layer's copy is past the range");
     }

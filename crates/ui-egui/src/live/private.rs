@@ -7,7 +7,7 @@
 //! [`answer_buttons`], which puts the access label of their invite beside the decision.
 
 use egui::{Rect, Ui};
-use figcraft_engine::live::{Access, Knock, Outside, SessionId, Status};
+use bellcraft_engine::live::{Access, Knock, Outside, SessionId, Status};
 use serde_json::json;
 
 use super::{LiveUi, STOP, link_rows, people_count};
@@ -22,7 +22,7 @@ pub const NOTE: &str = tr_noop(
 );
 
 /// What an invite is.
-const INVITE_NOTE: &str = tr_noop("For one person, once: it carries a secret, so send it to them alone. They need FigCraft 0.19.0 or later.");
+const INVITE_NOTE: &str = tr_noop("For one person, once: it carries a secret, so send it to them alone. They need BellCraft 0.19.0 or later.");
 
 /// What opening the session to other networks does.
 const OUTSIDE_NOTE: &str = tr_noop(
@@ -114,7 +114,7 @@ fn outside_ui(app: &mut FigApp, ui: &mut Ui, t: &Tokens, outside: &Outside) {
         Outside::Open(address) => trf("Open at {address}. Copy the invite link again: it names this address now.", &[("address", address)]),
         Outside::Failed(why) => trf("Your router didn't open it: {reason}", &[("reason", why)]),
         Outside::Kept(k) => trf(
-            "Your router ({router}) kept port {port} open: {reason}. Remove the FigCraft entry for port {port} in its settings.",
+            "Your router ({router}) kept port {port} open: {reason}. Remove the BellCraft entry for port {port} in its settings.",
             &[("router", &k.router), ("port", &k.port), ("reason", &k.why)],
         ),
     };
@@ -138,7 +138,7 @@ fn access_label(a: Access) -> &'static str {
 fn code_text(k: &Knock) -> String {
     match &k.code {
         Some(code) if k.shows_code => trf("Their code must be {code}", &[("code", code)]),
-        _ => tr("Their FigCraft is too old to show a code: make sure it is them another way.").to_string(),
+        _ => tr("Their BellCraft is too old to show a code: make sure it is them another way.").to_string(),
     }
 }
 

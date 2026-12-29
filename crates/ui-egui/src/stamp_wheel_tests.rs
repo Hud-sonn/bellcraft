@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, Pos2, vec2};
-use figcraft_doc::{BoardItem, NodeId, Stamp};
-use figcraft_engine::board::{EMOTE_GAP, Emote, EmoteBurst};
+use bellcraft_doc::{BoardItem, NodeId, Stamp};
+use bellcraft_engine::board::{EMOTE_GAP, Emote, EmoteBurst};
 use serde_json::json;
 
 use crate::board_ui_tests::board;

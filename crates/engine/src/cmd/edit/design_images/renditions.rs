@@ -1,9 +1,9 @@
 //! Import externally rendered PNGs by original image SHA-1 and exact slider values.
 use super::{MAX_BYTES, MAX_COUNT, MAX_TOTAL, valid_reference};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use figcraft_color::{ImageFilters, Paint, PaintKind};
-use figcraft_doc::{Document, ImageData, NodeKind, StyleKind};
-use figcraft_format::rest::SourceRenditions;
+use bellcraft_color::{ImageFilters, Paint, PaintKind};
+use bellcraft_doc::{Document, ImageData, NodeKind, StyleKind};
+use bellcraft_format::rest::SourceRenditions;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -34,14 +34,14 @@ pub(in crate::cmd::edit) fn renditions(rows: Option<&Value>) -> Result<SourceRen
             return Err("imageRenditions requires still PNG images within the byte limit");
         }
         budget -= raw.len();
-        let (hash, w, h) = figcraft_format::add_image(&mut scratch, raw).map_err(|_| "imageRenditions contains an unreadable PNG")?;
+        let (hash, w, h) = bellcraft_format::add_image(&mut scratch, raw).map_err(|_| "imageRenditions contains an unreadable PNG")?;
         let count = u64::from(w) * u64::from(h);
         if count > 64_000_000 || count > pixels {
             return Err("imageRenditions exceeds the decoded pixel limit");
         }
         pixels -= count;
         let data = scratch.images.remove(&hash).ok_or("imageRenditions has no image pixels")?;
-        if !figcraft_render::images::get(&hash, Some(&data), &ImageFilters::NONE, scratch.color_profile)
+        if !bellcraft_render::images::get(&hash, Some(&data), &ImageFilters::NONE, scratch.color_profile)
             .is_some_and(|pm| (pm.width(), pm.height()) == (w, h))
         {
             return Err("imageRenditions contains an unreadable full-resolution PNG");
@@ -80,7 +80,7 @@ pub fn apply_renditions(doc: &mut Document, rows: &Value) -> Result<usize, &'sta
         if !ImageData::is_still_png_or_jpeg(&raw) {
             continue;
         }
-        let reference = figcraft_format::fig::image_reference(&raw);
+        let reference = bellcraft_format::fig::image_reference(&raw);
         if variants.contains_source(&reference) {
             originals.insert(key.clone(), (reference, (data.width, data.height)));
         }
@@ -104,7 +104,7 @@ pub fn apply_renditions(doc: &mut Document, rows: &Value) -> Result<usize, &'sta
         .nodes()
         .filter_map(|n| {
             let mut hashes = BTreeSet::new();
-            figcraft_doc::node_images(n, &mut hashes);
+            bellcraft_doc::node_images(n, &mut hashes);
             hashes.iter().any(|k| originals.contains_key(k)).then_some(n.id)
         })
         .collect();

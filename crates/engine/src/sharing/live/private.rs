@@ -2,7 +2,7 @@
 //! server in between (`collab.share {via: "private"}`). Each person gets an invite of their own
 //! that works once (`collab.invite`); whoever uses it waits, seeing nothing of the file, until the
 //! person hosting lets them in or turns them away (`collab.admit`, `collab.decline`). The
-//! transport holds them (`figcraft-collab-net`'s lobby): the engine keeps what the host decides on.
+//! transport holds them (`bellcraft-collab-net`'s lobby): the engine keeps what the host decides on.
 //! Automation roots keep a confined agent out of all of it ([`hosted`]): an invite and a yes to
 //! whoever knocks hand the file to another computer. `collab.peers` doesn't give it the invites or
 //! who waits either ([`closed_to_caller`]).
@@ -92,7 +92,7 @@ impl Kept {
     /// What the person hosting is told: which router, and which of its entries.
     pub(super) fn told(&self) -> String {
         let Self { router, port, why } = self;
-        format!("Your router ({router}) kept port {port} open: {why}. Remove the FigCraft entry for port {port} in its settings")
+        format!("Your router ({router}) kept port {port} open: {why}. Remove the BellCraft entry for port {port} in its settings")
     }
 }
 

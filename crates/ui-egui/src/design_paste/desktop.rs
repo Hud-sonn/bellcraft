@@ -1,7 +1,7 @@
 use super::{FigApp, STANDARD, Value, finish, tr};
 use base64::Engine as _;
-use figcraft_doc::NodeId;
-use figcraft_engine::{
+use bellcraft_doc::NodeId;
+use bellcraft_engine::{
     cmd::edit::design_images::{self, MAX_BYTES, MAX_COUNT, MAX_TOTAL},
     file_access,
 };
@@ -39,7 +39,7 @@ type Fetch = (Value, Value, Option<&'static str>);
 pub(super) fn start(
     app: &mut FigApp,
     dir: Option<PathBuf>,
-    source: figcraft_engine::cmd::edit::DesignClipboardMetadata,
+    source: bellcraft_engine::cmd::edit::DesignClipboardMetadata,
     bytes: Vec<u8>,
     params: Value,
     text: String,
@@ -127,14 +127,14 @@ pub(crate) fn poll(app: &mut FigApp) {
 
 /// The source reference must match the actual encoded bytes of a local cache entry. Remote
 /// responses come from the authenticated reference map; only byte-identical originals are cached.
-fn read_fills(dir: Option<&Path>, source: &figcraft_engine::cmd::edit::DesignClipboardMetadata, bytes: &[u8]) -> Fetch {
-    let Some(Ok((mut doc, _))) = figcraft_format::fig::try_import_pasted(bytes, "Clipboard") else {
+fn read_fills(dir: Option<&Path>, source: &bellcraft_engine::cmd::edit::DesignClipboardMetadata, bytes: &[u8]) -> Fetch {
+    let Some(Ok((mut doc, _))) = bellcraft_format::fig::try_import_pasted(bytes, "Clipboard") else {
         return (Value::Null, Value::Null, None); // The normal paste command presents the importer's error.
     };
     let mut missing = doc
         .images
         .iter()
-        .filter(|(key, v)| design_images::valid_reference(key) && figcraft_format::rest::is_missing_image(v))
+        .filter(|(key, v)| design_images::valid_reference(key) && bellcraft_format::rest::is_missing_image(v))
         .map(|(key, _)| key.to_owned());
     let refs: Vec<_> = missing.by_ref().take(MAX_COUNT).collect();
     let mut problem = missing.next().map(|_| "The paste reached its image count limit.");
@@ -147,7 +147,7 @@ fn read_fills(dir: Option<&Path>, source: &figcraft_engine::cmd::edit::DesignCli
     for key in refs {
         if let Some(bytes) = cache.as_ref().and_then(|c| file_access::read_capped(c.join(&key), disk_left.min(MAX_BYTES) as u64).ok()) {
             disk_left -= bytes.len();
-            if figcraft_format::fig::image_reference(&bytes) == key && design_images::readable(&bytes) {
+            if bellcraft_format::fig::image_reference(&bytes) == key && design_images::readable(&bytes) {
                 budget -= bytes.len();
                 map.insert(key, Value::String(STANDARD.encode(bytes)));
                 continue;
@@ -163,8 +163,8 @@ fn read_fills(dir: Option<&Path>, source: &figcraft_engine::cmd::edit::DesignCli
             let mut room = cache_space(cache);
             for (key, bytes) in &images {
                 if bytes.len() <= room
-                    && figcraft_format::fig::image_reference(bytes) == *key
-                    && figcraft_agent::config::write_private(&cache.join(key), bytes).is_ok()
+                    && bellcraft_format::fig::image_reference(bytes) == *key
+                    && bellcraft_agent::config::write_private(&cache.join(key), bytes).is_ok()
                 {
                     room -= bytes.len();
                 }
@@ -226,7 +226,7 @@ pub(crate) fn preferences(app: &mut FigApp, ui: &mut egui::Ui) {
     ui.collapsing(tr("Clipboard images"), |ui| {
         super::appearances::controls(app, ui);
         let saved = path.is_file();
-        ui.label(tr("Pasted layers normally include links to their images. A Figma personal access token with file_content:read permission can recover expired links and fetch source-rendered appearances for adjusted image fills. FigCraft stores the token in your private settings folder."));
+        ui.label(tr("Pasted layers normally include links to their images. A Figma personal access token with file_content:read permission can recover expired links and fetch source-rendered appearances for adjusted image fills. BellCraft stores the token in your private settings folder."));
         if ui.button(tr("Access token instructions")).clicked() {
             app.services.open_url("https://developers.figma.com/docs/rest-api/authentication/#personal-access-tokens");
         }
@@ -240,7 +240,7 @@ pub(crate) fn preferences(app: &mut FigApp, ui: &mut egui::Ui) {
                 let token = app.design_paste.draft.trim();
                 if token.bytes().any(|b| !b.is_ascii_graphic()) {
                     app.toast(tr("The access token contains invalid characters."));
-                } else if figcraft_agent::config::write_private(&path, token.as_bytes()).is_ok() {
+                } else if bellcraft_agent::config::write_private(&path, token.as_bytes()).is_ok() {
                     app.design_paste.draft.clear();
                     app.toast(tr("Clipboard image access saved."));
                 } else {
@@ -262,7 +262,7 @@ pub(crate) fn preferences(app: &mut FigApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
     use serde_json::json;
 
     #[test]

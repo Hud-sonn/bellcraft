@@ -4,7 +4,7 @@
 //! bars, submenus) mirrors with it, and an English window is as it was.
 
 use egui::pos2;
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -417,7 +417,7 @@ fn the_inspect_panels_rows_mirror() {
 #[test]
 fn the_inspect_code_controls_mirror() {
     let (english, mirrored) = (inspect(false), inspect(true));
-    let lang = figcraft_engine::codegen::CodeLang::default().label();
+    let lang = bellcraft_engine::codegen::CodeLang::default().label();
     // The fields of the code row: the filled boxes on the line of its units' label.
     let controls = |shapes: &[egui::Shape], panel: std::ops::RangeInclusive<f32>| {
         let y = text_rects(shapes, "px").into_iter().find(|r| panel.contains(&r.center().x)).expect("the units' label").center().y;
@@ -462,7 +462,7 @@ fn first_run(mirrored: bool) -> Vec<egui::Shape> {
 #[test]
 fn the_home_screen_mirrors() {
     let (english, mirrored) = (first_run(false), first_run(true));
-    let (first, second) = (figcraft_engine::templates::TEMPLATES[0].name, figcraft_engine::templates::TEMPLATES[1].name);
+    let (first, second) = (bellcraft_engine::templates::TEMPLATES[0].name, bellcraft_engine::templates::TEMPLATES[1].name);
     assert_texts_mirrored(&english, &mirrored, 0.0..=240.0, &["Recents", "Online", "Templates", "Preferences"]);
     let main =
         ["Recents", "New design file", "Start from a blank canvas", "New board", "Getting started", "Draw a frame", "Add auto layout", first, second];
@@ -477,7 +477,7 @@ fn the_home_screen_mirrors() {
 #[test]
 fn template_pictures_load_in_a_mirrored_grid() {
     use crate::home::{Section, cached_thumbnails};
-    use figcraft_engine::templates::TEMPLATES;
+    use bellcraft_engine::templates::TEMPLATES;
     for mirrored in [false, true] {
         let mut u = Ui::new(Session::empty());
         u.app.ui.mirrored = mirrored;
@@ -501,7 +501,7 @@ fn click_at(u: &mut Ui, p: egui::Pos2) {
 #[test]
 fn the_template_kind_filter_mirrors() {
     use crate::home::Section;
-    use figcraft_engine::templates::Kind;
+    use bellcraft_engine::templates::Kind;
     let first = Kind::ALL[0];
     let shapes = |mirrored: bool| {
         let mut u = Ui::new(Session::empty());
@@ -782,7 +782,7 @@ fn the_assets_panel_mirrors_from_its_right_end() {
 fn a_mirrored_assets_tile_drags_onto_the_canvas() {
     for mirrored in [false, true] {
         let mut u = assets_ui(mirrored);
-        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Instance { .. })).count();
+        let instances = |u: &Ui| u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Instance { .. })).count();
         let shapes = painted_shapes(&mut u);
         let (_, name) = text_span(&u, &shapes, "Primary");
         let tile = name.center() - egui::vec2(0.0, 30.0);
@@ -798,9 +798,9 @@ fn a_mirrored_assets_tile_drags_onto_the_canvas() {
 #[test]
 fn mirrored_assets_rows_end_on_the_left() {
     use egui::accesskit::Role;
-    let dir = std::env::temp_dir().join(format!("figcraft-mirror-assets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-mirror-assets-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("Library.figcraft");
+    let path = dir.join("Library.bellcraft");
     let mut lib = Session::new();
     lib.execute("style.create", &json!({"type": "paint", "name": "Brand", "value": [{"type": "solid", "color": "#0000FF"}]})).unwrap();
     lib.execute("library.publish", &json!({})).unwrap();
@@ -996,7 +996,7 @@ fn picker_ui(mirrored: bool, image: bool) -> Ui {
     use base64::Engine as _;
     let mut s = Session::new();
     let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"fill": "#FF0000"}})).unwrap();
-    let id = figcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = bellcraft_doc::NodeId(r["id"].as_u64().unwrap());
     if image {
         let png = image::RgbaImage::from_pixel(8, 4, image::Rgba([200, 0, 0, 255]));
         let mut bytes = std::io::Cursor::new(Vec::new());
@@ -1005,7 +1005,7 @@ fn picker_ui(mirrored: bool, image: bool) -> Ui {
         s.execute("image.place", &json!({"data": data, "target": id, "mode": "fit"})).unwrap();
     }
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
-    s.recent_colors.push(figcraft_color::Color::from_hex("#00FF00").unwrap());
+    s.recent_colors.push(bellcraft_color::Color::from_hex("#00FF00").unwrap());
     let mut u = Ui::new(s);
     u.app.ui.mirrored = mirrored;
     u.app.ui.picker = Some(crate::colorpicker::PickerTarget::Paint { fills: true, index: usize::from(image), ids: vec![id] });
@@ -1072,7 +1072,7 @@ fn arabic(key: &'static str) -> &'static str {
 /// where the fonts are required) in a build without craft-fonts, as the bidi tests do: a system
 /// face's widths would prove nothing about what ships.
 fn arabic_fonts() -> Option<egui::Context> {
-    if !figcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
+    if !bellcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Arabic" && f.style == "Regular") {
         assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "the required craft-fonts input must include Noto Sans Arabic Regular");
         eprintln!("optional craft-fonts input absent: the Arabic picker labels were not measured");
         return None;

@@ -13,7 +13,7 @@ pub(super) struct CanvasPaste {
 
 impl egui::Plugin for CanvasPaste {
     fn debug_name(&self) -> &'static str {
-        "FigCraft canvas paste"
+        "BellCraft canvas paste"
     }
 
     fn input_hook(&mut self, _ctx: &Context, input: &mut RawInput) {
@@ -28,7 +28,7 @@ impl egui::Plugin for CanvasPaste {
                 continue;
             };
             let capture =
-                text.starts_with(STYLE_CLIP) || figcraft_engine::looks_like_svg(text) || figcraft_engine::cmd::edit::has_design_css_prefix(text);
+                text.starts_with(STYLE_CLIP) || bellcraft_engine::looks_like_svg(text) || bellcraft_engine::cmd::edit::has_design_css_prefix(text);
             let prefix = text[..end].to_owned();
             let original = capture.then(|| std::mem::replace(text, prefix.clone()));
             self.documents.entry(input.viewport_id).or_default().push((prefix, original));
@@ -54,8 +54,8 @@ pub(crate) fn full_canvas_event(app: &crate::FigApp, ctx: &Context, text: &str) 
     };
     let Some(original) = recover() else { return (None, true) };
     if original.starts_with(STYLE_CLIP)
-        || figcraft_engine::looks_like_svg(&original)
-        || (!app.session.doc().is_ok_and(figcraft_engine::board::is_board) && figcraft_engine::cmd::edit::looks_like_design_css(&original))
+        || bellcraft_engine::looks_like_svg(&original)
+        || (!app.session.doc().is_ok_and(bellcraft_engine::board::is_board) && bellcraft_engine::cmd::edit::looks_like_design_css(&original))
     {
         (Some(original), true)
     } else {

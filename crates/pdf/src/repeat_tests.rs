@@ -1,7 +1,7 @@
 //! A repeated group's copies in the PDF: rendered back, the page has the PNG export's pixels.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeKind, Repeat, RepeatKind};
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{Document, NodeKind, Repeat, RepeatKind};
 
 use crate::plus_darker_tests::pdf_vs_png;
 
@@ -29,7 +29,7 @@ fn a_repeated_group_draws_its_copies_as_the_png_does() {
 
 #[test]
 fn copies_with_effects_drawn_as_images_land_where_the_png_draws_them() {
-    use figcraft_doc::{Blur, Effect, EffectKind, Noise, Shadow};
+    use bellcraft_doc::{Blur, Effect, EffectKind, Noise, Shadow};
     for (what, effect) in [
         ("layer blur", EffectKind::LayerBlur(Blur::uniform(4.0))),
         ("drop shadow", EffectKind::DropShadow(Shadow { offset: (4.0, 6.0), radius: 4.0, ..Shadow::default() })),
@@ -54,7 +54,7 @@ fn copies_with_effects_drawn_as_images_land_where_the_png_draws_them() {
 
 /// A white 240 × 240 frame, and beside it a group of a red bar and a blue dot repeated in a row
 /// with the copies overlapping it (so they reach past its box): returns the frame and the group.
-fn page_with_a_repeated_source() -> (Document, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn page_with_a_repeated_source() -> (Document, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let mut d = Document::new("pdf repeat pattern");
     let p = d.first_page().unwrap();
     let f = d.create(p, NodeKind::Frame, "Frame", 0.0, 0.0, 240.0, 240.0).unwrap();
@@ -69,9 +69,9 @@ fn page_with_a_repeated_source() -> (Document, figcraft_doc::NodeId, figcraft_do
 }
 
 /// A pattern of `source` with a gap between tiles.
-fn spaced_pattern(source: figcraft_doc::NodeId) -> Paint {
+fn spaced_pattern(source: bellcraft_doc::NodeId) -> Paint {
     let mut p = Paint::pattern(source.0);
-    if let figcraft_color::PaintKind::Pattern(pt) = &mut p.kind {
+    if let bellcraft_color::PaintKind::Pattern(pt) = &mut p.kind {
         pt.spacing = (10.0, 10.0);
     }
     p
@@ -81,7 +81,7 @@ fn spaced_pattern(source: figcraft_doc::NodeId) -> Paint {
 /// PDF as in the PNG: each cell is the group's own box, its copies drawn into it.
 #[test]
 fn a_repeated_pattern_source_tiles_as_the_png_does() {
-    use figcraft_doc::TextData;
+    use bellcraft_doc::TextData;
     for what in ["a rectangle", "a text"] {
         let (mut d, f, g) = page_with_a_repeated_source();
         let filled = if what == "a rectangle" {
@@ -93,8 +93,8 @@ fn a_repeated_pattern_source_tiles_as_the_png_does() {
             td.style.font_size = 200.0;
             td.style.fills = Some(vec![spaced_pattern(g)]);
             // A machine without fonts draws no text.
-            figcraft_text::scan_system_fonts();
-            if figcraft_text::layout(&td, None, None).width <= 0.0 {
+            bellcraft_text::scan_system_fonts();
+            if bellcraft_text::layout(&td, None, None).width <= 0.0 {
                 continue;
             }
             d.create(f, NodeKind::Text(td.into()), "Filled", 20.0, 0.0, 200.0, 240.0).unwrap()
@@ -104,7 +104,7 @@ fn a_repeated_pattern_source_tiles_as_the_png_does() {
         // The copies show in the cells.
         let mut single = d.clone();
         single.get_mut(g).unwrap().repeat = None;
-        let png = |d: &Document| figcraft_render::render_node(d, filled, 1.0).unwrap().data().to_vec();
+        let png = |d: &Document| bellcraft_render::render_node(d, filled, 1.0).unwrap().data().to_vec();
         assert_ne!(png(&d), png(&single), "{what}: the copies are drawn in the pattern");
     }
 }
@@ -112,7 +112,7 @@ fn a_repeated_pattern_source_tiles_as_the_png_does() {
 /// Noise and texture on the repeated group itself fall in the PDF where the PNG draws them.
 #[test]
 fn grain_on_a_repeated_group_lands_where_the_png_draws_it() {
-    use figcraft_doc::{Effect, EffectKind, Noise, Texture};
+    use bellcraft_doc::{Effect, EffectKind, Noise, Texture};
     for (what, effect) in
         [("noise", EffectKind::Noise(Noise { size: 2.0, density: 0.5, ..Noise::default() })), ("texture", EffectKind::Texture(Texture::default()))]
     {
@@ -128,7 +128,7 @@ fn grain_on_a_repeated_group_lands_where_the_png_draws_it() {
         n.repeat = Some(Box::new(Repeat { kind: RepeatKind::Radial, count: 6, offset: 80.0 }));
         // What the PDF and SVG writers draw from: the copies made, the group's grain where it was.
         let exported = d.with_repeats_applied(&[f]).unwrap();
-        let png = |d: &Document| figcraft_render::render_node(d, f, crate::PdfOptions::default().raster_scale).unwrap().data().to_vec();
+        let png = |d: &Document| bellcraft_render::render_node(d, f, crate::PdfOptions::default().raster_scale).unwrap().data().to_vec();
         assert_eq!(png(&exported), png(&d), "{what}: the copies made draw as the repeat does");
         // (A texture over turned layers scatters a little differently in a PDF, repeated or not.)
         if what == "noise" {
@@ -140,7 +140,7 @@ fn grain_on_a_repeated_group_lands_where_the_png_draws_it() {
 
 /// A white 240 × 240 frame holding a group repeated three times in a row: returns the frame and
 /// the group, without its layers.
-fn frame_with_a_repeated_group() -> (Document, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn frame_with_a_repeated_group() -> (Document, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let mut d = Document::new("pdf repeat");
     let p = d.first_page().unwrap();
     let f = d.create(p, NodeKind::Frame, "Frame", 0.0, 0.0, 240.0, 240.0).unwrap();
@@ -201,7 +201,7 @@ fn copies_tiling_a_copied_repeated_source_draw_as_the_png_does() {
 #[test]
 fn a_transparent_cutter_in_a_repeat_still_cuts() {
     let (mut d, f, g) = frame_with_a_repeated_group();
-    let bo = d.create(g, NodeKind::BooleanOp { op: figcraft_doc::BoolOp::Subtract }, "Cut", 0.0, 0.0, 60.0, 60.0).unwrap();
+    let bo = d.create(g, NodeKind::BooleanOp { op: bellcraft_doc::BoolOp::Subtract }, "Cut", 0.0, 0.0, 60.0, 60.0).unwrap();
     d.get_mut(bo).unwrap().fills = vec![Paint::solid(Color::from_hex("E03030").unwrap())];
     d.create(bo, NodeKind::Rectangle, "Base", 0.0, 0.0, 60.0, 60.0).unwrap();
     let cutter = d.create(bo, NodeKind::Rectangle, "Cutter", 20.0, 20.0, 20.0, 20.0).unwrap();
@@ -225,7 +225,7 @@ fn a_transparent_layer_of_a_repeated_vector_mask_still_masks() {
         (n.fills, n.opacity) = (vec![Paint::solid(Color::from_hex("000000").unwrap())], opacity);
     }
     let m = d.get_mut(mask).unwrap();
-    (m.is_mask, m.mask_type) = (true, figcraft_doc::MaskType::Vector);
+    (m.is_mask, m.mask_type) = (true, bellcraft_doc::MaskType::Vector);
     let masked = d.create(g, NodeKind::Rectangle, "Masked", 0.0, 0.0, 60.0, 60.0).unwrap();
     d.get_mut(masked).unwrap().fills = vec![Paint::solid(Color::from_hex("E03030").unwrap())];
     let (diff, png) = pdf_vs_png(&d, f);
@@ -248,7 +248,7 @@ fn an_unfilled_frame_of_hidden_layers_in_a_repeated_vector_mask_masks_nothing() 
     let hidden = d.create(empty, NodeKind::Rectangle, "Hidden", 0.0, 0.0, 30.0, 60.0).unwrap();
     d.get_mut(hidden).unwrap().visible = false;
     let m = d.get_mut(mask).unwrap();
-    (m.is_mask, m.mask_type) = (true, figcraft_doc::MaskType::Vector);
+    (m.is_mask, m.mask_type) = (true, bellcraft_doc::MaskType::Vector);
     let masked = d.create(g, NodeKind::Rectangle, "Masked", 0.0, 0.0, 60.0, 60.0).unwrap();
     d.get_mut(masked).unwrap().fills = vec![Paint::solid(Color::from_hex("E03030").unwrap())];
     let (diff, png) = pdf_vs_png(&d, f);
@@ -272,7 +272,7 @@ fn a_clear_alpha_mask_in_a_repeated_vector_mask_still_masks() {
     let c = d.get_mut(clear).unwrap();
     (c.is_mask, c.opacity) = (true, 0.0);
     let m = d.get_mut(mask).unwrap();
-    (m.is_mask, m.mask_type) = (true, figcraft_doc::MaskType::Vector);
+    (m.is_mask, m.mask_type) = (true, bellcraft_doc::MaskType::Vector);
     let masked = d.create(g, NodeKind::Rectangle, "Masked", 0.0, 0.0, 60.0, 60.0).unwrap();
     d.get_mut(masked).unwrap().fills = vec![Paint::solid(Color::from_hex("E03030").unwrap())];
     let (diff, png) = pdf_vs_png(&d, f);
@@ -303,7 +303,7 @@ fn a_repeated_operand_tiled_as_a_pattern_draws_both_uses_as_the_png_does() {
     let p = d.first_page().unwrap();
     let f = d.create(p, NodeKind::Frame, "Frame", 0.0, 0.0, 240.0, 240.0).unwrap();
     d.get_mut(f).unwrap().fills = vec![Paint::solid(Color::from_hex("FFFFFF").unwrap())];
-    let bo = d.create(f, NodeKind::BooleanOp { op: figcraft_doc::BoolOp::Union }, "Union", 10.0, 20.0, 60.0, 60.0).unwrap();
+    let bo = d.create(f, NodeKind::BooleanOp { op: bellcraft_doc::BoolOp::Union }, "Union", 10.0, 20.0, 60.0, 60.0).unwrap();
     d.get_mut(bo).unwrap().fills = vec![Paint::solid(Color::from_hex("E03030").unwrap())];
     let g = d.create(bo, NodeKind::Group, "G", 0.0, 0.0, 60.0, 60.0).unwrap();
     // Under the mask, so painted in the tiles.
@@ -327,7 +327,7 @@ fn a_repeated_operand_tiled_as_a_pattern_draws_both_uses_as_the_png_does() {
     // Without the hidden layer the tiles draw the same: it isn't painted there.
     let mut without = d.clone();
     without.remove(hidden).unwrap();
-    let tiles = |d: &Document| figcraft_render::render_node(d, filled, k).unwrap().data().to_vec();
+    let tiles = |d: &Document| bellcraft_render::render_node(d, filled, k).unwrap().data().to_vec();
     assert_eq!(tiles(&d), tiles(&without), "the tile doesn't paint what the clear mask hides");
     assert_ne!(at(5.0, 125.0), white, "the tile paints the layer under the mask");
 }

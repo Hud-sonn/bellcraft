@@ -11,11 +11,11 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
-use figcraft_color::PaintKind;
-use figcraft_doc::anim::motion::{self, AnimProperty, Clip, EvaluatedNode, Track};
-use figcraft_doc::anim::motion::{Ease, TextUnit};
-use figcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind};
-use figcraft_geom::Vec2;
+use bellcraft_color::PaintKind;
+use bellcraft_doc::anim::motion::{self, AnimProperty, Clip, EvaluatedNode, Track};
+use bellcraft_doc::anim::motion::{Ease, TextUnit};
+use bellcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind};
+use bellcraft_geom::Vec2;
 
 use super::html::{Markup, Names, class_name, kind_word};
 use super::{CodeLang, Ctx, num};

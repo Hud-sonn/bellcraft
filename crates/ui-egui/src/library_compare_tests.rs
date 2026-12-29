@@ -5,10 +5,10 @@
 use std::sync::Arc;
 
 use egui::{Context, Event, Id, PointerButton, Pos2, RawInput, Shape};
-use figcraft_doc::library::{LibraryManifest, PublishedLibrary};
-use figcraft_engine::Session;
-use figcraft_engine::figcraft_collab::message::{ClientMsg, LibraryReply, LibraryReq, WeekActions};
-use figcraft_engine::live::{Event as LiveEvent, HostOptions, LiveLink, NetReply, NetRequest, Presence, SessionInfo};
+use bellcraft_doc::library::{LibraryManifest, PublishedLibrary};
+use bellcraft_engine::Session;
+use bellcraft_engine::bellcraft_collab::message::{ClientMsg, LibraryReply, LibraryReq, WeekActions};
+use bellcraft_engine::live::{Event as LiveEvent, HostOptions, LiveLink, NetReply, NetRequest, Presence, SessionInfo};
 use serde_json::{Value, json};
 
 use crate::live_tests::{flat, has_text, text_center};
@@ -159,7 +159,7 @@ impl LiveLink for TeamServer {
             LibraryReq::AssetActions => LibraryReply::AssetActions(vec![]),
             LibraryReq::Actions => LibraryReply::Actions(vec![WeekActions {
                 week: if link.ends_with("/a") { self.week } else { self.week + WEEK },
-                component: figcraft_doc::NodeId(1),
+                component: bellcraft_doc::NodeId(1),
                 insertions: if link.ends_with("/a") {
                     9
                 } else if link.ends_with("/moved") {
@@ -182,11 +182,11 @@ fn panel_at(app: &mut FigApp, ctx: &Context, events: Vec<Event>, now: u64) -> Ve
 }
 
 fn panel(app: &mut FigApp, ctx: &Context, events: Vec<Event>) -> Vec<Shape> {
-    panel_at(app, ctx, events, figcraft_engine::cmd::comment::now_secs())
+    panel_at(app, ctx, events, bellcraft_engine::cmd::comment::now_secs())
 }
 
 fn click(app: &mut FigApp, ctx: &Context, at: Pos2) {
-    click_at(app, ctx, at, figcraft_engine::cmd::comment::now_secs());
+    click_at(app, ctx, at, bellcraft_engine::cmd::comment::now_secs());
 }
 
 fn click_at(app: &mut FigApp, ctx: &Context, at: Pos2, now: u64) {
@@ -259,7 +259,7 @@ fn pending_comparison_follows_its_document_and_library_ids() {
 /// The polite status regions in a frame of the comparison panel.
 fn status_regions(app: &mut FigApp, ctx: &Context) -> Vec<(egui::accesskit::NodeId, String)> {
     let doc = app.session.ds().unwrap().doc.clone();
-    let mut out = ctx.run_ui(RawInput::default(), |ui| compare_libraries(app, ui, 600., &doc, figcraft_engine::cmd::comment::now_secs()));
+    let mut out = ctx.run_ui(RawInput::default(), |ui| compare_libraries(app, ui, 600., &doc, bellcraft_engine::cmd::comment::now_secs()));
     out.textures_delta.clear();
     let update = out.platform_output.accesskit_update.expect("an accessibility tree");
     update

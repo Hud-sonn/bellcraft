@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_doc::{
+use bellcraft_doc::{
     DecorationLength, DecorationStyle, LetterSpacing, LineHeight, ListStyle, ParaList, StyleRun, TextAlignH, TextAlignV, TextAutoResize, TextCase,
     TextData, TextDecoration, TextDirection, TextPath, TextPosition, TextStyle,
 };
@@ -106,11 +106,11 @@ fn paragraph(s: &Value, td: &mut TextData) {
     td.hanging_punctuation = flag(s, "hangingPunctuation").unwrap_or(false);
     td.hanging_list = flag(s, "hangingList").unwrap_or(false);
     if text(s, "leadingTrim") == Some("CAP_HEIGHT") {
-        td.leading_trim = figcraft_doc::LeadingTrim::CapHeight;
+        td.leading_trim = bellcraft_doc::LeadingTrim::CapHeight;
     }
     // Superscript and subscript are the style's position (`type_style`), so a range can differ.
     for (tag, on) in feature_flags(s) {
-        if !POSITION_TAGS.contains(&tag.as_str()) && figcraft_doc::valid_feature_tag(&tag) {
+        if !POSITION_TAGS.contains(&tag.as_str()) && bellcraft_doc::valid_feature_tag(&tag) {
             td.features.insert(tag, on);
         }
     }
@@ -156,7 +156,7 @@ fn type_style(cx: &mut Ctx, s: &Value, base: &TextStyle) -> TextStyle {
     if let Some(id) = links.and_then(|r| r.get("text")) {
         t.style_id = None;
         if let Some(def) = id.as_str().and_then(|id| cx.defined_style(id))
-            && let figcraft_doc::StyleKind::Text { style, .. } = &def.kind
+            && let bellcraft_doc::StyleKind::Text { style, .. } = &def.kind
         {
             t.take_text_style(style, &def.id);
         }
@@ -170,7 +170,7 @@ fn type_style(cx: &mut Ctx, s: &Value, base: &TextStyle) -> TextStyle {
         let weight = num(s, "fontWeight").map_or_else(|| t.weight(), |w| w.clamp(1.0, 1000.0) as u16);
         t.font_style = style_name(weight, flag(s, "italic").unwrap_or_else(|| t.italic()));
     }
-    // Variable font axes, `{tag: value}` (FigCraft's own key; the Sketch importer writes it).
+    // Variable font axes, `{tag: value}` (BellCraft's own key; the Sketch importer writes it).
     if let Some(axes) = s.get("fontVariations").and_then(Value::as_object) {
         t.variations = axes
             .iter()
@@ -223,7 +223,7 @@ fn type_style(cx: &mut Ctx, s: &Value, base: &TextStyle) -> TextStyle {
     decoration_look(s, &mut t);
     t.position = position(s, t.position);
     if let Some(def) = links.and_then(|r| text(r, "fill")).and_then(|id| cx.defined_style(id))
-        && let figcraft_doc::StyleKind::Paint { paints } = &def.kind
+        && let bellcraft_doc::StyleKind::Paint { paints } = &def.kind
     {
         t.fills = Some(paints.clone());
     } else if let Some(f) = paints(cx, s, "fills") {

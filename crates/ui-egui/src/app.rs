@@ -53,6 +53,8 @@ impl FigApp {
             async_control: crate::control_async::AsyncControl::default(),
             #[cfg(not(target_arch = "wasm32"))]
             chat: crate::chat::Chat::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            terminal: crate::terminal_panel::State::default(),
             control_waits: Default::default(),
             timer_music: Default::default(),
             control_input: Vec::new(),
@@ -131,7 +133,7 @@ impl FigApp {
             theme::install_fonts(ctx, false, 0);
             // The runtime lays this frame out again with them (`craft_ui::fonts::load`).
             self.fonts_installed = true;
-        } else if figcraft_text::system_fonts_scanned() {
+        } else if bellcraft_text::system_fonts_scanned() {
             // Once the system fonts are indexed: faces for names in scripts the UI fonts lack, and
             // for each CJK script once something shows it.
             let installed = self.script_fonts.map_or(0, |(s, _)| s);
@@ -316,7 +318,7 @@ impl FigApp {
     fn frame_body(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         // Before anything reads the keys: the window's Escape, which the runtime routes to no
-        // component while nothing has the keyboard, reaches FigCraft's handlers through egui.
+        // component while nothing has the keyboard, reaches BellCraft's handlers through egui.
         crate::framework::return_window_escape(&ctx);
         // Bind this input batch before controls or pointer input can replace its composing
         // target/caret. Outgoing IME receipts run after mutation and cannot authorize it.
@@ -371,7 +373,7 @@ impl FigApp {
         if self.ui.icon_gallery {
             icons::gallery(&ctx);
         }
-        theme::set_doc_profile(&ctx, self.session.doc().map_or(figcraft_color::ColorProfile::Srgb, |d| d.color_profile));
+        theme::set_doc_profile(&ctx, self.session.doc().map_or(bellcraft_color::ColorProfile::Srgb, |d| d.color_profile));
         widgets::set_nudge(&ctx, self.session.prefs.nudge_small, self.session.prefs.nudge_big);
         widgets::field_wheel::set_on(&ctx, self.session.prefs.wheel_steps_fields);
         self.sync_dev_mode();
@@ -526,6 +528,7 @@ impl FigApp {
                         LeftTab::Assets => i18n::tr("Assets"),
                         LeftTab::Plugins => i18n::tr("Plugins"),
                         LeftTab::Agent => i18n::tr("Agent"),
+                        LeftTab::Terminal => i18n::tr("Terminal"),
                         LeftTab::Icons => i18n::tr("Icons"),
                         LeftTab::Shapes => i18n::tr("More shapes"),
                     };
@@ -683,7 +686,7 @@ impl FigApp {
     /// The document in the session is never replaced: the canvas's input, hit tests, commands and
     /// undo all see the real document, so a gesture that starts while the preview is on cannot
     /// record evaluated values. Only the pixels are previewed.
-    pub(crate) fn preview_document(&mut self) -> Option<Arc<figcraft_doc::Document>> {
+    pub(crate) fn preview_document(&mut self) -> Option<Arc<bellcraft_doc::Document>> {
         let simplified = self.simplify_preview();
         if !self.ui.motion_open {
             self.ui.motion.preview = None;
@@ -700,12 +703,12 @@ impl FigApp {
             return Some(doc.clone());
         }
         let doc = simplified.as_deref().unwrap_or(self.session.doc().ok()?);
-        if figcraft_doc::anim::motion::animated_nodes(doc, page).is_empty() {
+        if bellcraft_doc::anim::motion::animated_nodes(doc, page).is_empty() {
             self.ui.motion.preview = None;
             return simplified;
         }
-        let measure = figcraft_engine::cmd::animation::LaidOutText;
-        let evaluated = Arc::new(figcraft_doc::anim::motion::evaluate_measured(doc, page, self.ui.motion.playhead_ms, &measure));
+        let measure = bellcraft_engine::cmd::animation::LaidOutText;
+        let evaluated = Arc::new(bellcraft_doc::anim::motion::evaluate_measured(doc, page, self.ui.motion.playhead_ms, &measure));
         self.ui.motion.preview = Some((key, evaluated.clone()));
         Some(evaluated)
     }
@@ -714,20 +717,20 @@ impl FigApp {
     /// the pointer over the canvas. Still while it is closed, and for an input no shown shader on
     /// the page reads, so the canvas redraws for neither. What the page's shaders read is kept per
     /// document revision.
-    pub(crate) fn motion_live(&mut self, ctx: &egui::Context) -> figcraft_render::Live {
+    pub(crate) fn motion_live(&mut self, ctx: &egui::Context) -> bellcraft_render::Live {
         let Some(ds) = self.ui.motion_open.then(|| self.session.ds().ok()).flatten() else {
-            return figcraft_render::Live::default();
+            return bellcraft_render::Live::default();
         };
         let key = motion::Preview { uid: ds.uid, revision: ds.revision, page: ds.page, playhead: 0 };
         let (time, follows) = match self.ui.motion.live_reads {
             Some((built, reads)) if built == key => reads,
             _ => {
-                let reads = figcraft_render::shader::reads_live(&ds.doc, ds.page);
+                let reads = bellcraft_render::shader::reads_live(&ds.doc, ds.page);
                 self.ui.motion.live_reads = Some((key, reads));
                 reads
             }
         };
         let pointer = ctx.input(|i| i.pointer.hover_pos()).filter(|q| follows && self.canvas.rect.contains(*q)).map(|q| self.to_page(q));
-        figcraft_render::Live { time: if time { self.ui.motion.playhead_ms / 1000.0 } else { 0.0 }, pointer }
+        bellcraft_render::Live { time: if time { self.ui.motion.playhead_ms / 1000.0 } else { 0.0 }, pointer }
     }
 }

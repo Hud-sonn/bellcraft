@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use figcraft_color::PaintKind;
-use figcraft_doc::{Document, MAX_APPLIED_LAYERS, NodeId, NodeKind};
+use bellcraft_color::PaintKind;
+use bellcraft_doc::{Document, MAX_APPLIED_LAYERS, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::params::req_targets;
@@ -51,7 +51,7 @@ pub(crate) fn check_cells(cmd: &str, before: &Document, doc: &Document) -> Resul
     let near = |x: f64, y: f64| (x - y).abs() < 1e-6;
     // Where layer `i` sits in `frame`'s space (the page's for none), and how large it is.
     let placed = |d: &Document, frame: Option<NodeId>, i: NodeId| {
-        let to = frame.map_or(figcraft_geom::Affine::IDENTITY, |f| d.world_transform(f).inverse());
+        let to = frame.map_or(bellcraft_geom::Affine::IDENTITY, |f| d.world_transform(f).inverse());
         d.node(i).map(|n| ((to * d.world_transform(i)).as_coeffs(), n.width, n.height))
     };
     let shifted = |frame: Option<NodeId>, i: NodeId| match (placed(before, frame, i), placed(doc, frame, i)) {
@@ -59,7 +59,7 @@ pub(crate) fn check_cells(cmd: &str, before: &Document, doc: &Document) -> Resul
         _ => false,
     };
     let moved_in = |frame: Option<NodeId>, i: NodeId| before.node(i).is_some_and(|n| !matches!(n.kind, NodeKind::Group)) && shifted(frame, i);
-    let applied: Vec<&figcraft_doc::Node> =
+    let applied: Vec<&bellcraft_doc::Node> =
         before.nodes().filter(|n| n.repeat_shown().is_some() && doc.node(n.id).is_some_and(|m| m.repeat_shown().is_none())).collect();
     if let Some(g) = applied.iter().find(|g| before.subtree(g.id).into_iter().any(|i| moved_in(None, i))) {
         return Err(bad(
@@ -72,7 +72,7 @@ pub(crate) fn check_cells(cmd: &str, before: &Document, doc: &Document) -> Resul
     }
     // A frame around the group that clips its contents shows the copies inside its box: one the
     // reflow moves or resizes (a frame that hugs the bigger group) would show other copies.
-    let clipped = |g: &&&figcraft_doc::Node| before.ancestors(g.id).into_iter().any(|a| before.node(a).is_some_and(|n| n.clip) && shifted(None, a));
+    let clipped = |g: &&&bellcraft_doc::Node| before.ancestors(g.id).into_iter().any(|a| before.node(a).is_some_and(|n| n.clip) && shifted(None, a));
     if let Some(g) = applied.iter().find(clipped) {
         return Err(bad(
             cmd,

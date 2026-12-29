@@ -5,8 +5,8 @@
 //! none by default.
 
 use egui::{Key, Modifiers};
-use figcraft_engine::Session;
-use figcraft_engine::keymap::{display, primary};
+use bellcraft_engine::Session;
+use bellcraft_engine::keymap::{display, primary};
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -58,7 +58,7 @@ fn two_islands(key: &str) -> Ui {
 /// The selected points, after checking all 6 are still there.
 fn selected_points(u: &Ui) -> Vec<usize> {
     let edit = u.app.session.ds().unwrap().vector_edit.clone().unwrap();
-    let net = figcraft_engine::vectoredit::network(u.app.session.doc().unwrap(), edit.id).unwrap();
+    let net = bellcraft_engine::vectoredit::network(u.app.session.doc().unwrap(), edit.id).unwrap();
     assert_eq!(net.vertices.len(), 6, "nothing was cut");
     edit.vertices
 }

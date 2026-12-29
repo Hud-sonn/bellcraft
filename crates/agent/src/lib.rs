@@ -1,13 +1,13 @@
-//! FigCraft's in-app agent.
+//! BellCraft's in-app agent.
 //!
 //! Two provider dialects (OpenAI Chat Completions and Anthropic Messages), the tool-call loop on
-//! top of [`figcraft_mcp`]'s tool set, and the bridge that lets the loop run on its own thread
+//! top of [`bellcraft_mcp`]'s tool set, and the bridge that lets the loop run on its own thread
 //! while the session stays on the UI thread.
 //!
 //! The app shows a chat panel; the panel owns a [`Worker`], which owns an [`Agent`]. Every tool
-//! call goes through [`figcraft_mcp::Backend`], so the in-app agent and an external MCP client
-//! behave the same. The command-line agents (Claude Code, Codex, OpenCode) run through craft-agent,
-//! with FigCraft's tools and rules from [`tools`].
+//! call goes through [`bellcraft_mcp::Backend`], so the in-app agent and an external MCP client
+//! behave the same. The command-line agents (Claude Code, Codex, OpenCode, Antigravity) run through craft-agent,
+//! with BellCraft's tools and rules from [`tools`].
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -23,6 +23,7 @@ pub mod readonly;
 pub mod session;
 pub mod skills;
 pub mod sse;
+pub mod terminal;
 pub mod tools;
 
 use std::sync::Arc;
@@ -128,7 +129,7 @@ impl Worker {
         let thread_review = review.clone();
         let thread_read_only = read_only.clone();
         let thread_alive = alive.clone();
-        let handle = std::thread::Builder::new().name("figcraft-agent".into()).spawn(move || {
+        let handle = std::thread::Builder::new().name("bellcraft-agent".into()).spawn(move || {
             let _alive = Alive(thread_alive);
             let mut agent = Agent::new(provider, backend);
             agent.permission = thread_permission;
@@ -264,9 +265,9 @@ impl Drop for Worker {
 
 /// Whether a connection of this kind can be sent a request with no tools at all ([`complete`]):
 /// only the HTTP endpoints, which are sent no tool definitions. A command-line agent can't be
-/// vouched for: each merges the person's own configuration into what FigCraft hands it (OpenCode's
+/// vouched for: each merges the person's own configuration into what BellCraft hands it (OpenCode's
 /// agents and MCP servers, Claude Code's hooks, Codex's shell and MCP servers), so what it may run
-/// is not FigCraft's to decide.
+/// is not BellCraft's to decide.
 pub fn answers_without_tools(kind: ApiKind) -> bool {
     !kind.is_cli()
 }
@@ -300,9 +301,9 @@ pub fn complete_partial(provider: &Provider, system: &str, prompt: &str, cancel:
     let mut text = String::new();
     let mut on_text = |t: &str| text.push_str(t);
     let step = if provider.kind == ApiKind::OpenAiCompletions {
-        openai::stream(&http, provider, system, &messages, &[], "figcraft-one-request", &mut on_text, cancel)?
+        openai::stream(&http, provider, system, &messages, &[], "bellcraft-one-request", &mut on_text, cancel)?
     } else {
-        anthropic::stream(&http, provider, system, &messages, &[], "figcraft-one-request", &mut on_text, cancel)?
+        anthropic::stream(&http, provider, system, &messages, &[], "bellcraft-one-request", &mut on_text, cancel)?
     };
     // OpenAI-compatible endpoints say "length", the Messages API "max_tokens".
     let cut = matches!(step.stop.as_str(), "length" | "max_tokens");
@@ -419,7 +420,7 @@ mod complete_tests {
     fn a_command_line_agent_is_never_started_for_a_request_without_tools() {
         // Each merges the person's own setup (MCP servers, agents, hooks, a shell) into its run:
         // refused before the program is looked for, so it can't run even where it is installed.
-        for kind in [ApiKind::ClaudeCode, ApiKind::Codex, ApiKind::OpenCode] {
+        for kind in [ApiKind::ClaudeCode, ApiKind::Codex, ApiKind::OpenCode, ApiKind::Antigravity] {
             let provider = Provider::new("Agent", kind, "");
             let err = complete(&provider, "rules", "name these", &Arc::new(AtomicBool::new(false))).unwrap_err();
             assert!(err.contains("tools of its own setup"), "{kind:?}: {err}");
@@ -433,7 +434,7 @@ mod history_present_tests {
 
     #[test]
     fn missing_and_unreachable_paths_are_absent_and_existing_is_present() {
-        let dir = std::env::temp_dir().join(format!("figcraft-agent-history-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-agent-history-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("file.txt");
         std::fs::write(&file, b"x").unwrap();

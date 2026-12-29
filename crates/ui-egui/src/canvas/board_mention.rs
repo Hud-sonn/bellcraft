@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use egui::{Context, Id, Key, Modifiers, Sense, vec2};
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 use serde_json::json;
 
 use crate::FigApp;
@@ -20,20 +20,20 @@ use crate::theme::Tokens;
 #[derive(Clone, Debug)]
 struct People {
     roster: u64,
-    comments: Vec<figcraft_doc::Comment>,
+    comments: Vec<bellcraft_doc::Comment>,
     names: Vec<String>,
     you: String,
 }
 
 /// The names the text layers of a board mention (layers mentioning nobody left out), and the
 /// version of the document (uid and contents) they were read from. A new version is caught up with
-/// from the layers that changed since ([`figcraft_doc::Document::changed_ids`], which skips what
+/// from the layers that changed since ([`bellcraft_doc::Document::changed_ids`], which skips what
 /// the versions share), so typing after an `@` reads only the layer typed in; the whole board is
 /// read when the cache starts, the document is another, or too much changed at once. The version
 /// is let go when its document closes ([`forget_closed`]).
 #[derive(Clone, Debug, Default)]
 struct Mentioned {
-    doc: Option<(u64, Arc<figcraft_doc::Document>)>,
+    doc: Option<(u64, Arc<bellcraft_doc::Document>)>,
     /// By layer id, so in layer order as `board.people` reads them.
     names: BTreeMap<NodeId, Vec<String>>,
 }
@@ -42,13 +42,13 @@ struct Mentioned {
 const CHANGED_AT_MOST: usize = 256;
 
 /// The names text layer `n` mentions.
-fn mentioned_in(n: &figcraft_doc::Node) -> Vec<String> {
+fn mentioned_in(n: &bellcraft_doc::Node) -> Vec<String> {
     n.kind.text().map(|t| t.mentions().into_iter().map(|(_, name)| name.to_string()).collect()).unwrap_or_default()
 }
 
 impl Mentioned {
     /// Catch up with document `uid` as `doc`. True when the names mentioned on it changed.
-    fn refresh(&mut self, uid: u64, doc: &Arc<figcraft_doc::Document>) -> bool {
+    fn refresh(&mut self, uid: u64, doc: &Arc<bellcraft_doc::Document>) -> bool {
         let changed = match &self.doc {
             Some((u, d)) if *u == uid && Arc::ptr_eq(d, doc) => return false,
             Some((u, d)) if *u == uid => doc.changed_ids(d, CHANGED_AT_MOST),
@@ -64,7 +64,7 @@ impl Mentioned {
                 }
             }
             None => {
-                figcraft_engine::board::count_board_read();
+                bellcraft_engine::board::count_board_read();
                 let all: BTreeMap<NodeId, Vec<String>> =
                     doc.nodes().map(|n| (n.id, mentioned_in(n))).filter(|(_, names)| !names.is_empty()).collect();
                 differs = all != self.names;
@@ -143,11 +143,11 @@ impl BoardMentionPick {
 /// follows it. An `@` that already starts a mention starts none.
 fn query(app: &FigApp) -> Option<(At, String)> {
     let ds = app.session.ds().ok()?;
-    if !figcraft_engine::board::is_board(&ds.doc) {
+    if !bellcraft_engine::board::is_board(&ds.doc) {
         return None;
     }
     let te = ds.text_edit.as_ref().filter(|te| te.caret == te.anchor && te.preedit.is_none())?;
-    if !figcraft_engine::board::takes_mentions(&ds.doc, te.id) {
+    if !bellcraft_engine::board::takes_mentions(&ds.doc, te.id) {
         return None;
     }
     let (at, q) = ds.doc.node(te.id)?.kind.text()?.mention_trigger(te.caret)?;
@@ -185,7 +185,7 @@ fn update(app: &mut FigApp) {
         Some((_, q)) => {
             let roster = roster(app);
             // Who you are now (Your name may have changed in Preferences): your name isn't offered.
-            let you = figcraft_engine::cmd::comment::acting_name(&app.session);
+            let you = bellcraft_engine::cmd::comment::acting_name(&app.session);
             let ds = app.session.ds().ok();
             let comments = ds.map(|d| &d.doc.comments);
             // The names mentioned on the board are caught up with on every edit, but only the layers
@@ -197,7 +197,7 @@ fn update(app: &mut FigApp) {
             let fresh = !mentions_changed
                 && pick.people.as_ref().is_some_and(|p| p.roster == roster && p.you == you && (same || Some(&p.comments) == comments));
             // Made from the cached names, so a new `@` or a change on the board reads no layer.
-            if !fresh && let Ok((names, you)) = figcraft_engine::board::mention_people_with(&app.session, app.ui.board_mention.mentioned.all()) {
+            if !fresh && let Ok((names, you)) = bellcraft_engine::board::mention_people_with(&app.session, app.ui.board_mention.mentioned.all()) {
                 let comments = comments.cloned().unwrap_or_default();
                 app.ui.board_mention.people = Some(People { roster, comments, names, you });
             }

@@ -1,6 +1,6 @@
 use crate::Session;
 use crate::selection_spacing::{gaps, selection_spacing};
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 use serde_json::json;
 
 fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64, parent: Option<NodeId>) -> NodeId {

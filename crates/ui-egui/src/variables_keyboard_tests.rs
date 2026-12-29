@@ -3,7 +3,7 @@
 //! Alt+Down move the variable or the collection whose row has it.
 
 use egui::{Event, Key, Modifiers};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

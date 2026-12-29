@@ -4,8 +4,8 @@
 //! without an image fill, or several layers, are refused with a reason and nothing changes.
 
 use base64::Engine as _;
-use figcraft_color::{ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::NodeId;
+use bellcraft_color::{ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -39,7 +39,7 @@ fn set_mode(s: &mut Session, id: NodeId, mode: ImageScaleMode) {
 }
 
 fn pixels(s: &Session, id: NodeId) -> Vec<u8> {
-    figcraft_render::render_node(s.doc().unwrap(), id, 1.0).unwrap().data().to_vec()
+    bellcraft_render::render_node(s.doc().unwrap(), id, 1.0).unwrap().data().to_vec()
 }
 
 fn undo_steps(s: &Session) -> usize {
@@ -80,7 +80,7 @@ fn crop_image_takes_the_top_visible_image_fill_or_the_one_named() {
     let mut hidden = image.clone();
     hidden.visible = false;
     // Bottom to top: image, image, solid, hidden image.
-    f = vec![image.clone(), image, Paint::solid(figcraft_color::Color::BLACK), hidden];
+    f = vec![image.clone(), image, Paint::solid(bellcraft_color::Color::BLACK), hidden];
     ex(&mut s, "node.set", json!({"ids": [layer], "props": {"fills": f}}));
     assert_eq!(ex(&mut s, "image.crop", json!({"ids": [layer]}))["index"], 1, "the top visible image fill");
     let modes =
@@ -184,7 +184,7 @@ fn replacing_an_image_in_a_style_or_a_text_range_keeps_its_settings() {
     let user = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 400, "width": 40, "height": 40}))["id"]).unwrap();
     ex(&mut s, "node.set", json!({"ids": [user], "props": {"fillStyle": style}}));
     let style_paint = |s: &Session| match &s.doc().unwrap().style(&style).unwrap().kind {
-        figcraft_doc::StyleKind::Paint { paints } => paints[0].clone(),
+        bellcraft_doc::StyleKind::Paint { paints } => paints[0].clone(),
         _ => panic!("a paint style"),
     };
     let steps = undo_steps(&s);
@@ -212,7 +212,7 @@ fn replacing_an_image_in_a_style_or_a_text_range_keeps_its_settings() {
         i.scale_mode = ImageScaleMode::Tile;
         i.filters.contrast = -0.5;
     }
-    let over = Paint::solid(figcraft_color::Color::BLACK);
+    let over = Paint::solid(bellcraft_color::Color::BLACK);
     ex(&mut s, "text.style", json!({"id": text, "start": 2, "end": 5, "textFills": [tiled.clone(), over.clone()]}));
     let first = range_fill(&s, 0).unwrap();
     let slot = json!([{"id": text, "fills": true, "index": 0, "range": [0, 5]}]);
@@ -276,9 +276,9 @@ fn image_on_page(s: &Session, id: NodeId) -> [f64; 4] {
     let doc = s.doc().unwrap();
     let n = doc.node(id).unwrap();
     let PaintKind::Image(img) = &n.fills[0].kind else { panic!("image fill") };
-    let (x0, y0, x1, y1) = figcraft_color::ImagePaint::crop_rect(img.crop.unwrap());
+    let (x0, y0, x1, y1) = bellcraft_color::ImagePaint::crop_rect(img.crop.unwrap());
     let w = doc.world_transform(id);
-    let (a, b) = (w * figcraft_geom::Point::new(x0 * n.width, y0 * n.height), w * figcraft_geom::Point::new(x1 * n.width, y1 * n.height));
+    let (a, b) = (w * bellcraft_geom::Point::new(x0 * n.width, y0 * n.height), w * bellcraft_geom::Point::new(x1 * n.width, y1 * n.height));
     [a.x, a.y, b.x, b.y]
 }
 
@@ -306,7 +306,7 @@ fn a_crop_ratio_reshapes_the_box_and_leaves_the_image_in_place() {
         assert!((w / h - want).abs() < 1e-6, "{ratio}: {w}×{h}");
         assert!(close(image_on_page(&s, layer), image), "{ratio}: the image stays where it is");
         let t = s.doc().unwrap().world_transform(layer);
-        let (a, b) = (t * figcraft_geom::Point::ZERO, t * figcraft_geom::Point::new(w, h));
+        let (a, b) = (t * bellcraft_geom::Point::ZERO, t * bellcraft_geom::Point::new(w, h));
         assert!(
             a.x >= image[0] - 1e-6 && a.y >= image[1] - 1e-6 && b.x <= image[2] + 1e-6 && b.y <= image[3] + 1e-6,
             "{ratio}: the box stays on the image"
@@ -435,7 +435,7 @@ fn resize_to_fit_sizes_the_layer_to_the_image() {
     let (w, h) = size(&s, layer);
     assert!(((image[2] - image[0]) / (image[3] - image[1]) - w / h).abs() < 1e-6, "the image's proportions: {w}×{h}");
     assert!(close(image_on_page(&s, layer), image), "the image stays where it is");
-    let origin = s.doc().unwrap().world_transform(layer) * figcraft_geom::Point::ZERO;
+    let origin = s.doc().unwrap().world_transform(layer) * bellcraft_geom::Point::ZERO;
     assert!((origin.x - image[0]).abs() < 1e-6 && (origin.y - image[1]).abs() < 1e-6, "the box is the image's");
     assert_eq!(undo_steps(&s), steps + 1, "one undo step");
     let rect = id_of(&ex(&mut s, "shape.rectangle", json!({"x": 400, "y": 0, "width": 50, "height": 50}))["id"]).unwrap();

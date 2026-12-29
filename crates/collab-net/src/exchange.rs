@@ -14,11 +14,11 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use figcraft_collab::message::{
+use bellcraft_collab::message::{
     self, Admin, AdminReply, ClientMsg, HostInfo, LibraryReply, LibraryReq, Manage, OpenHosting, OpenLibrary, OpenPlugins, PROTOCOL, PluginReads,
     PluginReply, PluginReq, ServerMsg, ServerReads,
 };
-use figcraft_engine::live::{Event, NetReply, NetRequest, Shared, Status};
+use bellcraft_engine::live::{Event, NetReply, NetRequest, Shared, Status};
 
 use crate::invite::{Endpoint, Invite, Lookup};
 use crate::requests::{self, Publish, REFUSED};
@@ -37,7 +37,7 @@ pub(crate) struct Exchange {
     reads: ServerReads,
     /// A publish upload to build once the server let this connection in (and said whether it
     /// reads tokens): the document snapshot is only built then, with the answer known.
-    upload: Option<(String, Arc<figcraft_doc::Document>)>,
+    upload: Option<(String, Arc<bellcraft_doc::Document>)>,
     /// A request is out.
     asked: bool,
     /// What the server's plugin directory lists of an entry (the hosts plugins read from the web,

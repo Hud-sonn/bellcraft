@@ -1,10 +1,10 @@
 //! @mentions in board text (gap 24): `board.mention` puts one in a sticky, shape, text or
 //! connector label, as the `@` picker does while typing; `board.mentions` lists them, and
 //! `board.people` gives the names the picker offers. A mention is a run of the text whose style
-//! names the person ([`figcraft_doc::TextStyle::mention`]), so it saves and syncs as the text does.
+//! names the person ([`bellcraft_doc::TextStyle::mention`]), so it saves and syncs as the text does.
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{BoardItem, Document, NodeId, NodeKind, TextStyle};
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{BoardItem, Document, NodeId, NodeKind, TextStyle};
 use serde_json::{Value, json};
 
 use super::edit::{label_of, set_label};

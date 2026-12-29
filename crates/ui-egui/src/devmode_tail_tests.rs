@@ -1,7 +1,7 @@
 //! Dev Mode in the UI, the tail: the compare view compares with a saved version picked at its
 //! bottom, and falls back when that version goes away.
 
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::dev_compare::CompareView;
@@ -42,7 +42,7 @@ fn compare_view_compares_with_a_saved_version() {
 /// A reopened file holding a completed "Login" frame whose title changed from "Welcome" and a
 /// ready-for-dev "Signup" frame that changed too; with a saved version taken after the edit when
 /// `version`.
-fn changed_completed_frame(version: bool) -> (Ui, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn changed_completed_frame(version: bool) -> (Ui, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let mut s = Session::new();
     let f = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "Login"})).unwrap());
     let title = id(&s.execute("text.create", &json!({"text": "Welcome", "x": 20, "y": 20, "parent": f, "props": {"name": "Login title"}})).unwrap());
@@ -52,8 +52,8 @@ fn changed_completed_frame(version: bool) -> (Ui, figcraft_doc::NodeId, figcraft
     s.execute("node.set", &json!({"id": g, "props": {"devStatus": "readyForDev"}})).unwrap();
     s.execute("text.set", &json!({"id": title, "characters": "Hello"})).unwrap();
     s.execute("node.set", &json!({"id": r, "props": {"width": 160}})).unwrap();
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    *s.doc_mut().unwrap() = figcraft_format::load_bytes(&bytes).unwrap().0;
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    *s.doc_mut().unwrap() = bellcraft_format::load_bytes(&bytes).unwrap().0;
     if version {
         s.execute("file.saveVersion", &json!({"name": "After the edit"})).unwrap();
     }
@@ -107,7 +107,7 @@ fn a_changed_completed_frame_compares_with_its_handoff_snapshot_and_resolves() {
         click_button(&mut u, "Resolve change");
         u.frames(2, Vec::new);
         let n = u.app.session.doc().unwrap().node(f).cloned().unwrap();
-        assert!(n.dev_status == figcraft_doc::DevStatus::Completed && !n.dev_changed, "resolved and still completed");
+        assert!(n.dev_status == bellcraft_doc::DevStatus::Completed && !n.dev_changed, "resolved and still completed");
         let shown = painted(&mut u);
         assert!(
             shown.contains("Completed") && !shown.contains("Completed, changed"),
@@ -122,8 +122,8 @@ fn resolving_a_mixed_selection_keeps_each_status() {
     u.run("dev.resolveChange", json!({"ids": [f, g]}));
     let doc = u.app.session.doc().unwrap();
     let status = |id| doc.node(id).map(|n| (n.dev_status, n.dev_changed));
-    assert_eq!(status(f), Some((figcraft_doc::DevStatus::Completed, false)));
-    assert_eq!(status(g), Some((figcraft_doc::DevStatus::ReadyForDev, false)));
+    assert_eq!(status(f), Some((bellcraft_doc::DevStatus::Completed, false)));
+    assert_eq!(status(g), Some((bellcraft_doc::DevStatus::ReadyForDev, false)));
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn dev_mode_keys_refuse_design_edits_and_say_why() {
     assert!(u.app.session.doc().unwrap().contains(r), "not deleted");
     assert_eq!(x(&u), Some(20.0), "not nudged");
     assert_eq!(u.app.session.doc().unwrap().node(r).map(|n| n.opacity), Some(1.0), "opacity kept");
-    assert_eq!(u.app.session.tool.tool, figcraft_engine::tools::ToolId::Move, "no drawing tool");
+    assert_eq!(u.app.session.tool.tool, bellcraft_engine::tools::ToolId::Move, "no drawing tool");
     assert!(u.app.ui.toast.as_ref().is_some_and(|(m, _)| m.contains("Shift+D")));
     // In the design the same keys edit.
     u.app.ui.right_tab = crate::RightTab::Design;
@@ -203,7 +203,7 @@ fn dev_mode_pastes_only_a_comments_link() {
     app.ui.right_tab = crate::RightTab::Inspect;
     crate::menus::paste(&mut app, None, None);
     assert_eq!(layers(&app), 0, "text doesn't paste into the design in Dev Mode");
-    app.services = Box::new(TextClip(format!("figcraft://comment/{c}")));
+    app.services = Box::new(TextClip(format!("bellcraft://comment/{c}")));
     crate::menus::paste(&mut app, None, None);
     assert_eq!(app.ui.comments.open, Some(c), "the link opens its thread");
 }
@@ -407,7 +407,7 @@ impl egui::DroppedFile for DroppedBytes {
 /// Hover `names` over the canvas (one frame: what it shows), then drop them there with `bytes`.
 fn drop_on_canvas(u: &mut crate::layers_drag_tests::Ui, names: &[&str], bytes: &[u8]) -> Vec<egui::Shape> {
     let at = u.app.canvas.rect.center();
-    let path = |n: &str| std::path::Path::new("figcraft-dev-mode-drop").join(n);
+    let path = |n: &str| std::path::Path::new("bellcraft-dev-mode-drop").join(n);
     let hovered = names.iter().map(|n| egui::HoveredFile { path: Some(path(n)), mime: String::new() }).collect();
     let out = u.frame_raw(egui::RawInput { events: vec![egui::Event::PointerMoved(at)], hovered_files: hovered, ..Default::default() });
     let files = names.iter().map(|n| std::sync::Arc::new(DroppedBytes(path(n), bytes.to_vec())) as egui::DroppedFileHandle).collect();
@@ -432,7 +432,7 @@ fn dev_mode_imports_no_dropped_file_into_the_design_and_says_why() {
     }
     assert_eq!(layers(&u), 0, "the design is unchanged");
     // A dropped document still opens as a file of its own.
-    let s = drop_on_canvas(&mut u, &["Other.figcraft"], b"");
+    let s = drop_on_canvas(&mut u, &["Other.bellcraft"], b"");
     assert!(crate::live_tests::has_text(&s, "Drop to open"));
     assert_eq!(u.app.ui.pending_opens.iter().map(|p| p.command).collect::<Vec<_>>(), ["file.open"]);
     u.app.ui.pending_opens.clear();
@@ -460,7 +460,7 @@ fn dev_mode_assets_panel_places_and_applies_nothing() {
     u.app.ui.left_tab = crate::LeftTab::Assets;
     u.app.ui.right_tab = crate::RightTab::Inspect;
     let instances = |u: &crate::layers_drag_tests::Ui| {
-        u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Instance { .. })).count()
+        u.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Instance { .. })).count()
     };
     let styled = |u: &crate::layers_drag_tests::Ui| u.app.session.doc().unwrap().node(r).is_some_and(|n| n.styles.fill.is_some());
     let click = |u: &mut crate::layers_drag_tests::Ui, text: &str| {
@@ -495,7 +495,7 @@ fn dev_mode_assets_panel_places_and_applies_nothing() {
 
 #[test]
 fn dev_mode_assets_panel_accepts_no_library_updates() {
-    let dir = std::env::temp_dir().join(format!("figcraft-dev-mode-updates-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-dev-mode-updates-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::new();
     let accents = "New accent colors. ".repeat(14);
@@ -505,7 +505,7 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     for (name, note) in releases {
         let folder = dir.join(name);
         std::fs::create_dir_all(&folder).unwrap();
-        let path = folder.join("Kit.figcraft");
+        let path = folder.join("Kit.bellcraft");
         let mut lib = Session::new();
         lib.execute("file.rename", &json!({"name": "Kit"})).unwrap();
         lib.execute("style.create", &json!({"type": "paint", "name": name, "value": [{"type": "solid", "color": "#0000FF"}]})).unwrap();
@@ -544,7 +544,7 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     let shapes = crate::live_tests::flat(&u.frame_output(vec![]).shapes);
     let rows = crate::live_tests::texts(&shapes);
     for (name, note) in releases {
-        let heading = format!("Kit ({name}/Kit.figcraft) v2");
+        let heading = format!("Kit ({name}/Kit.bellcraft) v2");
         let i = rows.iter().position(|(t, _, _)| *t == heading).expect("library and version");
         assert_eq!(rows[i + 1].0, note.trim_end());
     }
@@ -558,7 +558,7 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     // Make the review shorter than the two notes and scroll down to confirm.
     u.screen.y = 350.0;
     let shapes = crate::live_tests::flat(&u.frame_output(vec![]).shapes);
-    let first = crate::live_tests::text_center(&shapes, "Kit (Brand/Kit.figcraft) v2");
+    let first = crate::live_tests::text_center(&shapes, "Kit (Brand/Kit.bellcraft) v2");
     let scroll_to_update = |u: &mut crate::layers_drag_tests::Ui| {
         for _ in 0..20 {
             u.frame(vec![
@@ -576,7 +576,7 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     };
     scroll_to_update(&mut u);
     let shapes = crate::live_tests::flat(&u.frame_output(vec![]).shapes);
-    assert!(!crate::live_tests::has_text(&shapes, "Kit (Brand/Kit.figcraft) v2"));
+    assert!(!crate::live_tests::has_text(&shapes, "Kit (Brand/Kit.bellcraft) v2"));
     let mut publisher = brand.unwrap();
     publisher.undo().unwrap();
     publisher.execute("style.update", &json!({"style": "Brand", "value": "#FF0000"})).unwrap();
@@ -587,7 +587,7 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     assert!(u.app.session.doc().unwrap().libraries.enabled.iter().all(|link| link.version == 1), "a stale review accepts neither release");
     let shapes = crate::live_tests::flat(&u.frame_output(vec![]).shapes);
     let rows = crate::live_tests::texts(&shapes);
-    let i = rows.iter().position(|(t, _, _)| *t == "Kit (Brand/Kit.figcraft) v2").expect("review refreshes after a stale confirmation");
+    let i = rows.iter().position(|(t, _, _)| *t == "Kit (Brand/Kit.bellcraft) v2").expect("review refreshes after a stale confirmation");
     assert_eq!(rows[i + 1].0, new_note.trim_end());
     assert!(rows[i + 1].1.y >= first.y && rows[i + 1].1.y < u.screen.y);
     assert!(rows.iter().all(|(label, pos, _)| label != "Update" || pos.y > u.screen.y));
@@ -600,8 +600,8 @@ fn dev_mode_assets_panel_accepts_no_library_updates() {
     assert_eq!(updates(&mut u), Some(1));
     press(&mut u, "Review");
     let shapes = crate::live_tests::flat(&u.frame_output(vec![]).shapes);
-    assert!(crate::live_tests::has_text(&shapes, "Kit (Brand/Kit.figcraft) v3"));
-    assert!(!crate::live_tests::has_text(&shapes, "Kit (Icons/Kit.figcraft) v2"));
+    assert!(crate::live_tests::has_text(&shapes, "Kit (Brand/Kit.bellcraft) v3"));
+    assert!(!crate::live_tests::has_text(&shapes, "Kit (Icons/Kit.bellcraft) v2"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -2,8 +2,8 @@
 
 use base64::Engine as _;
 use craft_svg::tree::Limits;
-use figcraft_doc::Document;
-use figcraft_render::{Pixmap, encode_png, render_node};
+use bellcraft_doc::Document;
+use bellcraft_render::{Pixmap, encode_png, render_node};
 
 use super::{import_svg_with_notes, import_within};
 

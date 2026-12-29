@@ -2,7 +2,7 @@
 //! shape with text `board.shape` places, that a connector attaches to, that saves, syncs in a live
 //! session and draws its own outline.
 
-use figcraft_doc::{BoardItem, BoardShape, NodeId};
+use bellcraft_doc::{BoardItem, BoardShape, NodeId};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -60,8 +60,8 @@ fn a_more_shape_takes_connectors_and_saves() {
     s.execute("transform.move", &json!({"ids": [cloud], "dx": 0, "dy": 300})).unwrap();
     assert!(s.doc().unwrap().world_bounds(c).unwrap().height() > before.height(), "the connector follows the cloud");
 
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (back, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (back, _) = bellcraft_format::load_bytes(&bytes).unwrap();
     for sh in [server, cloud] {
         assert_eq!(back.node(sh).unwrap().board, node(&s, sh).board);
     }
@@ -72,14 +72,14 @@ fn a_more_shape_takes_connectors_and_saves() {
 /// in empty space beside it.
 #[test]
 fn connectors_end_at_the_drawn_outline_of_every_side() {
-    use figcraft_geom::Point;
-    use figcraft_geom::kurbo::ParamCurveNearest;
+    use bellcraft_geom::Point;
+    use bellcraft_geom::kurbo::ParamCurveNearest;
     let mut s = board();
     for (i, b) in BoardShape::MORE.into_iter().enumerate() {
         let (x, y) = (i as f64 * 1000.0, 0.0);
         let sh = id(&s.execute("board.shape", &json!({"shape": b.id(), "x": x, "y": y})).unwrap(), "id");
         let n = node(&s, sh);
-        let outline = figcraft_geom::Affine::translate((x, y)) * b.path(n.width, n.height);
+        let outline = bellcraft_geom::Affine::translate((x, y)) * b.path(n.width, n.height);
         let centre = Point::new(x + n.width / 2.0, y + n.height / 2.0);
         for (side, far) in [("top", (0.0, -600.0)), ("right", (600.0, 0.0)), ("bottom", (0.0, 600.0)), ("left", (-600.0, 0.0))] {
             let to = json!({"x": centre.x + far.0, "y": centre.y + far.1});
@@ -87,7 +87,7 @@ fn connectors_end_at_the_drawn_outline_of_every_side() {
             assert_eq!(connector(&s, c).from.node(), Some(sh));
             let end = crate::board_tests::drawn(&s, c)[0];
             let d = outline.segments().map(|seg| seg.nearest(end, 1e-9).distance_sq).fold(f64::INFINITY, f64::min).sqrt();
-            assert!(d <= figcraft_doc::END_GAP + 5.0, "{} {side}: the line ends {d:.1} from the outline", b.id());
+            assert!(d <= bellcraft_doc::END_GAP + 5.0, "{} {side}: the line ends {d:.1} from the outline", b.id());
         }
     }
 }
@@ -113,7 +113,7 @@ fn a_more_shape_draws_its_inside_lines() {
     let at = |kind: &str, s: &mut Session| id(&s.execute("board.shape", &json!({"shape": kind, "x": 0, "y": 0})).unwrap(), "id");
     let (server, plain) = (at("server", &mut s), at("rectangle", &mut s));
     let doc = s.doc().unwrap();
-    let px = |n| figcraft_render::render_node(doc, n, 1.0).unwrap().data().to_vec();
+    let px = |n| bellcraft_render::render_node(doc, n, 1.0).unwrap().data().to_vec();
     let (a, b) = (px(server), px(plain));
     assert_eq!(a.len(), b.len());
     assert!(a.chunks(4).any(|p| p[3] == 255), "it draws");

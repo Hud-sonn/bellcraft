@@ -13,6 +13,8 @@ pub enum LeftTab {
     Plugins,
     /// The agent's conversation, filling the panel (desktop builds).
     Agent,
+    /// The embedded terminal, filling the panel (desktop builds).
+    Terminal,
     /// The downloaded icon libraries (desktop builds).
     Icons,
     /// More shapes: the sets of board shapes to search and place (on boards).
@@ -32,7 +34,7 @@ pub enum TitleBar {
 }
 
 /// A file being encoded for auto-save: its snapshot and, once done, its bytes.
-pub type AutoSaveEncoding = std::thread::JoinHandle<(figcraft_engine::cmd::file::FileSnapshot, figcraft_engine::Result<Vec<u8>>)>;
+pub type AutoSaveEncoding = std::thread::JoinHandle<(bellcraft_engine::cmd::file::FileSnapshot, bellcraft_engine::Result<Vec<u8>>)>;
 
 /// The side panels' widths: the least and most a drag of their edge gives, what a double-click on
 /// the edge puts back, and how much of the window they leave the canvas. The limits are Figma's,

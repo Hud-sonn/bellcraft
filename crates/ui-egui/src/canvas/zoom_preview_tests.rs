@@ -9,15 +9,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::Session;
-use figcraft_engine::params::id_of;
-use figcraft_render::{View, Work};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::Session;
+use bellcraft_engine::params::id_of;
+use bellcraft_render::{View, Work};
 use serde_json::json;
 use web_time::Instant;
 
 use super::{CanvasState, shows};
-use figcraft_render::Retained;
+use bellcraft_render::Retained;
 
 use crate::render_worker::{
     Done, Inline, Job, PREVIEW_AFTER_MS, PREVIEW_FACTOR, Pixels, Refined, Renders, SETTLE_MS, Worker, better, coarse_view, preview_with, render_now,
@@ -34,7 +34,7 @@ fn whole(d: &Done) -> &egui::ColorImage {
 /// starts bumps the global font generation, and a render kept from before it is stale, so a pan
 /// or an edit meanwhile would redraw in full instead of patching.
 pub(super) fn document() -> (Session, NodeId) {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     for k in 0..12 {
         let k = f64::from(k);
@@ -106,7 +106,7 @@ fn same_pixels(a: &Done, b: &Done) -> bool {
     whole(a).size == whole(b).size && whole(a).pixels == whole(b).pixels
 }
 
-/// The same image up to where render bands meet ([`figcraft_render::Steps`] and the desktop's
+/// The same image up to where render bands meet ([`bellcraft_render::Steps`] and the desktop's
 /// parallel bands cut the view in different places): on each row, under a quarter of a level on
 /// average and at most one pixel in twenty off.
 fn close_pixels(a: &Done, b: &Done) -> bool {
@@ -430,7 +430,7 @@ fn drain(w: &mut Worker) -> Vec<(u64, bool)> {
 
 #[test]
 fn a_highlighter_render_delivered_after_escape_cannot_enter_the_page_cache() {
-    use figcraft_engine::tools::{PointerEvent, PointerKind};
+    use bellcraft_engine::tools::{PointerEvent, PointerKind};
 
     let mut s = Session::new();
     s.execute("file.newBoard", &json!({})).unwrap();
@@ -765,7 +765,7 @@ fn an_edit_while_drawing_shows_in_what_comes() {
 
 #[test]
 fn an_offscreen_scale_while_drawing_updates_geometry_on_the_same_frame() {
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let mut s = Session::new();
     let ids = [-1000, 1000].map(|x| {
         let made = s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -776,7 +776,7 @@ fn an_offscreen_scale_while_drawing_updates_geometry_on_the_same_frame() {
     let before = job(&ds.doc, ds.page, ds.uid, view_at((10.0, 10.0), 1.0, 200, 200));
     let mut r = Renders::default();
     assert!(matches!(r.refine_for(&before, 0.0, None), Refined::More));
-    let hint = figcraft_engine::tools::ScaleHint { gesture: 1, factor: 2.0, pivot: [10.0, 10.0] };
+    let hint = bellcraft_engine::tools::ScaleHint { gesture: 1, factor: 2.0, pivot: [10.0, 10.0] };
     s.execute("transform.scale", &json!({"ids": ids, "factor": hint.factor, "cx": hint.pivot[0], "cy": hint.pivot[1]})).unwrap();
     let scaled = Job { doc: s.ds().unwrap().doc.clone(), scale_hint: Some(hint), ..before.clone() };
     let (d, _) = stepped(&mut r, &scaled);
@@ -1000,7 +1000,7 @@ fn the_colour_read_from_the_canvas_is_the_patched_one() {
     let (red, blue) = (egui::Color32::from_rgb(255, 0, 0), egui::Color32::from_rgb(0, 0, 255));
     let of = Some((1, NodeId(1)));
     let mut canvas = CanvasState { tex_view: Some(view_at((20.0, 15.0), 1.0, 40, 30)), tex_of: of, ..Default::default() };
-    let under = |c: &CanvasState, x: f64, y: f64| c.pixel_under(figcraft_geom::Point::new(x, y), of, egui::Color32::WHITE);
+    let under = |c: &CanvasState, x: f64, y: f64| c.pixel_under(bellcraft_geom::Point::new(x, y), of, egui::Color32::WHITE);
     let filter = egui::TextureOptions::NEAREST;
     canvas.take_pixels(&ctx, Pixels::Whole(egui::ColorImage::filled([40, 30], red)), filter);
     assert_eq!(under(&canvas, 12.5, 8.5), Some(red));

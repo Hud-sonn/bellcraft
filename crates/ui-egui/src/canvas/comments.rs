@@ -6,9 +6,9 @@
 
 use egui::text::{CCursor, CCursorRange, LayoutJob, TextFormat};
 use egui::{Align2, Color32, CornerRadius, Id, Key, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use figcraft_doc::{Comment, Message, NodeId, mention_ranges};
-use figcraft_engine::ToolId;
-use figcraft_engine::cmd::comment::{self as cc, Filter, Query, Sort};
+use bellcraft_doc::{Comment, Message, NodeId, mention_ranges};
+use bellcraft_engine::ToolId;
+use bellcraft_engine::cmd::comment::{self as cc, Filter, Query, Sort};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -142,7 +142,7 @@ struct PinDrag {
 // ---------------------------------------------------------------------------------------------
 // Pure helpers (tested in `comments_tests.rs`).
 
-pub use figcraft_doc::mention_query;
+pub use bellcraft_doc::mention_query;
 
 /// The people (not `me`) whose name, or a word in it, starts with `query` (any case).
 pub fn mention_matches(people: &[String], query: &str, me: &str) -> Vec<String> {
@@ -239,7 +239,7 @@ impl Pin {
             author: c.first.author.clone(),
             resolved: c.resolved,
             unread: c.is_unread(me),
-            mine: figcraft_doc::is_user(&c.first.author, me, legacy_user),
+            mine: bellcraft_doc::is_user(&c.first.author, me, legacy_user),
             at,
             area: None,
         }
@@ -368,7 +368,7 @@ fn paint_pin(painter: &egui::Painter, r: Rect, p: &Pin, hot: bool) {
     painter.rect_stroke(r, BUBBLE, Stroke::new(1.0, Color32::from_black_alpha(30)), StrokeKind::Inside);
     let fill = if p.resolved { Color32::from_gray(150) } else { author_color(&p.author) };
     painter.circle_filled(r.center(), 11.0, fill);
-    painter.text(r.center(), Align2::CENTER_CENTER, figcraft_engine::live::initials(&p.author), semibold(9.0), Color32::WHITE);
+    painter.text(r.center(), Align2::CENTER_CENTER, bellcraft_engine::live::initials(&p.author), semibold(9.0), Color32::WHITE);
     if p.unread {
         let c = r.right_top() + vec2(-2.0, 2.0);
         painter.circle_filled(c, 4.5, Color32::WHITE);
@@ -1329,12 +1329,12 @@ pub fn presenter_panel(app: &mut FigApp, ui: &mut Ui, frames: &[NodeId]) -> Opti
 
 /// The screen a thread is on in the presenter: the frame its layer is in, else the frame under its
 /// pin, past any sections around it (the editor's list groups it by the section instead).
-pub(crate) fn screen_of(doc: &figcraft_doc::Document, c: &Comment) -> Option<NodeId> {
+pub(crate) fn screen_of(doc: &bellcraft_doc::Document, c: &Comment) -> Option<NodeId> {
     if let Some(f) = c.anchor.filter(|a| doc.contains(*a)).and_then(|a| doc.top_level_frame(a)) {
         return Some(f);
     }
     let top = cc::frame_of(doc, c)?;
-    if !doc.node(top).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Section { .. })) {
+    if !doc.node(top).is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::Section { .. })) {
         return Some(top);
     }
     let (x, y) = c.position(doc);
@@ -1344,19 +1344,19 @@ pub(crate) fn screen_of(doc: &figcraft_doc::Document, c: &Comment) -> Option<Nod
         .into_iter()
         .rev()
         .filter(|f| frames.contains(f))
-        .find(|f| doc.node(*f).is_some_and(|n| n.visible) && doc.world_bounds(*f).is_some_and(|b| b.contains(figcraft_geom::Point::new(x, y))))
+        .find(|f| doc.node(*f).is_some_and(|n| n.visible) && doc.world_bounds(*f).is_some_and(|b| b.contains(bellcraft_geom::Point::new(x, y))))
 }
 
 /// The frame a thread's row names: in the presenter the screen it is on (a frame inside a section,
 /// not the section), in the editor its top-level frame or section.
-pub(crate) fn row_frame_name(doc: &figcraft_doc::Document, c: &Comment, presenter: bool) -> Option<String> {
+pub(crate) fn row_frame_name(doc: &bellcraft_doc::Document, c: &Comment, presenter: bool) -> Option<String> {
     let on = if presenter { screen_of(doc, c) } else { cc::frame_of(doc, c) };
     on.and_then(|f| doc.node(f)).map(|n| n.name.clone())
 }
 
 /// The presenter's search: `search` (any case, empty matches all) in a message, an author or the
 /// name of the screen the thread's row names.
-pub(crate) fn presenter_matches(doc: &figcraft_doc::Document, c: &Comment, search: &str) -> bool {
+pub(crate) fn presenter_matches(doc: &bellcraft_doc::Document, c: &Comment, search: &str) -> bool {
     let needle = search.trim().to_lowercase();
     let has = |s: &str| s.to_lowercase().contains(&needle);
     needle.is_empty() || c.messages().any(|m| has(&m.text) || has(&m.author)) || row_frame_name(doc, c, true).is_some_and(|n| has(&n))

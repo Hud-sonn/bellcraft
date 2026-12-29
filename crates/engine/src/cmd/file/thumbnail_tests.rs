@@ -1,6 +1,6 @@
 use super::*;
-use figcraft_color::{Color, Paint};
-use figcraft_geom::Affine;
+use bellcraft_color::{Color, Paint};
+use bellcraft_geom::Affine;
 
 const RED: Color = Color::from_rgb8_const(255, 0, 0);
 const GREEN: Color = Color::from_rgb8_const(0, 255, 0);
@@ -60,7 +60,7 @@ fn invalid_flags_and_non_frames_keep_the_default_thumbnail() {
     let (mut s, cover, wide) = scene();
     let default = thumbnail(s.doc().unwrap()).unwrap();
     for value in ["false", "TRUE", ""] {
-        s.doc_mut().unwrap().get_mut(cover).unwrap().plugin_data.insert("figcraft.thumbnail".into(), value.into());
+        s.doc_mut().unwrap().get_mut(cover).unwrap().plugin_data.insert("bellcraft.thumbnail".into(), value.into());
         assert_eq!(thumbnail(s.doc().unwrap()).unwrap(), default, "flag {value:?}");
     }
     choose(&mut s, wide);
@@ -99,7 +99,7 @@ fn a_chosen_board_section_is_the_cover_until_it_is_deleted() {
     assert!(cover.pixels().any(|p| p.0 == [0, 0, 255, 255]));
     assert!(!cover.pixels().any(|p| p.0 == [255, 0, 0, 255]), "the other section is left out");
     let native = file_bytes(s.ds().unwrap()).unwrap();
-    let embedded = figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
+    let embedded = bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
     assert_eq!(image::load_from_memory(&embedded).unwrap().to_rgba8(), cover, "the saved file embeds the cover");
     s.doc_mut().unwrap().remove(second).unwrap();
     assert_ne!(overview, cover);
@@ -120,13 +120,13 @@ fn a_copy_of_the_cover_section_is_not_the_cover() {
     let mut s = Session::with_document(doc);
     choose(&mut s, second);
     let cover = picture(s.doc().unwrap());
-    let (reopened, _) = figcraft_format::load_bytes(&file_bytes(s.ds().unwrap()).unwrap()).unwrap();
+    let (reopened, _) = bellcraft_format::load_bytes(&file_bytes(s.ds().unwrap()).unwrap()).unwrap();
     assert_eq!(picture(&reopened), cover, "the choice survives saving and opening");
     s.execute("edit.duplicate", &json!({"ids": [second]})).unwrap();
     s.doc_mut().unwrap().remove(second).unwrap();
     assert!(s.execute("object.restoreThumbnail", &json!({})).is_err(), "a copy has no custom cover to restore");
     let native = file_bytes(s.ds().unwrap()).unwrap();
-    let embedded = figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
+    let embedded = bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
     let saved = image::load_from_memory(&embedded).unwrap().to_rgba8();
     assert_ne!(saved, cover);
     assert!(saved.pixels().any(|p| p.0 == [255, 0, 0, 255]), "the overview shows the remaining sections");
@@ -157,7 +157,7 @@ fn a_cover_section_pasted_into_another_board_under_the_same_id_is_not_its_cover(
     assert_eq!(pasted, second);
     let mut s = Session::with_document(dest);
     let native = file_bytes(s.ds().unwrap()).unwrap();
-    let embedded = figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
+    let embedded = bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(native)).unwrap();
     let saved = image::load_from_memory(&embedded).unwrap().to_rgba8();
     assert!(saved.pixels().any(|p| p.0 == [0, 255, 0, 255]), "the destination's own section is in the overview");
     assert!(saved.pixels().any(|p| p.0 == [0, 0, 255, 255]), "and so is the pasted one");
@@ -176,9 +176,9 @@ fn a_design_file_refuses_a_section_cover_and_keeps_its_frame() {
     assert!(s.execute("object.setThumbnail", &json!({"id": section})).is_err());
     assert_eq!(thumbnail(s.doc().unwrap()).unwrap(), chosen, "the frame stays the cover");
     let doc = s.doc_mut().unwrap();
-    doc.get_mut(cover).unwrap().plugin_data.remove("figcraft.thumbnail");
+    doc.get_mut(cover).unwrap().plugin_data.remove("bellcraft.thumbnail");
     let default = thumbnail(doc).unwrap();
-    doc.get_mut(section).unwrap().plugin_data.insert("figcraft.thumbnail".into(), "true".into());
+    doc.get_mut(section).unwrap().plugin_data.insert("bellcraft.thumbnail".into(), "true".into());
     assert_eq!(thumbnail(doc).unwrap(), default, "a flagged section is no cover in a design file");
 }
 
@@ -255,9 +255,9 @@ fn restoring_the_default_thumbnail_keeps_the_frame_and_undoes() {
     assert_ne!(custom, default);
     s.execute("object.restoreThumbnail", &json!({})).unwrap();
     let saved = file_bytes(s.ds().unwrap()).unwrap();
-    let png = figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(&saved)).unwrap();
+    let png = bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(&saved)).unwrap();
     assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8(), default, "the saved cover is the first page");
-    let (reopened, _) = super::load::load_bytes(&saved, "cover.figcraft").unwrap();
+    let (reopened, _) = super::load::load_bytes(&saved, "cover.bellcraft").unwrap();
     assert!(reopened.node(cover).is_some_and(|n| n.name == "Cover"), "the chosen frame stays in the file");
     assert_eq!(picture(&reopened), default);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -275,7 +275,7 @@ fn native_save_and_fig_export_embed_the_same_chosen_thumbnail() {
     let native = file_bytes(s.ds().unwrap()).unwrap();
     let (fig, _) = super::export::fig_bytes(s.doc().unwrap()).unwrap();
     for bytes in [native, fig] {
-        let png = figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(bytes)).unwrap();
+        let png = bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(bytes)).unwrap();
         let actual = image::load_from_memory(&png).unwrap().to_rgba8();
         assert_eq!(actual.dimensions(), (200, 200));
         assert_eq!(actual, expected);

@@ -12,9 +12,9 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{BoardItem, Document, Node, NodeId, NodeKind, Sizing, StackLayout, TextAlignH, TextAutoResize, TextData};
-use figcraft_geom::{Affine, Point};
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{BoardItem, Document, Node, NodeId, NodeKind, Sizing, StackLayout, TextAlignH, TextAutoResize, TextData};
+use bellcraft_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use super::items::add;
@@ -167,7 +167,7 @@ fn set_badge(doc: &mut Document, stack: NodeId, count: usize, size: (f64, f64)) 
     {
         td.characters = count;
     }
-    let (tw, th) = doc.node(text).and_then(figcraft_text::auto_size).unwrap_or((BADGE_TEXT, BADGE_TEXT * 1.2));
+    let (tw, th) = doc.node(text).and_then(bellcraft_text::auto_size).unwrap_or((BADGE_TEXT, BADGE_TEXT * 1.2));
     let h = th + 2.0 * BADGE_PAD.1;
     let w = (tw + 2.0 * BADGE_PAD.0).max(h);
     resize(doc, text, (tw, th));

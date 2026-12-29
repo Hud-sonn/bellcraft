@@ -461,11 +461,11 @@ mod tests {
 
     #[test]
     fn a_reverted_file_stays_in_its_group() {
-        let dir = std::env::temp_dir().join(format!("figcraft-tab-group-revert-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-tab-group-revert-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = session(3);
         s.execute("doc.switch", &json!({"index": 1})).unwrap();
-        s.execute("file.saveAs", &json!({"path": dir.join("a.figcraft").to_string_lossy()})).unwrap();
+        s.execute("file.saveAs", &json!({"path": dir.join("a.bellcraft").to_string_lossy()})).unwrap();
         let id = s.execute("tabGroup.create", &json!({"tabs": [1, 2]})).unwrap()["id"].as_u64().unwrap();
         s.execute("doc.switch", &json!({"index": 1})).unwrap();
         s.execute("page.add", &json!({"name": "Unsaved"})).unwrap();

@@ -32,9 +32,9 @@ pub(super) fn spawn(name: &str, f: impl FnOnce() + Send + 'static) -> io::Result
     std::thread::Builder::new().name(name.to_string()).spawn(f)
 }
 
-/// A name others may see ([`figcraft_collab::clean_name`]), at most [`MAX_NAME`] characters.
+/// A name others may see ([`bellcraft_collab::clean_name`]), at most [`MAX_NAME`] characters.
 pub(crate) fn clean_name(s: &str) -> String {
-    figcraft_collab::clean_name(s, MAX_NAME)
+    bellcraft_collab::clean_name(s, MAX_NAME)
 }
 
 /// A running hub: its listener, connections and hub thread. Dropping it stops it.
@@ -353,8 +353,8 @@ mod tests {
     /// handshakes: past it, a further connection is closed at once, while most connections are free.
     #[test]
     fn unfinished_handshakes_count_against_their_address() {
-        use figcraft_collab::Client;
-        use figcraft_collab::message::{self, ServerMsg};
+        use bellcraft_collab::Client;
+        use bellcraft_collab::message::{self, ServerMsg};
         use std::io::Read;
         use std::net::TcpStream;
         use tungstenite::{Bytes, Message};
@@ -404,9 +404,9 @@ mod tests {
         }
 
         fn open(&mut self, _file: &str) -> Result<Server, String> {
-            let mut doc = figcraft_doc::Document::new("File");
+            let mut doc = bellcraft_doc::Document::new("File");
             doc.repair();
-            Ok(Server::new(doc, "", figcraft_collab::Limits::default()))
+            Ok(Server::new(doc, "", bellcraft_collab::Limits::default()))
         }
 
         fn closing(&self) -> Closing {
@@ -419,8 +419,8 @@ mod tests {
     /// connections may start their handshakes.
     #[test]
     fn a_finished_handshake_frees_its_place_at_once() {
-        use figcraft_collab::Client;
-        use figcraft_collab::message::{self, ServerMsg};
+        use bellcraft_collab::Client;
+        use bellcraft_collab::message::{self, ServerMsg};
         use std::net::TcpStream;
         use tungstenite::{Bytes, Message};
 

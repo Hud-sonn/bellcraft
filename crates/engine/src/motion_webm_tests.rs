@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use base64::Engine as _;
-use figcraft_doc::anim::motion::AnimValue;
-use figcraft_format::video::{Clip, Player};
-use figcraft_geom::Vec2;
+use bellcraft_doc::anim::motion::AnimValue;
+use bellcraft_format::video::{Clip, Player};
+use bellcraft_geom::Vec2;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -55,7 +55,7 @@ fn a_moving_rectangle_exports_as_a_webm_of_every_frame() {
 }
 
 /// The loudest sample of `sound` between `from` and `to` ms.
-fn loudest(sound: &figcraft_format::audio::Sound, from: f64, to: f64) -> f32 {
+fn loudest(sound: &bellcraft_format::audio::Sound, from: f64, to: f64) -> f32 {
     let at = |ms: f64| (ms * f64::from(sound.rate) / 1000.0) as usize;
     sound.frames[at(from).min(sound.frames.len())..at(to).min(sound.frames.len())].iter().fold(0.0f32, |m, [l, r]| m.max(l.abs()).max(r.abs()))
 }
@@ -67,7 +67,7 @@ fn a_trimmed_audio_track_plays_in_the_video_where_it_sits_on_the_timeline() {
     let silent = ex(&mut s, "motion.export", json!({"node": id, "format": "mp4"}));
     assert!(silent.get("warnings").is_none(), "a page without audio answers as it did: {silent}");
     // Half a second of silence, then the tone: a trim from 500 ms plays the tone, the file's start silence.
-    let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav_after(500, 1500, 8000));
+    let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav_after(500, 1500, 8000));
     let track = ex(&mut s, "motion.audio", json!({"data": wav}))["id"].clone();
     // 200 ms of the file, from 500 ms into it, plays from 200 ms on the 500 ms timeline.
     ex(&mut s, "motion.audioUpdate", json!({"id": track, "start": 200, "trimIn": 500, "trimOut": 700}));
@@ -79,7 +79,7 @@ fn a_trimmed_audio_track_plays_in_the_video_where_it_sits_on_the_timeline() {
         let bytes = base64::engine::general_purpose::STANDARD.decode(out["data"].as_str().expect("data")).expect("base64");
         let mut p = Player::new(Clip::open(Arc::new(bytes.clone())).expect("a video the reader plays")).expect("a player");
         assert!(p.frame_at(0.0).is_some(), "{format}: the pictures still play");
-        let sound = figcraft_format::audio::decode(&bytes, usize::MAX, &std::sync::atomic::AtomicBool::new(false)).expect("the video's sound");
+        let sound = bellcraft_format::audio::decode(&bytes, usize::MAX, &std::sync::atomic::AtomicBool::new(false)).expect("the video's sound");
         // Not a sample past the timeline's end: the encoder's priming and padding are both cut.
         let timeline = sound.rate as usize / 2;
         assert_eq!(sound.frames.len(), timeline, "{format}: the sound lasts exactly as long as the timeline (at {} Hz)", sound.rate);
@@ -157,7 +157,7 @@ fn a_silent_video_at_a_chosen_rate_ends_with_the_timeline() {
 #[test]
 fn picture_and_sound_end_together_between_frame_boundaries() {
     let (mut s, id) = moving_rectangle();
-    let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(1000, 8000));
+    let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(1000, 8000));
     ex(&mut s, "motion.audio", json!({"data": wav}));
     // 380 ms at 24 frames a second: ten frames, the last cut short. 317 ms at 60: twenty frames,
     // the last a third of a millisecond, which must keep a duration of its own (a frame without one
@@ -171,7 +171,7 @@ fn picture_and_sound_end_together_between_frame_boundaries() {
             let end = f64::from(ms) / 1000.0;
             assert!((picture - end).abs() < 0.001, "{format} at {fps} fps: the picture ends with the timeline: {picture} s, not {end} s");
             let go = std::sync::atomic::AtomicBool::new(false);
-            let sound = figcraft_format::audio::decode(&bytes, usize::MAX, &go).expect("the video's sound");
+            let sound = bellcraft_format::audio::decode(&bytes, usize::MAX, &go).expect("the video's sound");
             assert_eq!(sound.frames.len(), sound.rate as usize * ms as usize / 1000, "{format} at {fps} fps: the sound ends with it too");
         }
     }
@@ -180,7 +180,7 @@ fn picture_and_sound_end_together_between_frame_boundaries() {
 #[test]
 fn a_track_whose_file_cant_be_read_is_left_out_and_named() {
     let (mut s, id) = moving_rectangle();
-    let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(300, 8000));
+    let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(300, 8000));
     let added = ex(&mut s, "motion.audio", json!({"data": wav, "name": "Tune.wav"}));
     // The file goes missing from the document (a hand-edited file, say).
     s.doc_mut().expect("doc").images.remove(added["source"].as_str().expect("source"));
@@ -198,7 +198,7 @@ fn an_odd_sized_export_reports_the_size_it_encoded() {
     let out = ex(&mut s, "motion.export", json!({"node": id, "format": "webm"}));
     let bytes = base64::engine::general_purpose::STANDARD.decode(out["data"].as_str().expect("data")).expect("base64");
     let reported = (out["width"].as_u64().expect("width") as u32, out["height"].as_u64().expect("height") as u32);
-    assert_eq!(figcraft_format::video::size(&bytes), Some(reported), "the result names the video's own size");
+    assert_eq!(bellcraft_format::video::size(&bytes), Some(reported), "the result names the video's own size");
     assert!(reported.0 > 21 && reported.1 > 13, "odd sides are encoded a pixel larger: {reported:?}");
 }
 

@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use base64::Engine as _;
-use figcraft_doc::{BoardItem, Document, End, ImageData, Node, NodeId, NodeKind};
+use bellcraft_doc::{BoardItem, Document, End, ImageData, Node, NodeId, NodeKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -233,7 +233,7 @@ fn change(s: &mut Session, mut change: impl FnMut(Vec<Value>) -> Result<Vec<Valu
 }
 
 /// A preview of your template `name`: a board with it at the page's origin and nothing else.
-pub fn preview(s: &Session, name: &str) -> Result<figcraft_doc::Document> {
+pub fn preview(s: &Session, name: &str) -> Result<bellcraft_doc::Document> {
     let mut p = Session::new();
     p.prefs.board_templates = index(&s.prefs.board_templates, name).and_then(|i| s.prefs.board_templates.get(i)).cloned().into_iter().collect();
     p.execute("file.newBoard", &json!({"name": name}))?;
@@ -270,7 +270,7 @@ pub(crate) fn place(
     }
     // Pasted from no open file (no file has this id): copies, joined among themselves.
     let clip =
-        Clipboard { nodes: layers, images, bounds: Some(figcraft_geom::Rect::new(x0, y0, x1, y1)), source_doc: u64::MAX, ..Default::default() };
+        Clipboard { nodes: layers, images, bounds: Some(bellcraft_geom::Rect::new(x0, y0, x1, y1)), source_doc: u64::MAX, ..Default::default() };
     let kept = std::mem::replace(&mut s.clipboard, clip);
     let placed = s.page().and_then(|page| crate::cmd::edit::paste_into(s, page, Some(at)));
     s.clipboard = kept;
@@ -455,7 +455,7 @@ fn image_keys<'a>(doc: &'a Document, layers: &[NodeId]) -> BTreeSet<&'a str> {
         .filter_map(|x| doc.node(x))
         .flat_map(|n| n.fills.iter().chain(&n.strokes))
         .filter_map(|p| match &p.kind {
-            figcraft_color::PaintKind::Image(img) => Some(img.image.as_str()),
+            bellcraft_color::PaintKind::Image(img) => Some(img.image.as_str()),
             _ => None,
         })
         .collect()

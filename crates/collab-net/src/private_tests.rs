@@ -4,10 +4,10 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use figcraft_collab::Limits;
-use figcraft_collab::message::{Access, Resume};
-use figcraft_doc::Document;
-use figcraft_engine::live::{Event, Knock, Status};
+use bellcraft_collab::Limits;
+use bellcraft_collab::message::{Access, Resume};
+use bellcraft_doc::Document;
+use bellcraft_engine::live::{Event, Knock, Status};
 
 use crate::guest::{Guest, GuestConfig};
 use crate::host::{Host, HostConfig};
@@ -60,7 +60,7 @@ pub(crate) fn waiting(e: &[Event]) -> &[Knock] {
 }
 
 pub(crate) fn welcomes(e: &[Event]) -> usize {
-    e.iter().filter(|e| matches!(e, Event::Sync(figcraft_collab::message::ServerMsg::Welcome { .. }))).count()
+    e.iter().filter(|e| matches!(e, Event::Sync(bellcraft_collab::message::ServerMsg::Welcome { .. }))).count()
 }
 
 pub(crate) fn failed(e: &[Event]) -> bool {
@@ -146,7 +146,7 @@ fn a_dropped_guest_comes_back_without_asking_and_nobody_else_with_their_invite()
     assert_eq!(ap.me(), me);
     // Someone with the link who claims to be them, without the secret their welcome carried.
     let session = ap.events.iter().find_map(|e| match e {
-        Event::Sync(figcraft_collab::message::ServerMsg::Welcome { session, .. }) => Some(*session),
+        Event::Sync(bellcraft_collab::message::ServerMsg::Welcome { session, .. }) => Some(*session),
         _ => None,
     });
     let resume = Some(Resume { session: session.unwrap(), client_id: me, seq: 0, secret: 1 });
@@ -228,7 +228,7 @@ fn an_invite_the_lobby_has_no_room_for_isnt_handed_out() {
 /// another is told once the session is over: the link, which outlives the session, hands on both.
 #[test]
 fn a_port_the_router_kept_is_told_through_stop_sharing() {
-    use figcraft_engine::live::{Bind, HostOptions, LiveLink, NO_SESSION};
+    use bellcraft_engine::live::{Bind, HostOptions, LiveLink, NO_SESSION};
 
     use crate::portmap::Report;
 

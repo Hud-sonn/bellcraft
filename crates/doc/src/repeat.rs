@@ -5,8 +5,8 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::TAU;
 
-use figcraft_color::{Paint, PaintKind};
-use figcraft_geom::{Affine, Point, Vec2};
+use bellcraft_color::{Paint, PaintKind};
+use bellcraft_geom::{Affine, Point, Vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::{DocError, DocResult, Document, EffectKind, GrainAnchor, Node, NodeId, NodeKind};
@@ -384,7 +384,7 @@ impl Document {
 }
 
 /// Whether removing a layer from `parent` in `doc` would leave a group, frame, component or
-/// instance without layers, which changes its outline (see `figcraft_render::subtree_outline`).
+/// instance without layers, which changes its outline (see `bellcraft_render::subtree_outline`).
 fn left_empty(doc: &Document, parent: NodeId) -> bool {
     doc.node(parent).is_some_and(|p| {
         p.children.len() == 1 && matches!(p.kind, NodeKind::Group | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. })

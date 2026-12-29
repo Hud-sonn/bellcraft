@@ -3,8 +3,8 @@
 //! Escape.
 
 use egui::{Key, pos2};
-use figcraft_engine::Session;
-use figcraft_engine::branches::Side;
+use bellcraft_engine::Session;
+use bellcraft_engine::branches::Side;
 use serde_json::json;
 
 use crate::present_tests::{Ui, id};

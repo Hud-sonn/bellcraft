@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::{Document, NodeId};
 use serde_json::json;
 
 use crate::Session;
@@ -9,7 +9,7 @@ use crate::live_tests::{Script, info, push, serve_as, session};
 use crate::params::id_of;
 
 const TOKEN: &str = "s3cr3t-view-token";
-const LINK: &str = "figcraft://join?host=a:1&file=f&token=s3cr3t-view-token";
+const LINK: &str = "bellcraft://join?host=a:1&file=f&token=s3cr3t-view-token";
 
 fn placed() -> (Session, Arc<Mutex<Script>>, Document, NodeId) {
     let mut source = Session::new();

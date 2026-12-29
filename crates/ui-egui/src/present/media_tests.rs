@@ -2,9 +2,9 @@
 //! video triggers, on the harness's clock (a frame is 1/60 s; the test clip is 0.3 s long).
 
 use egui::{Key, pos2};
-use figcraft_color::{ImageScaleMode, Paint};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_color::{ImageScaleMode, Paint};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::{Ui as Harness, id};
@@ -16,7 +16,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 /// Screen A holding a video layer with playback `options` and `interactions` (trigger, action) on
 /// it, and screen B; A presented. An action's `dest` is "video" or "B".
 fn presented(options: Value, interactions: &[(Value, Value)]) -> Harness {
-    presented_clip(figcraft_format::video::test_clip(&[30, 220, 120]).unwrap(), options, interactions)
+    presented_clip(bellcraft_format::video::test_clip(&[30, 220, 120]).unwrap(), options, interactions)
 }
 
 /// [`presented`], the video layer filled with the video file `bytes`.
@@ -26,7 +26,7 @@ fn presented_clip(bytes: Vec<u8>, options: Value, interactions: &[(Value, Value)
     let b = id(&ex(&mut s, "frame.create", json!({"x": 400, "y": 0, "width": 300, "height": 400, "name": "B"})));
     let video = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": a})));
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = figcraft_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = bellcraft_format::add_image(doc, bytes).unwrap();
     doc.get_mut(video).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     let mut p = options;
     p["id"] = json!(video);
@@ -146,7 +146,7 @@ fn play_until(u: &mut Harness, lo: f64, hi: f64) {
 #[test]
 fn a_vp8_webm_fill_plays_by_its_options() {
     // Three frames 0.1 s apart: dark, light, mid grey; 0.3 s in all.
-    let vp8 = || figcraft_format::video::test_vp8_webm(&[30, 220, 120]).unwrap();
+    let vp8 = || bellcraft_format::video::test_vp8_webm(&[30, 220, 120]).unwrap();
     let (dark, light, mid) = (|g: u8| g < 80, |g: u8| g > 170, |g: u8| (80..=170).contains(&g));
     // Defaults: it plays from the start, muted, through its frames and round to the first again.
     let mut u = presented_clip(vp8(), json!({}), &[]);
@@ -238,8 +238,8 @@ fn imported(interactions: Value) -> Harness {
             {"id": "1:3", "name": "B", "type": "FRAME", "relativeTransform": at(400.0), "size": {"x": 300, "y": 400}}
         ]}
     ]}});
-    let images = |r: &str| if r == "clip" { figcraft_format::video::test_clip(&[30, 220, 120]) } else { None };
-    let (doc, warnings) = figcraft_format::rest::import(&file, &images).unwrap();
+    let images = |r: &str| if r == "clip" { bellcraft_format::video::test_clip(&[30, 220, 120]) } else { None };
+    let (doc, warnings) = bellcraft_format::rest::import(&file, &images).unwrap();
     assert!(!warnings.iter().any(|w| w.contains("video")), "{warnings:?}");
     let a = doc.nodes().find(|n| n.name == "A").unwrap().id;
     let mut u = Harness::new(Session::with_document(doc));
@@ -308,12 +308,12 @@ fn with_overlay(on_a: &[(Value, Value)], on_o: &[(Value, Value)]) -> (Harness, N
     let mut s = Session::new();
     let frame = |s: &mut Session, x: i32, name: &str| id(&ex(s, "frame.create", json!({"x": x, "y": 0, "width": 300, "height": 400, "name": name})));
     let (a, b, o) = (frame(&mut s, 0, "A"), frame(&mut s, 400, "B"), frame(&mut s, 800, "O"));
-    let bytes = figcraft_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = bellcraft_format::video::test_clip(&[30, 220, 120]).unwrap();
     let mut videos = Vec::new();
     for parent in [a, o] {
         let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": parent})));
         let doc = s.doc_mut().unwrap();
-        let (hash, ..) = figcraft_format::add_image(doc, bytes.clone()).unwrap();
+        let (hash, ..) = bellcraft_format::add_image(doc, bytes.clone()).unwrap();
         doc.get_mut(v).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
         ex(&mut s, "proto.videoPlayback", json!({"id": v, "loop": false}));
         videos.push(v);
@@ -381,7 +381,7 @@ fn each_video_fill_of_a_layer_plays_by_its_own_options() {
     let a = id(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "A"})));
     let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": a})));
     let doc = s.doc_mut().unwrap();
-    let mut clip = |lumas: &[u8]| figcraft_format::add_image(doc, figcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
+    let mut clip = |lumas: &[u8]| bellcraft_format::add_image(doc, bellcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
     let (first, second) = (clip(&[30, 220, 120]), clip(&[200, 40, 90]));
     doc.get_mut(v).unwrap().fills = vec![Paint::image(first, ImageScaleMode::Fill), Paint::image(second, ImageScaleMode::Fill)];
     ex(&mut s, "proto.videoPlayback", json!({"id": v, "index": 0, "loop": false}));
@@ -422,7 +422,7 @@ fn muting_a_layer_leaves_each_video_fill_playing_by_its_own_options() {
     let a = id(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "A"})));
     let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64, "parent": a})));
     let doc = s.doc_mut().unwrap();
-    let mut clip = |lumas: &[u8]| figcraft_format::add_image(doc, figcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
+    let mut clip = |lumas: &[u8]| bellcraft_format::add_image(doc, bellcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
     let (first, second) = (clip(&[30, 220, 120]), clip(&[200, 40, 90]));
     doc.get_mut(v).unwrap().fills = vec![Paint::image(first, ImageScaleMode::Fill), Paint::image(second, ImageScaleMode::Fill)];
     ex(&mut s, "proto.videoPlayback", json!({"id": v, "index": 1, "autoplay": false}));
@@ -455,9 +455,9 @@ fn muting_a_layer_leaves_each_video_fill_playing_by_its_own_options() {
 fn the_prototype_tabs_checkboxes_set_the_playback_options() {
     let mut s = Session::new();
     let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64})));
-    let bytes = figcraft_format::video::test_clip(&[30, 220, 120]).unwrap();
+    let bytes = bellcraft_format::video::test_clip(&[30, 220, 120]).unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, ..) = figcraft_format::add_image(doc, bytes).unwrap();
+    let (hash, ..) = bellcraft_format::add_image(doc, bytes).unwrap();
     doc.get_mut(v).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Fill)];
     let mut u = Harness::new(s);
     u.run("select.set", json!({"ids": [v]}));
@@ -486,7 +486,7 @@ fn a_layer_with_two_video_fills_shows_options_for_each() {
     let mut s = Session::new();
     let v = id(&ex(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 64, "height": 64})));
     let doc = s.doc_mut().unwrap();
-    let mut clip = |lumas: &[u8]| figcraft_format::add_image(doc, figcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
+    let mut clip = |lumas: &[u8]| bellcraft_format::add_image(doc, bellcraft_format::video::test_clip(lumas).unwrap()).unwrap().0;
     let (first, second) = (clip(&[30, 220, 120]), clip(&[200, 40, 90]));
     doc.get_mut(v).unwrap().fills = vec![Paint::image(first, ImageScaleMode::Fill), Paint::image(second, ImageScaleMode::Fill)];
     let mut u = Harness::new(s);

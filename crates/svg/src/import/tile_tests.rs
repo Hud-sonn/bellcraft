@@ -2,9 +2,9 @@
 //! import's layer budget.
 
 use base64::Engine as _;
-use figcraft_color::{Paint, PaintKind};
-use figcraft_doc::{Document, NodeKind};
-use figcraft_geom::Affine;
+use bellcraft_color::{Paint, PaintKind};
+use bellcraft_doc::{Document, NodeKind};
+use bellcraft_geom::Affine;
 
 use super::paint::contents;
 use super::{Ctx, MAX_HASH_WORK, MAX_NODES, MAX_TILE_PIXELS, children, import_svg_with_notes};
@@ -223,9 +223,9 @@ fn a_filled_tile_of_fractional_size_repeats_without_seams() {
     let mut d = Document::new("seams");
     let page = d.first_page().unwrap();
     let frame = import_svg_with_notes(&mut d, data.as_bytes(), page, 0.0, 0.0, "x").unwrap().frame;
-    let view = figcraft_render::View { origin: (0.0, 0.0), scale: 4.0, width: 200, height: 200 };
-    let mut pix = figcraft_render::Pixmap::new(200, 200).unwrap();
-    figcraft_render::render_nodes_into(&d, &[frame], &view, &mut pix);
+    let view = bellcraft_render::View { origin: (0.0, 0.0), scale: 4.0, width: 200, height: 200 };
+    let mut pix = bellcraft_render::Pixmap::new(200, 200).unwrap();
+    bellcraft_render::render_nodes_into(&d, &[frame], &view, &mut pix);
     // Well inside the filled shape, across some fifty repeats each way.
     let clear = (8..192).flat_map(|y| (8..192).map(move |x| (x, y))).find(|&(x, y)| pix.pixel(x, y).is_none_or(|p| p.alpha() < 250));
     assert_eq!(clear, None, "a see-through pixel between tiles");

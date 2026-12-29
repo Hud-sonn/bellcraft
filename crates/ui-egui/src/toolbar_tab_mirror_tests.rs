@@ -6,7 +6,7 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Pos2, RawInput, Rect, ViewportId, ViewportInfo, pos2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -189,7 +189,7 @@ fn the_toolbar_reaches_over_the_sidebars() {
         u.button(at, true);
         u.button(at, false);
         u.frame(vec![]);
-        assert_ne!(u.app.session.tool.tool, figcraft_engine::ToolId::Move, "mirrored: {mirrored}, the click on {label} at {at:?} picked it");
+        assert_ne!(u.app.session.tool.tool, bellcraft_engine::ToolId::Move, "mirrored: {mirrored}, the click on {label} at {at:?} picked it");
         // The sidebar's edge stops above the pill: a drag across the pill there sizes no sidebar.
         let widths = (u.app.ui.left_width, u.app.ui.right_width);
         let edge = pos2(canvas.min.x, at.y);
@@ -317,7 +317,7 @@ fn the_agent_composers_send_and_stop_take_the_click_beside_the_toolbar() {
     let base = endpoint.url.clone();
     let (mut u, bar) = sidebar_under_the_toolbar(Session::new(), |app| {
         app.ui.left_tab = crate::LeftTab::Agent;
-        let mut p = figcraft_agent::Provider::new("Local", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+        let mut p = bellcraft_agent::Provider::new("Local", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
         p.model = "m".into();
         p.api_key = "k".into();
         app.chat.agents.providers = vec![p];

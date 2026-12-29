@@ -1,13 +1,13 @@
 //! Dev Mode "Compare changes": what changed in a ready-for-dev or completed frame or section since
 //! it was marked, or in any frame or section since a saved version. The document keeps a snapshot
-//! of a marked layer from just before its first change ([`figcraft_doc::handoff`]); this compares
+//! of a marked layer from just before its first change ([`bellcraft_doc::handoff`]); this compares
 //! it (or the layer in the version) with the layer as it is now, layer by layer
 //! (matched by id): layers added and removed, and for the others their properties formatted the
 //! way Inspect shows them (`width 120 → 136`, `fill #FF0000 → #E03030`).
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, MAX_SNAPSHOT_NODES, Node, NodeId, NodeKind};
+use bellcraft_doc::{Document, MAX_SNAPSHOT_NODES, Node, NodeId, NodeKind};
 use serde::Serialize;
 
 use crate::devinspect::{Prop, Section, properties};
@@ -125,7 +125,7 @@ pub fn compare(doc: &Document, id: NodeId) -> Comparison {
 
 /// Saved version indices for a layer's history, oldest first. Keep the baseline and both
 /// sides of an unreadable snapshot, where a change cannot be ruled out.
-pub fn focused_versions(versions: &[figcraft_format::Version], id: NodeId) -> impl Iterator<Item = usize> + '_ {
+pub fn focused_versions(versions: &[bellcraft_format::Version], id: NodeId) -> impl Iterator<Item = usize> + '_ {
     let mut previous = None;
     versions.iter().enumerate().filter_map(move |(i, version)| {
         let doc = version.document().ok();

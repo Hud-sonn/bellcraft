@@ -22,7 +22,7 @@ impl Output {
         let (ready_tx, ready_rx) = mpsc::channel();
         let (stop_tx, stop_rx) = mpsc::channel::<()>();
         std::thread::Builder::new()
-            .name("figcraft-sound".into())
+            .name("bellcraft-sound".into())
             .spawn(move || match start(mix) {
                 Ok(stream) => {
                     let _ = ready_tx.send(Ok(()));

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
+use bellcraft_doc::{Document, Node, NodeGuid, NodeId, NodeKind};
 
 use crate::change::Change;
 use crate::message::ClientMsg;

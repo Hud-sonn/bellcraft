@@ -25,11 +25,11 @@ use craft_svg::write::{SVG_NS, SvgWriter, Tag};
 #[cfg(test)]
 use craft_xml::esc_attr as esc;
 use craft_xml::is_xml_char as xml_char;
-use figcraft_color::{Color, GradientKind, Paint, PaintKind};
-use figcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
-use figcraft_geom::{Affine, BezPath, Rect};
-use figcraft_render::shadow::Outline;
-use figcraft_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth_with_hidden};
+use bellcraft_color::{Color, GradientKind, Paint, PaintKind};
+use bellcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind, SPREAD_MITER_LIMIT, Shadow};
+use bellcraft_geom::{Affine, BezPath, Rect};
+use bellcraft_render::shadow::Outline;
+use bellcraft_render::{Alone, ExportDepthError, MAX_EXPORT_DEPTH, Pixmap, View, backdrop, check_export_depth_with_hidden};
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum SvgError {
@@ -75,7 +75,7 @@ struct NodePaint<'a> {
     paint_clip: Option<String>,
     kid_clip: Option<String>,
     inherited: Option<String>,
-    outline: Option<(BezPath, figcraft_render::FillRule)>,
+    outline: Option<(BezPath, bellcraft_render::FillRule)>,
     grains: String,
     size: (f64, f64),
 }
@@ -120,7 +120,7 @@ fn num(v: f64) -> String {
 /// `tag` (a `<tspan>` of `glyphs`) fitted to the width its glyphs were condensed to, when a
 /// stand-in font set their line wider than its box: a viewer stretches or squeezes the text to
 /// `textLength` instead of letting it run past the box.
-fn condensed<'w>(tag: Tag<'w>, glyphs: &[figcraft_text::Glyph]) -> Tag<'w> {
+fn condensed<'w>(tag: Tag<'w>, glyphs: &[bellcraft_text::Glyph]) -> Tag<'w> {
     if !glyphs.iter().any(|g| g.warp.as_coeffs()[0] != 1.0) {
         return tag;
     }
@@ -142,17 +142,17 @@ struct DashPiece {
 
 /// A stroke's path as `d` values, each with its dash attributes. A dashed one takes a `<path>` for
 /// each subpath, as each fits the pattern to its own length (see
-/// [`figcraft_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
-fn dashed_pieces(path: BezPath, k: &figcraft_doc::StrokeProps) -> Vec<DashPiece> {
+/// [`bellcraft_pathops::width::line_dashes`]), so a viewer draws what the canvas does.
+fn dashed_pieces(path: BezPath, k: &bellcraft_doc::StrokeProps) -> Vec<DashPiece> {
     let list = |v: &[f64]| v.iter().map(|d| num(*d)).collect::<Vec<_>>().join(" ");
-    let Some(pattern) = figcraft_pathops::width::dash_pattern(k) else {
+    let Some(pattern) = bellcraft_pathops::width::dash_pattern(k) else {
         return vec![DashPiece { d: path_d(&path), dasharray: None, dashoffset: None }];
     };
     let piece = |sub: BezPath| {
-        let (dashes, offset) = figcraft_pathops::width::subpath_dashes(&sub, &pattern);
+        let (dashes, offset) = bellcraft_pathops::width::subpath_dashes(&sub, &pattern);
         DashPiece { d: path_d(&sub), dasharray: Some(list(&dashes)), dashoffset: (offset > 0.0).then(|| num(offset)) }
     };
-    figcraft_geom::split_subpaths(&path).into_iter().map(piece).collect()
+    bellcraft_geom::split_subpaths(&path).into_iter().map(piece).collect()
 }
 
 /// A matrix scale/shear coefficient to 6 significant digits (unlike [`num`], small values survive).
@@ -188,8 +188,8 @@ fn raster_view(b: Rect, k: f64) -> Option<View> {
 }
 
 /// CSS `mix-blend-mode` value for a blend mode other than normal (else `None`).
-fn blend_css(b: figcraft_color::BlendMode) -> Option<&'static str> {
-    if matches!(b, figcraft_color::BlendMode::Normal | figcraft_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
+fn blend_css(b: bellcraft_color::BlendMode) -> Option<&'static str> {
+    if matches!(b, bellcraft_color::BlendMode::Normal | bellcraft_color::BlendMode::PassThrough) { None } else { Some(b.css()) }
 }
 
 fn hex(c: Color) -> String {
@@ -292,12 +292,12 @@ impl W<'_> {
                         let raw = data.bytes()?;
                         let png;
                         let mime = sniff_mime(&raw);
-                        let (mime, bytes) = if !filters.is_identity() && figcraft_doc::ImageData::is_still_png_or_jpeg(&raw) {
-                            let pm = figcraft_render::images::get(hash, Some(data), filters, figcraft_color::ColorProfile::Srgb)?;
-                            png = figcraft_render::encode_png(&pm).ok()?;
+                        let (mime, bytes) = if !filters.is_identity() && bellcraft_doc::ImageData::is_still_png_or_jpeg(&raw) {
+                            let pm = bellcraft_render::images::get(hash, Some(data), filters, bellcraft_color::ColorProfile::Srgb)?;
+                            png = bellcraft_render::encode_png(&pm).ok()?;
                             ("image/png", png.as_slice())
                         } else if mime == "application/octet-stream" {
-                            png = figcraft_render::images::decode(&raw).and_then(|p| figcraft_render::encode_png(&p).ok())?;
+                            png = bellcraft_render::images::decode(&raw).and_then(|p| bellcraft_render::encode_png(&p).ok())?;
                             ("image/png", png.as_slice())
                         } else {
                             (mime, raw.as_slice())
@@ -314,9 +314,9 @@ impl W<'_> {
                         iid
                     }
                 };
-                let t = figcraft_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
+                let t = bellcraft_render::paint::image_transform(img, f64::from(data.width), f64::from(data.height), w, h);
                 let m = Affine::new([f64::from(t.sx), f64::from(t.ky), f64::from(t.kx), f64::from(t.sy), f64::from(t.tx), f64::from(t.ty)]);
-                let (pw, ph) = if img.scale_mode == figcraft_color::ImageScaleMode::Tile {
+                let (pw, ph) = if img.scale_mode == bellcraft_color::ImageScaleMode::Tile {
                     (f64::from(data.width), f64::from(data.height))
                 } else {
                     (f64::from(data.width) * 4.0, f64::from(data.height) * 4.0)
@@ -353,7 +353,7 @@ impl W<'_> {
 
     /// One cell of pattern `pt` on a `w`×`h` box: the source's vectors at each tile, or (a source
     /// with effects, which draw as page-placed images) an image of the cell.
-    fn pattern_tiles(&mut self, pt: &figcraft_color::PatternPaint, w: f64, h: f64) -> Option<(String, figcraft_color::PatternCell)> {
+    fn pattern_tiles(&mut self, pt: &bellcraft_color::PatternPaint, w: f64, h: f64) -> Option<(String, bellcraft_color::PatternCell)> {
         let doc = self.doc;
         let src = doc.node(NodeId(pt.source)).filter(|n| !n.is_page())?;
         if doc.subtree(src.id).iter().filter_map(|i| doc.node(*i)).any(|n| {
@@ -362,8 +362,8 @@ impl W<'_> {
                     && n.children.is_empty()
                     && n.fills.iter().any(|p| p.visible && matches!(p.kind, PaintKind::Image(_))))
         }) {
-            let (pix, cell, _) = figcraft_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0, 0.0)?;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(figcraft_render::encode_png(&pix).ok()?);
+            let (pix, cell, _) = bellcraft_render::pattern::cell_pixmap(doc, pt, w, h, RASTER_SCALE, 0.0, 0.0)?;
+            let b64 = base64::engine::general_purpose::STANDARD.encode(bellcraft_render::encode_png(&pix).ok()?);
             let mut img = SvgWriter::fragment();
             img.tag("image")
                 .attr("width", num(cell.size.0))
@@ -379,8 +379,8 @@ impl W<'_> {
         // A scene of its own: its shown masks draw even when the pattern fills a mask.
         let mask = self.mask.take();
         // The source is one level below the layer it fills.
-        let depth = figcraft_render::layer_depth() + 1;
-        let _ = figcraft_render::pattern::nested(|| {
+        let depth = bellcraft_render::layer_depth() + 1;
+        let _ = bellcraft_render::pattern::nested(|| {
             for (tx, ty) in &cell.tiles {
                 self.node(src.id, Affine::translate((*tx, *ty)) * Affine::scale(cell.scale) * unrotated, depth);
             }
@@ -394,7 +394,7 @@ impl W<'_> {
     /// [`W::drop_shadows`]) and layer blurs, as the canvas draws them: the blurs one after another,
     /// the shadows cast from and cut out by the layer they leave.
     fn filter_for(&mut self, n: &Node, exact: bool, xf: Affine) -> Option<String> {
-        let fx: Vec<&figcraft_doc::Effect> = n
+        let fx: Vec<&bellcraft_doc::Effect> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -408,11 +408,11 @@ impl W<'_> {
         // The region holds everything the layer and its effects paint (a fixed share of the
         // layer's box cuts off shadows and blurs that reach further).
         let k = xf.determinant().abs().sqrt();
-        let m = figcraft_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
+        let m = bellcraft_render::draw::effect_margin(n) * if k.is_finite() { k } else { 1.0 };
         let region = self
             .doc
             .world_render_bounds(n.id)
-            .map(|b| figcraft_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
+            .map(|b| bellcraft_geom::transform_rect_bbox(xf * self.doc.world_transform(n.id).inverse(), b).inflate(m, m))
             .filter(|r| [r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite()));
         let filter_tag = self.defs.tag("filter").attr("id", &fid);
         match region {
@@ -516,7 +516,7 @@ impl W<'_> {
     fn node(&mut self, id: NodeId, xf: Affine, depth: usize) {
         // What the renderer draws for this layer (images of its effects, pattern cells) and its
         // pattern sources go on from its depth: one cap for the whole export (#1082).
-        figcraft_render::at_layer_depth(depth, || self.layer(id, xf, depth));
+        bellcraft_render::at_layer_depth(depth, || self.layer(id, xf, depth));
     }
 
     fn open_clip(&mut self, clip: Option<&str>) {
@@ -555,7 +555,7 @@ impl W<'_> {
             .or_else(|| (!grains.is_empty() || n.isolates_children()).then(|| "isolation:isolate".to_string()));
         let inherited = self.clip.clone();
         let spreads = n.effects.iter().any(|e| e.visible && matches!(&e.kind, EffectKind::DropShadow(s) if s.spread != 0.0));
-        let sil = if spreads { figcraft_render::shadow::silhouette(self.doc, n) } else { None };
+        let sil = if spreads { bellcraft_render::shadow::silhouette(self.doc, n) } else { None };
         // Spread shadows are painted outside the layer's compositing group. Keep them with the
         // named layer so hiding or moving it in the receiving editor includes those shadows.
         let group_shadows = clipboard && sil.is_some();
@@ -587,7 +587,7 @@ impl W<'_> {
         let (w, h) = (n.width, n.height);
         let outline = match &n.kind {
             NodeKind::Group | NodeKind::Page { .. } => None,
-            _ => figcraft_render::node_outline(self.doc, n),
+            _ => bellcraft_render::node_outline(self.doc, n),
         };
         self.render_node(NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) });
         self.body.close();
@@ -598,7 +598,7 @@ impl W<'_> {
 
     fn render_node(&mut self, paint: NodePaint<'_>) {
         let NodePaint { node: n, xf, depth, paint_clip, kid_clip, inherited, outline, grains, size: (w, h) } = paint;
-        let closed = figcraft_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
+        let closed = bellcraft_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. } | NodeKind::Text(_));
         let live_text = if self.opts.outline_text { None } else { self.text_element(n, xf) };
         let run_paths = if live_text.is_none() { text_run_paths(n) } else { None };
         if let Some(t) = &live_text {
@@ -620,11 +620,11 @@ impl W<'_> {
             if let NodeKind::Vector { network } = &n.kind
                 && network.regions.iter().any(|r| r.fills.is_some() || r.paint_space.is_some())
             {
-                let drawn = figcraft_doc::geometry::drawn_network(network, n.corners.smoothing);
+                let drawn = bellcraft_doc::geometry::drawn_network(network, n.corners.smoothing);
                 let net = drawn.as_ref();
                 for (i, region) in net.regions.iter().enumerate() {
                     let paints = region.fills.as_deref().unwrap_or(&n.fills);
-                    let fr = (region.winding == figcraft_doc::WindingRule::EvenOdd).then_some("evenodd");
+                    let fr = (region.winding == bellcraft_doc::WindingRule::EvenOdd).then_some("evenodd");
                     if let Some(mut region_path) = net.region_path(i) {
                         let (pw, ph, frame) = region.paint_frame(w, h);
                         region_path.apply_affine(frame.inverse());
@@ -640,7 +640,7 @@ impl W<'_> {
                     }
                 }
             } else {
-                let fr = (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd");
+                let fr = (*rule == bellcraft_render::FillRule::EvenOdd).then_some("evenodd");
                 for p in &n.fills {
                     if let Some(a) = self.paint_attr(p, w, h) {
                         self.open_clip(paint_clip.as_deref());
@@ -668,7 +668,7 @@ impl W<'_> {
     }
 
     /// `n`'s strokes, if it has any.
-    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, figcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, bellcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         if n.has_visible_stroke()
             && let Some(simple) = self.opts.simplify_stroke.then(|| self.simple_stroke(n, xf)).flatten()
         {
@@ -686,7 +686,7 @@ impl W<'_> {
         n: &Node,
         xf: Affine,
         depth: usize,
-        outline: Option<&(BezPath, figcraft_render::FillRule)>,
+        outline: Option<&(BezPath, bellcraft_render::FillRule)>,
         mut kid_clip: Option<String>,
         inherited: Option<String>,
     ) {
@@ -725,7 +725,7 @@ impl W<'_> {
                 let kind = cn.mask_type;
                 // Inside a mask's own drawing, a shown alpha or luminance mask is written once and
                 // used both ways: written twice, nested ones would double at every level.
-                let once = cn.show_mask && self.mask.is_some() && kind != figcraft_doc::MaskType::Vector;
+                let once = cn.show_mask && self.mask.is_some() && kind != bellcraft_doc::MaskType::Vector;
                 if cn.show_mask && !once {
                     self.node(c, xf, depth + 1);
                 }
@@ -755,11 +755,11 @@ impl W<'_> {
 
     /// Opens the `<g>` that the mask layer `c` clips or masks the layers after it with. With
     /// `shown`, an alpha or luminance mask's drawing is also used before that `<g>`.
-    fn open_mask(&mut self, c: NodeId, kind: figcraft_doc::MaskType, xf: Affine, depth: usize, shown: bool) {
-        if kind == figcraft_doc::MaskType::Vector {
+    fn open_mask(&mut self, c: NodeId, kind: bellcraft_doc::MaskType, xf: Affine, depth: usize, shown: bool) {
+        if kind == bellcraft_doc::MaskType::Vector {
             // A vector mask is a clip path: its outline.
             let cid = self.id("clip");
-            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, figcraft_render::subtree_outline(self.doc, mn, depth + 1)?)));
+            let outline = self.doc.node(c).and_then(|mn| Some((xf * mn.transform, bellcraft_render::subtree_outline(self.doc, mn, depth + 1)?)));
             self.defs.tag("clipPath").attr("id", &cid).open();
             match &outline {
                 Some((mxf, (mp, rule))) => {
@@ -767,7 +767,7 @@ impl W<'_> {
                         .tag("path")
                         .attr("transform", matrix(*mxf))
                         .attr("d", path_d(mp))
-                        .attr_opt("clip-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                        .attr_opt("clip-rule", (*rule == bellcraft_render::FillRule::EvenOdd).then_some("evenodd"))
                         .empty();
                 }
                 None => self.defs.tag("path").attr("d", "").empty(),
@@ -796,7 +796,7 @@ impl W<'_> {
                 .tag("mask")
                 .attr("id", &mid)
                 .attr("maskUnits", "userSpaceOnUse")
-                .attr_opt("style", (kind == figcraft_doc::MaskType::Alpha).then_some("mask-type:alpha"))
+                .attr_opt("style", (kind == bellcraft_doc::MaskType::Alpha).then_some("mask-type:alpha"))
                 .open();
             match &drawing {
                 Some(did) => self.defs.tag("use").attr("href", format_args!("#{did}")).empty(),
@@ -808,10 +808,10 @@ impl W<'_> {
     }
 
     /// The visible strokes of `n` as filled outline paths.
-    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, figcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
+    fn stroke_paths(&mut self, n: &Node, xf: Affine, outline: Option<&(BezPath, bellcraft_render::FillRule)>, closed: bool, paint_clip: Option<&str>) {
         let (areas, offset) = stroke_areas(n, outline, closed);
         let xf = xf * offset;
-        let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != figcraft_doc::StrokeAlign::Center);
+        let even = n.stroke.sides.is_some() || (n.stroke.dashes.is_empty() && closed && n.stroke.align != bellcraft_doc::StrokeAlign::Center);
         let fr = even.then_some("evenodd");
         let paints: Vec<PaintAttrs> = n.strokes.iter().filter_map(|p| self.paint_attr(p, n.width, n.height)).collect();
         for area in &areas {
@@ -855,7 +855,7 @@ impl W<'_> {
         let chars: Vec<char> = t.characters.chars().collect();
         let mut spans = SvgWriter::fragment();
         let mut gxf = xf;
-        if let Some((layout, dy)) = figcraft_text::layout_node(n) {
+        if let Some((layout, dy)) = bellcraft_text::layout_node(n) {
             // Lines drawn closer together than their font sets them (a stand-in's, to fit the
             // file's box) shrink their glyphs too, which a `<tspan>` can't: they stay outlined.
             if layout.glyphs.iter().any(|g| g.warp.as_coeffs()[3] != 1.0) {
@@ -879,7 +879,7 @@ impl W<'_> {
                         }
                         let end = glyphs.get(j).map_or(line.char_end, |g| g.char_start).max(start).min(chars.len());
                         let text = layout.drawn_text(line, &chars, start.min(end)..end);
-                        let (prev, before) = figcraft_text::chars_before(&chars, start);
+                        let (prev, before) = bellcraft_text::chars_before(&chars, start);
                         let text = st.case.apply_between(text.trim_end_matches(['\n', '\r']), before, prev);
                         let own = layout
                             .styles
@@ -899,7 +899,7 @@ impl W<'_> {
                     continue;
                 }
                 let text = layout.drawn_text(line, &chars, line.char_start..line.char_end.min(chars.len()));
-                let (prev, before) = figcraft_text::chars_before(&chars, line.char_start);
+                let (prev, before) = bellcraft_text::chars_before(&chars, line.char_start);
                 let text = st.case.apply_between(text.trim_end_matches(['\n', '\r']), before, prev);
                 let (x, y) = layout.glyphs.get(line.glyph_start).map_or((0.0, line.baseline), |g| (g.x, g.y));
                 condensed(spans.tag("tspan").attr("x", num(x)).attr("y", num(y)), glyphs).text(&text);
@@ -910,8 +910,8 @@ impl W<'_> {
             spans.tag("tspan").attr("x", "0").attr("y", num(st.font_size * 0.8)).text(&st.case.apply(&t.characters));
         }
         let spacing = match st.letter_spacing {
-            figcraft_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
-            figcraft_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
+            bellcraft_doc::LetterSpacing::Pixels(v) if v != 0.0 => Some(num(v)),
+            bellcraft_doc::LetterSpacing::Percent(p) if p != 0.0 => Some(num(p / 100.0 * st.font_size)),
             _ => None,
         };
         let mut out = SvgWriter::fragment();
@@ -938,7 +938,7 @@ impl W<'_> {
     /// the path, or inside or outside a box or ellipse (drawn centred on it grown or shrunk by half
     /// the weight). `None` otherwise.
     fn simple_stroke(&mut self, n: &Node, xf: Affine) -> Option<String> {
-        use figcraft_doc::{StrokeAlign, StrokeCap, StrokeJoin};
+        use bellcraft_doc::{StrokeAlign, StrokeCap, StrokeJoin};
         let k = &n.stroke;
         let w = k.weight;
         if k.sides.is_some()
@@ -955,7 +955,7 @@ impl W<'_> {
         let path = match k.align {
             StrokeAlign::Center => match n.kind {
                 NodeKind::Text(_) | NodeKind::BooleanOp { .. } | NodeKind::Group => return None,
-                _ => figcraft_doc::geometry::stroke_geometry(n)?,
+                _ => bellcraft_doc::geometry::stroke_geometry(n)?,
             },
             align if k.dashes.is_empty() => {
                 let d = if align == StrokeAlign::Inside { -w / 2.0 } else { w / 2.0 };
@@ -964,33 +964,33 @@ impl W<'_> {
                     return None;
                 }
                 match n.kind {
-                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && figcraft_geom::full_sweep(sweep) => {
-                        figcraft_geom::kurbo::Shape::to_path(&figcraft_geom::kurbo::Ellipse::from_rect(r), 0.1)
+                    NodeKind::Ellipse { sweep, inner, .. } if inner == 0.0 && bellcraft_geom::full_sweep(sweep) => {
+                        bellcraft_geom::kurbo::Shape::to_path(&bellcraft_geom::kurbo::Ellipse::from_rect(r), 0.1)
                     }
                     NodeKind::Rectangle | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. }
                         if n.corners.style.is_round() && n.corners.smoothing == 0.0 =>
                     {
                         // The drawn (fitted) radii, shifted; a rounded corner keeps a radius only
                         // while the shifted radius stays positive.
-                        let fitted = figcraft_geom::fit_radii(n.width, n.height, n.corners.radii);
+                        let fitted = bellcraft_geom::fit_radii(n.width, n.height, n.corners.radii);
                         let radii = fitted.map(|c| if c > 0.0 { c + d } else { 0.0 });
                         if fitted.iter().zip(radii).any(|(c, r)| *c > 0.0 && r <= 0.0) {
                             return None;
                         }
                         // Shifted radii that no longer fit the shifted box would be refitted round
                         // other centres, off the corner: the outline draws those.
-                        let refit = figcraft_geom::fit_radii(r.width(), r.height(), radii);
+                        let refit = bellcraft_geom::fit_radii(r.width(), r.height(), radii);
                         if refit.iter().zip(radii).any(|(a, b)| (a - b).abs() > 1e-9 * b.max(1.0)) {
                             return None;
                         }
                         if radii.iter().all(|c| *c <= r.width().min(r.height()) / 2.0) {
                             let [tl, tr, br, bl] = radii;
-                            figcraft_geom::kurbo::Shape::to_path(&figcraft_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
+                            bellcraft_geom::kurbo::Shape::to_path(&bellcraft_geom::kurbo::RoundedRect::from_rect(r, (tl, tr, br, bl)), 0.1)
                         } else {
                             // A radius past half the shorter side, which kurbo's rounded rectangle
                             // would cut there: the shape's own builder, which fits it as the fill.
-                            let mut p = figcraft_geom::rounded_rect(r.width(), r.height(), radii, 0.0);
-                            p.apply_affine(figcraft_geom::Affine::translate((r.x0, r.y0)));
+                            let mut p = bellcraft_geom::rounded_rect(r.width(), r.height(), radii, 0.0);
+                            p.apply_affine(bellcraft_geom::Affine::translate((r.x0, r.y0)));
                             p
                         }
                     }
@@ -1035,7 +1035,7 @@ impl W<'_> {
         if pix.data().iter().skip(3).step_by(4).all(|a| *a == 0) {
             return None;
         }
-        let png = figcraft_render::encode_png(pix).ok()?;
+        let png = bellcraft_render::encode_png(pix).ok()?;
         let b64 = base64::engine::general_purpose::STANDARD.encode(png);
         let t = self.page * Affine::translate(view.origin) * Affine::scale(1.0 / view.scale.max(1e-9));
         let mut out = SvgWriter::fragment();
@@ -1075,14 +1075,14 @@ impl W<'_> {
             || (has(&|k| matches!(k, EffectKind::Noise(_))) && has(&|k| matches!(k, EffectKind::LayerBlur(_))))
             // A group's inner shadows are cast by its layers' pixels, over them; an image fill's by
             // its alpha.
-            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && figcraft_render::shadow::inner_from_pixels(self.doc, n));
+            || (has(&|k| matches!(k, EffectKind::InnerShadow(_))) && bellcraft_render::shadow::inner_from_pixels(self.doc, n));
         if !whole {
             return false;
         }
         // A hidden clipboard layer still needs its pixels when the receiver shows it. Enable just
         // this layer for its isolated render, leaving the backdrop and sibling renders untouched.
         let doc = self.visible_for_render(id, n);
-        let Some(view) = figcraft_render::raster_bounds(&doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
+        let Some(view) = bellcraft_render::raster_bounds(&doc, id).and_then(|b| raster_view(b, RASTER_SCALE)) else { return false };
         // A shader recolours the backdrop effects in the layer too, as on the canvas: they are
         // drawn into the layer from what lies beneath, not placed apart under it.
         let backdrop_in_layer = backdrop::has_effects(n) && has(&|k| matches!(k, EffectKind::Shader(_)));
@@ -1091,7 +1091,7 @@ impl W<'_> {
         let pix = if backdrop_in_layer {
             backdrop::render_with_backdrop(&doc, self.roots, id, &view, None, in_mask)
         } else {
-            figcraft_render::render_alone(&doc, id, &view, Alone::WithEffects, in_mask)
+            bellcraft_render::render_alone(&doc, id, &view, Alone::WithEffects, in_mask)
         };
         let Some(img) = pix.and_then(|p| self.image(&p, &view, None, None)) else {
             return false;
@@ -1128,7 +1128,7 @@ impl W<'_> {
     }
 
     fn grain_images(&self, id: NodeId, n: &Node) -> String {
-        let noises: Vec<&figcraft_doc::Noise> = n
+        let noises: Vec<&bellcraft_doc::Noise> = n
             .effects
             .iter()
             .filter(|e| e.visible)
@@ -1147,16 +1147,16 @@ impl W<'_> {
         let k = if cell.is_finite() && cell > 0.0 { (2.0 / cell).clamp(RASTER_SCALE, 4.0) } else { RASTER_SCALE };
         let doc = self.visible_for_render(id, n);
         let Some(view) = doc.world_render_bounds(id).and_then(|b| raster_view(b, k)) else { return String::new() };
-        let Some(layer) = figcraft_render::render_alone(&doc, id, &view, Alone::Plain, self.mask.is_some()) else { return String::new() };
+        let Some(layer) = bellcraft_render::render_alone(&doc, id, &view, Alone::Plain, self.mask.is_some()) else { return String::new() };
         let xf = view.transform() * world;
         let mut out = String::new();
         for nz in noises {
-            let (seed, at) = figcraft_doc::GrainAnchor::resolve(nz.anchor, id);
+            let (seed, at) = bellcraft_doc::GrainAnchor::resolve(nz.anchor, id);
             let style = match blend_css(nz.blend) {
                 Some(b) => format!("image-rendering:pixelated;mix-blend-mode:{b}"),
                 None => "image-rendering:pixelated".to_string(),
             };
-            if let Some(img) = figcraft_render::grain::grains(&layer, nz, xf * at, seed).and_then(|g| self.image(&g, &view, None, Some(&style))) {
+            if let Some(img) = bellcraft_render::grain::grains(&layer, nz, xf * at, seed).and_then(|g| self.image(&g, &view, None, Some(&style))) {
                 out.push_str(&img);
             }
         }
@@ -1174,7 +1174,7 @@ impl W<'_> {
                     .attr("transform", matrix(xf))
                     .attr("d", path_d(p))
                     .attr("fill", fill)
-                    .attr_opt("fill-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                    .attr_opt("fill-rule", (*rule == bellcraft_render::FillRule::EvenOdd).then_some("evenodd"))
                     .empty();
             }
             if let Some((c, half)) = stroke {
@@ -1197,7 +1197,7 @@ impl W<'_> {
             return paths(color, (half > 1e-6).then_some((color, half)));
         }
         let bounds =
-            outlines.iter().map(|(p, _)| figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
+            outlines.iter().map(|(p, _)| bellcraft_geom::transform_rect_bbox(xf, bellcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b));
         let Some(b) = bounds.map(|b| b.inflate(1.0, 1.0)) else { return String::new() };
         let mid = self.id("mask");
         self.defs
@@ -1249,12 +1249,12 @@ impl W<'_> {
 
     /// The area `n`'s paints cover, as a filter input named `cover` (an image of its outlines
     /// through `xf`), when its drop shadows hide behind it there (see
-    /// [`shadow::hiding_cover`](figcraft_render::shadow::hiding_cover)).
+    /// [`shadow::hiding_cover`](bellcraft_render::shadow::hiding_cover)).
     fn cover_input(&self, n: &Node, xf: Affine) -> Option<String> {
-        let cover = figcraft_render::shadow::hiding_cover(self.doc, n)?;
+        let cover = bellcraft_render::shadow::hiding_cover(self.doc, n)?;
         let b = cover
             .iter()
-            .map(|(p, _)| figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(p)))
+            .map(|(p, _)| bellcraft_geom::transform_rect_bbox(xf, bellcraft_geom::Shape::bounding_box(p)))
             .reduce(|a, b| a.union(b))?
             .inflate(1.0, 1.0);
         if !(b.width() > 0.0 && b.height() > 0.0 && [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite())) {
@@ -1271,7 +1271,7 @@ impl W<'_> {
             img.tag("path")
                 .attr("transform", matrix(xf))
                 .attr("d", path_d(p))
-                .attr_opt("fill-rule", (*rule == figcraft_render::FillRule::EvenOdd).then_some("evenodd"))
+                .attr_opt("fill-rule", (*rule == bellcraft_render::FillRule::EvenOdd).then_some("evenodd"))
                 .empty();
         }
         img.close();
@@ -1299,7 +1299,7 @@ impl W<'_> {
             }
             let at = Affine::translate(s.offset) * xf;
             let Some(b) =
-                sil.iter().map(|(p, _)| figcraft_geom::transform_rect_bbox(at, figcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
+                sil.iter().map(|(p, _)| bellcraft_geom::transform_rect_bbox(at, bellcraft_geom::Shape::bounding_box(p))).reduce(|a, b| a.union(b))
             else {
                 continue;
             };
@@ -1328,10 +1328,10 @@ impl W<'_> {
         if !(s.offset.0.is_finite() && s.offset.1.is_finite()) {
             return;
         }
-        let b = figcraft_geom::transform_rect_bbox(xf, figcraft_geom::Shape::bounding_box(&o.0));
+        let b = bellcraft_geom::transform_rect_bbox(xf, bellcraft_geom::Shape::bounding_box(&o.0));
         let reach = s.spread.abs() * SPREAD_MITER_LIMIT + s.radius.abs() * 1.5 + s.offset.0.abs().max(s.offset.1.abs()) + 2.0;
         let r = b.inflate(reach, reach);
-        let cr = (o.1 == figcraft_render::FillRule::EvenOdd).then_some("evenodd");
+        let cr = (o.1 == bellcraft_render::FillRule::EvenOdd).then_some("evenodd");
         let cid = self.id("clip");
         self.defs.tag("clipPath").attr("id", &cid).open();
         self.defs.tag("path").attr("transform", matrix(xf)).attr("d", path_d(&o.0)).attr_opt("clip-rule", cr).empty();
@@ -1401,7 +1401,7 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
     check_export_depth_with_hidden(doc, ids, with_hidden)?;
     let bounds: Rect = match opts.bounds {
         Some(b) if [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite()) => b,
-        _ => ids.iter().filter_map(|i| figcraft_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
+        _ => ids.iter().filter_map(|i| bellcraft_render::export_bounds(doc, *i)).reduce(|a, b| a.union(b)).ok_or(SvgError::Empty)?,
     };
     let origin = Affine::translate((-bounds.x0, -bounds.y0));
     let mut w = W {
@@ -1455,15 +1455,15 @@ pub fn try_export_svg(doc: &Document, ids: &[NodeId], opts: &SvgOptions) -> Resu
 
 /// The areas `n`'s strokes paint, with what moves them (and their paints) into layer space. Text
 /// is stroked a style at a time in its layout's own space and moved down, outline and paint
-/// together (see [`figcraft_render::draw::text_stroke_areas`]); a boolean group strokes its
+/// together (see [`bellcraft_render::draw::text_stroke_areas`]); a boolean group strokes its
 /// `outline`.
-fn stroke_areas(n: &Node, outline: Option<&(BezPath, figcraft_render::FillRule)>, closed: bool) -> (Vec<std::sync::Arc<BezPath>>, Affine) {
-    use figcraft_render::draw::stroke_area;
+fn stroke_areas(n: &Node, outline: Option<&(BezPath, bellcraft_render::FillRule)>, closed: bool) -> (Vec<std::sync::Arc<BezPath>>, Affine) {
+    use bellcraft_render::draw::stroke_area;
     match &n.kind {
-        NodeKind::Text(_) => figcraft_render::draw::text_stroke_areas(n)
+        NodeKind::Text(_) => bellcraft_render::draw::text_stroke_areas(n)
             .map_or_else(|| (Vec::new(), Affine::IDENTITY), |(areas, dy)| (areas, Affine::translate((0.0, dy)))),
         NodeKind::BooleanOp { .. } => (outline.map(|(p, _)| stroke_area(n, p, closed)).into_iter().collect(), Affine::IDENTITY),
-        _ => (figcraft_doc::geometry::stroke_geometry(n).map(|g| stroke_area(n, &g, closed)).into_iter().collect(), Affine::IDENTITY),
+        _ => (bellcraft_doc::geometry::stroke_geometry(n).map(|g| stroke_area(n, &g, closed)).into_iter().collect(), Affine::IDENTITY),
     }
 }
 
@@ -1471,12 +1471,12 @@ fn stroke_areas(n: &Node, outline: Option<&(BezPath, figcraft_render::FillRule)>
 /// the layer's), in layer space. `None` unless some character range has fills of its own.
 fn text_run_paths(n: &Node) -> Option<Vec<(BezPath, Vec<Paint>)>> {
     let NodeKind::Text(_) = &n.kind else { return None };
-    let (layout, dy) = figcraft_text::layout_node(n)?;
+    let (layout, dy) = bellcraft_text::layout_node(n)?;
     if !layout.styles.iter().any(|s| s.fills.is_some()) {
         return None;
     }
     Some(
-        figcraft_render::draw::text_style_paths(&layout)
+        bellcraft_render::draw::text_style_paths(&layout)
             .into_iter()
             .map(|(k, mut path)| {
                 path.apply_affine(Affine::translate((0.0, dy)));

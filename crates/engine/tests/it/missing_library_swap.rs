@@ -1,9 +1,9 @@
 //! Instances whose library was removed (their copies kept) reconnect to another library's
 //! components of the same names; what it has no match for stays as it looked, in one undo step.
 
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_engine::Session;
-use figcraft_engine::library::library_of;
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_engine::Session;
+use bellcraft_engine::library::library_of;
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
@@ -53,13 +53,13 @@ fn fill(s: &Session, inst: NodeId) -> String {
 
 #[test]
 fn unmatched_instance_keeps_its_local_alias_chain() {
-    let dir = Fixture(std::env::temp_dir().join(format!("figcraft-recovery-alias-{}", std::process::id())));
+    let dir = Fixture(std::env::temp_dir().join(format!("bellcraft-recovery-alias-{}", std::process::id())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let path = |name: &str| dir.0.join(name).to_string_lossy().into_owned();
-    let a = library(&path("a.figcraft"), "A", "#0000ff", &["Button", "Card"]);
-    let b = library(&path("b.figcraft"), "B", "#00ff00", &["Button"]);
+    let a = library(&path("a.bellcraft"), "A", "#0000ff", &["Button", "Card"]);
+    let b = library(&path("b.bellcraft"), "B", "#00ff00", &["Button"]);
     let mut s = Session::new();
-    run(&mut s, "library.add", json!({"path": path("a.figcraft")}));
+    run(&mut s, "library.add", json!({"path": path("a.bellcraft")}));
     let button = id(&run(&mut s, "library.place", json!({"library": a, "component": "Button"})));
     let card = id(&run(&mut s, "library.place", json!({"library": a, "component": "Card"})));
     run(&mut s, "variable.createCollection", json!({"name": "Local"}));
@@ -74,11 +74,11 @@ fn unmatched_instance_keeps_its_local_alias_chain() {
     let swatch = id(&run(&mut s, "shape.rectangle", json!({"x": 200, "y": 0, "width": 10, "height": 10})));
     run(&mut s, "variable.bind", json!({"id": swatch, "field": "fill", "variable": "Swatch fill"}));
     run(&mut s, "library.remove", json!({"id": a}));
-    run(&mut s, "file.saveAs", json!({"path": path("design.figcraft")}));
+    run(&mut s, "file.saveAs", json!({"path": path("design.bellcraft")}));
 
     let mut s = Session::empty();
-    run(&mut s, "file.open", json!({"path": path("design.figcraft")}));
-    run(&mut s, "library.add", json!({"path": path("b.figcraft")}));
+    run(&mut s, "file.open", json!({"path": path("design.bellcraft")}));
+    run(&mut s, "library.add", json!({"path": path("b.bellcraft")}));
     let variables = s.doc().unwrap().variables.clone();
     let r = run(&mut s, "library.swap", json!({"from": a, "to": b}));
     assert_eq!(r["unmatched"], json!(["component Card"]));
@@ -95,28 +95,28 @@ fn unmatched_instance_keeps_its_local_alias_chain() {
 
 #[test]
 fn removed_library_instances_reconnect_to_a_matching_library() {
-    let dir = Fixture(std::env::temp_dir().join(format!("figcraft-missing-library-{}", std::process::id())));
+    let dir = Fixture(std::env::temp_dir().join(format!("bellcraft-missing-library-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir(&dir.0).unwrap();
     let path = |name: &str| dir.0.join(name).to_string_lossy().into_owned();
-    let a = library(&path("a.figcraft"), "Source", "#0000ff", &["Button", "Card"]);
-    let b = library(&path("b.figcraft"), &a, "#00ff00", &["Button"]);
+    let a = library(&path("a.bellcraft"), "Source", "#0000ff", &["Button", "Card"]);
+    let b = library(&path("b.bellcraft"), &a, "#00ff00", &["Button"]);
 
     let mut s = Session::new();
-    run(&mut s, "library.add", json!({"path": path("a.figcraft")}));
+    run(&mut s, "library.add", json!({"path": path("a.bellcraft")}));
     let button = id(&run(&mut s, "library.place", json!({"library": a, "component": "Button", "x": 0, "y": 0})));
     let card = id(&run(&mut s, "library.place", json!({"library": a, "component": "Card", "x": 100, "y": 0})));
     let swatch = id(&run(&mut s, "shape.rectangle", json!({"x": 200, "y": 0, "width": 10, "height": 10})));
     run(&mut s, "library.applyStyle", json!({"library": a, "style": "Brand", "ids": [swatch]}));
     run(&mut s, "library.remove", json!({"id": a}));
-    run(&mut s, "file.saveAs", json!({"path": path("design.figcraft")}));
+    run(&mut s, "file.saveAs", json!({"path": path("design.bellcraft")}));
 
     let mut s = Session::empty();
-    run(&mut s, "file.open", json!({"path": path("design.figcraft")}));
+    run(&mut s, "file.open", json!({"path": path("design.bellcraft")}));
     // The removed library is listed by id with the copies the reopened file keeps.
     let listed = run(&mut s, "library.list", json!({}));
     assert_eq!(listed["missing"], json!([{"id": a, "assets": ["component Button", "component Card", "style Brand"]}]), "{listed}");
-    run(&mut s, "library.add", json!({"path": path("b.figcraft")}));
+    run(&mut s, "library.add", json!({"path": path("b.bellcraft")}));
     assert_eq!(s.doc().unwrap().libraries.enabled[0].name, a, "the destination name collides with the missing ID");
     let before = s.doc().unwrap().libraries.clone();
 

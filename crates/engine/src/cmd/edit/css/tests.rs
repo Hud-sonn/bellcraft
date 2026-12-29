@@ -1,7 +1,7 @@
 //! Original synthetic declarations and image pixels, generated in this test module.
 use base64::Engine as _;
-use figcraft_color::{Color, PaintKind};
-use figcraft_doc::{EffectKind, LayoutMode, MainAlign, NodeKind};
+use bellcraft_color::{Color, PaintKind};
+use bellcraft_doc::{EffectKind, LayoutMode, MainAlign, NodeKind};
 use serde_json::json;
 
 use super::*;
@@ -53,9 +53,9 @@ color: #234; content: 'Tea; for two';"#;
     assert_eq!(a.corners.radii, [4.0, 8.0, 4.0, 8.0]);
     let l = a.layout.as_ref().unwrap();
     assert_eq!((l.mode, l.main_align, l.padding), (LayoutMode::Vertical, MainAlign::SpaceBetween, [2.0, 6.0, 2.0, 6.0]));
-    assert_eq!(figcraft_geom::translation(a.transform).x, 90.0);
-    assert_eq!(figcraft_geom::translation(b.transform).x - figcraft_geom::translation(a.transform).x, 10.0);
-    assert_eq!(figcraft_geom::translation(b.transform).y - figcraft_geom::translation(a.transform).y, 60.0);
+    assert_eq!(bellcraft_geom::translation(a.transform).x, 90.0);
+    assert_eq!(bellcraft_geom::translation(b.transform).x - bellcraft_geom::translation(a.transform).x, 10.0);
+    assert_eq!(bellcraft_geom::translation(b.transform).y - bellcraft_geom::translation(a.transform).y, 60.0);
     assert!(matches!(&a.fills[0].kind, PaintKind::Gradient(g) if g.stops.len() == 3 && g.from.0 < g.to.0 && (g.stops[1].position-0.4).abs()<0.001));
     assert!(matches!(&a.effects[0].kind,EffectKind::DropShadow(shadow) if shadow.radius == 4.0));
     assert!(
@@ -76,7 +76,7 @@ fn unresolved_images_and_unsupported_declarations_are_reported() {
     let d = s.doc().unwrap();
     let node = d.get(s.selection()[0]).unwrap();
     let PaintKind::Image(p) = &node.fills[0].kind else { panic!("missing image paint") };
-    assert!(figcraft_format::rest::is_missing_image(&d.images[&p.image]));
+    assert!(bellcraft_format::rest::is_missing_image(&d.images[&p.image]));
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn property_panel_dimensions_are_editable_and_rotate_about_the_center() {
     assert_eq!((n.width, n.height, n.opacity), (70.0, 30.0, 0.5));
     let b = d.world_bounds(n.id).unwrap();
     assert!((b.width() - 30.0).abs() < 0.001 && (b.height() - 70.0).abs() < 0.001);
-    assert_eq!(b.center(), figcraft_geom::Point::new(50.0, 70.0));
+    assert_eq!(b.center(), bellcraft_geom::Point::new(50.0, 70.0));
     assert!(result["warnings"].as_array().unwrap().is_empty());
 }
 
@@ -173,7 +173,7 @@ fn pasted_css_preserves_names_text_and_winning_backgrounds() {
     let r = s.execute(CMD, &json!({"css":"font-size:14px; content:'Hello'; border-radius:50%; line-height:18px; line-height:-1px;"})).unwrap();
     let text = s.doc().unwrap().nodes().find_map(|n| n.kind.text()).unwrap();
     assert_eq!(text.characters, "Hello");
-    assert_eq!(text.style.line_height, figcraft_doc::LineHeight::Pixels(18.));
+    assert_eq!(text.style.line_height, bellcraft_doc::LineHeight::Pixels(18.));
     assert!(!r["warnings"].as_array().unwrap().is_empty());
 
     let r = s.execute(CMD, &json!({"css":"width:20px; background:#123 url(tile.png) center / cover no-repeat; background-image:none;"})).unwrap();

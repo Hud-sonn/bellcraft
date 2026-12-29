@@ -1,11 +1,11 @@
-//! Published libraries inside `.figcraft` archives.
+//! Published libraries inside `.bellcraft` archives.
 
 use std::io::{Read, Write};
 
 use super::*;
 use crate::{add_image, load_bytes, read_member, save_bytes};
-use figcraft_doc::color::{ImageScaleMode, Paint};
-use figcraft_doc::{Document, LibraryAsset, NodeKind};
+use bellcraft_doc::color::{ImageScaleMode, Paint};
+use bellcraft_doc::{Document, LibraryAsset, NodeKind};
 
 fn png() -> Vec<u8> {
     let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 128, 255, 255]));
@@ -16,7 +16,7 @@ fn png() -> Vec<u8> {
 
 /// A published file: component "Tile" with an image fill; the file itself no longer uses the
 /// image (it only lives on in the library).
-fn published() -> (Document, figcraft_doc::NodeId, String) {
+fn published() -> (Document, bellcraft_doc::NodeId, String) {
     let mut d = Document::new("Kit");
     let p = d.first_page().unwrap();
     let tile = d
@@ -41,7 +41,7 @@ fn published() -> (Document, figcraft_doc::NodeId, String) {
         version: 3,
         components: vec![
             LibraryAsset { id: tile, name: "Tile".into(), set: false, version: 2, published: true },
-            LibraryAsset { id: figcraft_doc::NodeId(999), name: "Gone".into(), set: false, version: 1, published: true },
+            LibraryAsset { id: bellcraft_doc::NodeId(999), name: "Gone".into(), set: false, version: 1, published: true },
         ],
         ..Default::default()
     };
@@ -60,7 +60,7 @@ fn library_roundtrip_with_its_own_images() {
     let lib = back.published.unwrap();
     assert_eq!(lib.manifest.version, 3);
     assert!(lib.doc.images.get(&hash).is_some_and(|i| (i.width, i.height) == (2, 2)));
-    assert!(lib.manifest.component(figcraft_doc::NodeId(999)).is_none(), "assets the snapshot lacks are dropped");
+    assert!(lib.manifest.component(bellcraft_doc::NodeId(999)).is_none(), "assets the snapshot lacks are dropped");
     assert!(lib.manifest.component(tile).is_some());
     // Files using it read only the library entries.
     let read = read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
@@ -172,7 +172,7 @@ fn an_image_only_the_library_uses_is_reported_when_it_is_left_out() {
     // Past any extra field of the member's header, in its data.
     damaged[at + 40..at + 60].fill(0);
     for bytes in [swapped, damaged] {
-        let path = std::env::temp_dir().join(format!("figcraft-library-image-{}.figcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-library-image-{}.bellcraft", std::process::id()));
         std::fs::write(&path, &bytes).unwrap();
         for loaded in [crate::load_bytes_with_versions(&bytes).unwrap(), crate::load_file_with_versions(&path).unwrap()] {
             assert_eq!(loaded.left_out.images, 1);

@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -40,7 +40,7 @@ fn row(u: &mut Ui, name: &str) -> Pos2 {
 }
 
 /// The names and default-mode values of the active file's variables, in their stored order.
-fn variables(u: &Ui) -> Vec<(String, Option<figcraft_doc::VariableValue>)> {
+fn variables(u: &Ui) -> Vec<(String, Option<bellcraft_doc::VariableValue>)> {
     let vars = &u.app.session.doc().unwrap().variables;
     vars.variables
         .iter()
@@ -191,7 +191,7 @@ fn menu_and_keyboard_copy_mixed_selections_in_table_order() {
         assert_eq!(texts.len(), 2);
         assert_eq!(texts[0], texts[1]);
         let payload: serde_json::Value = serde_json::from_str(&texts[0]).unwrap();
-        let rows = payload["figcraftVariables"].as_array().unwrap();
+        let rows = payload["bellcraftVariables"].as_array().unwrap();
         assert_eq!(rows.iter().map(|r| r["name"].as_str().unwrap()).collect::<Vec<_>>(), names);
         texts.clear();
     }

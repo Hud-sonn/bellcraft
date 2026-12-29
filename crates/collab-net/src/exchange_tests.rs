@@ -7,13 +7,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use figcraft_collab::message::{
+use bellcraft_collab::message::{
     self, Access, Admin, AdminReply, ClientMsg, Detached, FileInfo, HostInfo, LibraryReply, LibraryReq, LinkInfo, NewLink, PluginEntry, PluginReply,
     PluginReq, Presence, ServerMsg,
 };
-use figcraft_collab::{Change, Json, Prop};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::live::{Event, NetReply, NetRequest, Shared, Status};
+use bellcraft_collab::{Change, Json, Prop};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::live::{Event, NetReply, NetRequest, Shared, Status};
 
 use crate::driver::{Driver, Socket};
 use crate::exchange::{self, Next};
@@ -117,10 +117,10 @@ fn failure(events: &[Event]) -> Option<&str> {
 fn welcome() -> ServerMsg {
     let mut doc = Document::new("Poster");
     doc.repair();
-    let mut server = figcraft_collab::Server::new(doc, TOKEN, figcraft_collab::Limits::default());
-    let ClientMsg::Hello(h) = figcraft_collab::Client::hello(FILE, TOKEN, "Ada", "") else { panic!("no hello") };
+    let mut server = bellcraft_collab::Server::new(doc, TOKEN, bellcraft_collab::Limits::default());
+    let ClientMsg::Hello(h) = bellcraft_collab::Client::hello(FILE, TOKEN, "Ada", "") else { panic!("no hello") };
     let (_, outs) = server.join(h).unwrap();
-    outs.into_iter().find_map(|o| if let figcraft_collab::Outgoing::To(_, w @ ServerMsg::Welcome { .. }) = o { Some(w) } else { None }).unwrap()
+    outs.into_iter().find_map(|o| if let bellcraft_collab::Outgoing::To(_, w @ ServerMsg::Welcome { .. }) = o { Some(w) } else { None }).unwrap()
 }
 
 /// The server makes the links and codes for others, each step checked.
@@ -359,7 +359,7 @@ fn background_requests_ask_about_hosting_and_sharing() {
     let create = Admin::CreateLink { file: FILE.into(), access: Access::View, label: String::new() };
     let (reply, _) = background(req(Some(create)), &[hosting(), admin(AdminReply::Link(new_link("v2", Access::View, TOKEN)))]);
     assert!(
-        matches!(reply, NetReply::Hosting(Ok((_, Some(AdminReply::Link(l))))) if l.token.starts_with("figcraft://join?") && l.token.contains(TOKEN))
+        matches!(reply, NetReply::Hosting(Ok((_, Some(AdminReply::Link(l))))) if l.token.starts_with("bellcraft://join?") && l.token.contains(TOKEN))
     );
     // Stopping a share revokes its links, with the key when the address carries it.
     let stop = NetRequest::Share {
@@ -452,7 +452,7 @@ fn directory(r: PluginReply) -> ServerMsg {
 }
 
 fn link() -> String {
-    format!("figcraft://join?host=127.0.0.1:47910&file={FILE}&token={TOKEN}")
+    format!("bellcraft://join?host=127.0.0.1:47910&file={FILE}&token={TOKEN}")
 }
 
 /// The browser opens a team library, asks, and takes the answer; failures come back as answers.
@@ -543,7 +543,7 @@ fn a_plugin_that_enables_team_libraries_goes_only_to_a_directory_that_lists_them
             matches!(sent.as_slice(), [ClientMsg::OpenPlugins(o)] if message::plugin_reads(&o.client_version) >= message::PluginReads::TeamLibraries)
         );
     }
-    let lib = figcraft_collab::address::TeamLibrary { server: "ws://127.0.0.1:7878/".into(), file: Some("f1".into()) };
+    let lib = bellcraft_collab::address::TeamLibrary { server: "ws://127.0.0.1:7878/".into(), file: Some("f1".into()) };
     let entry = PluginEntry { id: "org.example.team".into(), team_libraries: vec![lib], ..PluginEntry::default() };
     let answers =
         [directory(PluginReply::ReadyWithTeamLibraries { publisher: true }), directory(PluginReply::PublishedWithTeamLibraries(entry.clone()))];

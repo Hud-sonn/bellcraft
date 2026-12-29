@@ -1,17 +1,17 @@
 //! Join timings for a large shared file (#2041): the server's welcome, the sync client built from
 //! it and the engine opening it as a tab, for the current catch-up and the older full snapshot.
 //! Run in release:
-//! `cargo test --release -p figcraft-engine --lib join_timings -- --ignored --nocapture`.
+//! `cargo test --release -p bellcraft-engine --lib join_timings -- --ignored --nocapture`.
 //!
-//! `FIGCRAFT_JOIN_BENCH_LAYERS` sets the layer count (default 120000) and
-//! `FIGCRAFT_JOIN_BENCH_CATCH_UP` which catch-ups to time (`delta,legacy` by default).
+//! `BELLCRAFT_JOIN_BENCH_LAYERS` sets the layer count (default 120000) and
+//! `BELLCRAFT_JOIN_BENCH_CATCH_UP` which catch-ups to time (`delta,legacy` by default).
 
 use std::time::Instant;
 
-use figcraft_collab::message::{ClientMsg, ServerMsg};
-use figcraft_collab::{Client, Limits, Outgoing, Server};
-use figcraft_doc::color::{Color, Paint};
-use figcraft_doc::{Document, NodeKind, TextData};
+use bellcraft_collab::message::{ClientMsg, ServerMsg};
+use bellcraft_collab::{Client, Limits, Outgoing, Server};
+use bellcraft_doc::color::{Color, Paint};
+use bellcraft_doc::{Document, NodeKind, TextData};
 use serde_json::json;
 
 use crate::live::{Event, Role};
@@ -69,23 +69,23 @@ fn ms(t: Instant) -> f64 {
 #[test]
 #[ignore = "timing: run in release with --ignored --nocapture"]
 fn join_timings() {
-    let layers: usize = std::env::var("FIGCRAFT_JOIN_BENCH_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(120_000);
-    let which = std::env::var("FIGCRAFT_JOIN_BENCH_CATCH_UP").unwrap_or_else(|_| "delta,legacy".into());
+    let layers: usize = std::env::var("BELLCRAFT_JOIN_BENCH_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(120_000);
+    let which = std::env::var("BELLCRAFT_JOIN_BENCH_CATCH_UP").unwrap_or_else(|_| "delta,legacy".into());
     let doc = big_doc(layers);
     println!("{} layers", doc.node_count());
     let mut server = Server::new(doc, "", Limits::default());
     for name in which.split(',').map(str::trim) {
-        let version = if name == "legacy" { LEGACY_CLIENT_VERSION.to_string() } else { figcraft_collab::message::client_version() };
+        let version = if name == "legacy" { LEGACY_CLIENT_VERSION.to_string() } else { bellcraft_collab::message::client_version() };
         let t = Instant::now();
         let (id, w) = welcome(&mut server, &version);
         let welcome_ms = ms(t);
-        let bytes = figcraft_collab::message::encode(&w).unwrap().len();
+        let bytes = bellcraft_collab::message::encode(&w).unwrap().len();
         let t = Instant::now();
         let client = Client::join(w.clone()).unwrap();
         let client_ms = ms(t);
         drop(client);
         let (mut s, script) = session();
-        s.execute("collab.join", &json!({"link": "figcraft://join?host=a:1&file=f&token=t"})).unwrap();
+        s.execute("collab.join", &json!({"link": "bellcraft://join?host=a:1&file=f&token=t"})).unwrap();
         push(&script, vec![Event::Welcome { info: info(Role::Guest, id), peers: vec![] }, Event::Sync(w)]);
         let t = Instant::now();
         s.live_poll();

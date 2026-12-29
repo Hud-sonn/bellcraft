@@ -7,9 +7,9 @@
 
 use std::collections::HashMap;
 
-use figcraft_doc::BoardShape;
-use figcraft_geom::Point;
-use figcraft_geom::kurbo::{self, ParamCurve};
+use bellcraft_doc::BoardShape;
+use bellcraft_geom::Point;
+use bellcraft_geom::kurbo::{self, ParamCurve};
 use serde_json::{Map, Value, json};
 
 use crate::board::require;

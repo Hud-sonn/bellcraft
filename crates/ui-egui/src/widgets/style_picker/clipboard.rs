@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use figcraft_color::{Paint, PaintKind};
-use figcraft_doc::{Document, Style, StyleKind};
-use figcraft_engine::cmd::edit::design_images as image_limits;
+use bellcraft_color::{Paint, PaintKind};
+use bellcraft_doc::{Document, Style, StyleKind};
+use bellcraft_engine::cmd::edit::design_images as image_limits;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -13,7 +13,7 @@ use crate::i18n::tr;
 
 /// What Copy style puts on the system clipboard before the style's JSON. It starts as our clipboard
 /// marker does, so a paste never makes a text layer of it.
-pub(crate) const STYLE_CLIP: &str = "figcraft://clipboard/style\n";
+pub(crate) const STYLE_CLIP: &str = "bellcraft://clipboard/style\n";
 
 /// Copy style `s` to the system clipboard as a definition any file can paste ([`paste_style`]).
 pub(super) fn copy_style(app: &mut FigApp, s: &Style, doc: &Document) {
@@ -25,7 +25,7 @@ pub(super) fn copy_style(app: &mut FigApp, s: &Style, doc: &Document) {
     let def = Style { bound: Default::default(), ..s.clone() };
     let mut images = BTreeMap::new();
     let mut keys = BTreeSet::new();
-    figcraft_doc::paint_images(style_paints(&def.kind), &mut keys);
+    bellcraft_doc::paint_images(style_paints(&def.kind), &mut keys);
     let mut remaining = image_limits::MAX_TOTAL;
     if keys.len() > image_limits::MAX_COUNT {
         app.show_error(tr("Could not copy the style's image data.").into());
@@ -91,7 +91,7 @@ pub(crate) fn paste_style(app: &mut FigApp, text: &str) -> bool {
     true
 }
 
-fn import_images(doc: &mut Document, kind: &mut StyleKind, mut images: BTreeMap<String, String>) -> figcraft_engine::Result<()> {
+fn import_images(doc: &mut Document, kind: &mut StyleKind, mut images: BTreeMap<String, String>) -> bellcraft_engine::Result<()> {
     let paints = match kind {
         StyleKind::Paint { paints } => paints.as_mut_slice(),
         StyleKind::Text { style, .. } => style.fills.as_deref_mut().unwrap_or_default(),
@@ -99,11 +99,11 @@ fn import_images(doc: &mut Document, kind: &mut StyleKind, mut images: BTreeMap<
     };
     let mut hashes = BTreeMap::<String, String>::new();
     let mut remaining = image_limits::MAX_TOTAL;
-    let invalid = || figcraft_engine::EngineError::Other(tr("Could not read the copied style.").into());
+    let invalid = || bellcraft_engine::EngineError::Other(tr("Could not read the copied style.").into());
     if images.len() > image_limits::MAX_COUNT {
         return Err(invalid());
     }
-    let mut import = |key: &mut String| -> figcraft_engine::Result<()> {
+    let mut import = |key: &mut String| -> bellcraft_engine::Result<()> {
         if let Some(hash) = hashes.get(key) {
             key.clone_from(hash);
             return Ok(());
@@ -121,7 +121,7 @@ fn import_images(doc: &mut Document, kind: &mut StyleKind, mut images: BTreeMap<
             return Err(invalid());
         }
         remaining -= bytes.len();
-        let (hash, _, _) = figcraft_engine::cmd::create::add_readable_image(doc, bytes).map_err(figcraft_engine::EngineError::Other)?;
+        let (hash, _, _) = bellcraft_engine::cmd::create::add_readable_image(doc, bytes).map_err(bellcraft_engine::EngineError::Other)?;
         hashes.insert(std::mem::replace(key, hash.clone()), hash);
         Ok(())
     };

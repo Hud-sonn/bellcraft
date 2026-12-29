@@ -37,13 +37,13 @@ pub fn rendition_pixels(bytes: &[u8]) -> Option<u64> {
 }
 
 pub fn readable(bytes: &[u8]) -> bool {
-    let mut scratch = figcraft_doc::Document::new("Image");
+    let mut scratch = bellcraft_doc::Document::new("Image");
     if bytes.len() > MAX_BYTES {
         return false;
     }
-    let Ok((hash, w, h)) = figcraft_format::add_image(&mut scratch, bytes.to_vec()) else { return false };
+    let Ok((hash, w, h)) = bellcraft_format::add_image(&mut scratch, bytes.to_vec()) else { return false };
     u64::from(w) * u64::from(h) <= 64_000_000
-        && figcraft_render::images::get(&hash, scratch.images.get(&hash), &Default::default(), scratch.color_profile).is_some()
+        && bellcraft_render::images::get(&hash, scratch.images.get(&hash), &Default::default(), scratch.color_profile).is_some()
 }
 
 pub(super) fn supplied(input: Option<&Value>) -> Result<BTreeMap<String, Vec<u8>>, &'static str> {

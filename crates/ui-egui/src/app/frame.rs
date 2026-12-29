@@ -13,7 +13,7 @@ impl FigApp {
         if let Some((c, p, rev)) = &self.ui.text_preview
             && c == command
             && *p == params
-            && (*rev == revision || figcraft_engine::textpreview::active(&self.session))
+            && (*rev == revision || bellcraft_engine::textpreview::active(&self.session))
         {
             return;
         }
@@ -136,7 +136,7 @@ impl FigApp {
             return;
         }
         self.ui.last_right_tab = self.ui.right_tab;
-        if self.ui.right_tab != RightTab::Design && self.session.tool.tool == figcraft_engine::tools::ToolId::Pen {
+        if self.ui.right_tab != RightTab::Design && self.session.tool.tool == bellcraft_engine::tools::ToolId::Pen {
             self.run("tool.set", json!({"tool": "move"}));
         }
     }
@@ -203,11 +203,11 @@ impl FigApp {
 
     /// Toast engine error `e` in the UI language ([`i18n::engine_error`]); the notifications the
     /// control channel reads keep the engine's English.
-    pub fn toast_engine(&mut self, e: &figcraft_engine::EngineError) {
+    pub fn toast_engine(&mut self, e: &bellcraft_engine::EngineError) {
         self.toast_translated(i18n::engine_error(e), e.to_string());
     }
 
-    /// Toast an engine refusal's reason `why` (its English, as [`figcraft_engine::MESSAGES`] has
+    /// Toast an engine refusal's reason `why` (its English, as [`bellcraft_engine::MESSAGES`] has
     /// it) in the UI language ([`i18n::engine_reason`]); the notifications keep the English.
     pub(crate) fn toast_reason(&mut self, why: &str) {
         self.toast_translated(i18n::engine_reason(why).to_owned(), why.to_owned());
@@ -219,7 +219,7 @@ impl FigApp {
     }
 
     fn toast_as(&mut self, msg: String, english: Option<String>) {
-        self.ui.notices.push_translated(&msg, english.as_deref(), figcraft_engine::cmd::comment::now_secs());
+        self.ui.notices.push_translated(&msg, english.as_deref(), bellcraft_engine::cmd::comment::now_secs());
         self.ui.toast = Some((msg, ToastClock::Raised));
     }
 
@@ -374,7 +374,7 @@ impl FigApp {
     /// Whether the right panel shows: never with the UI `hidden`; always on a design file; on a
     /// board, which has no prototypes or Dev Mode (its tab stays Design), only when asked for.
     pub(super) fn right_panel_shown(&mut self, hidden: bool) -> bool {
-        let board = self.session.doc().is_ok_and(figcraft_engine::board::is_board);
+        let board = self.session.doc().is_ok_and(bellcraft_engine::board::is_board);
         if board {
             self.ui.right_tab = RightTab::Design;
         }

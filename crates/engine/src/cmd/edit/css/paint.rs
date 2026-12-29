@@ -1,7 +1,7 @@
 //! CSS Images Level 3, §3.1 (linear gradient geometry) and CSS Backgrounds Level 3.
 use base64::Engine as _;
-use figcraft_color::{Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint};
-use figcraft_doc::{Document, Effect, EffectKind, Shadow};
+use bellcraft_color::{Color, ColorStop, Gradient, GradientKind, ImageScaleMode, Paint};
+use bellcraft_doc::{Document, Effect, EffectKind, Shadow};
 
 use super::{blocks::parts, number, px, quoted};
 
@@ -26,7 +26,7 @@ impl ImageBudget {
             return Err(INVALID_IMAGE);
         }
         let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).map_err(|_| INVALID_IMAGE)?;
-        let hash = figcraft_format::image_hash(&bytes);
+        let hash = bellcraft_format::image_hash(&bytes);
         if let Some(result) = self.seen.get(&hash) {
             return result.clone();
         }
@@ -36,7 +36,7 @@ impl ImageBudget {
     }
 
     fn decode(&mut self, bytes: Vec<u8>, doc: &mut Document) -> Result<String, &'static str> {
-        let (w, h) = figcraft_render::images::dimensions(&bytes).ok_or(INVALID_IMAGE)?;
+        let (w, h) = bellcraft_render::images::dimensions(&bytes).ok_or(INVALID_IMAGE)?;
         self.remaining = self.remaining.checked_sub(u64::from(w) * u64::from(h)).ok_or(IMAGE_BUDGET)?;
         crate::cmd::create::add_readable_image(doc, bytes).map(|(key, _, _)| key).map_err(|_| INVALID_IMAGE)
     }
@@ -60,8 +60,8 @@ pub(super) fn fills(value: &str, doc: &mut Document, size: (f64, f64), notes: &m
                 Ok(key) => fills.push(Paint::image(key, mode)),
                 Err(issue) => {
                     notes.push(issue.into());
-                    if let Some(placeholder) = figcraft_format::rest::missing_image_placeholder()
-                        && let Ok((key, _, _)) = figcraft_format::add_image(doc, placeholder.to_vec())
+                    if let Some(placeholder) = bellcraft_format::rest::missing_image_placeholder()
+                        && let Ok((key, _, _)) = bellcraft_format::add_image(doc, placeholder.to_vec())
                     {
                         fills.push(Paint::image(key, mode));
                     }
@@ -78,7 +78,7 @@ pub(super) fn fills(value: &str, doc: &mut Document, size: (f64, f64), notes: &m
             notes.push("unsupported background paint".into());
         }
     }
-    // In CSS the first background is at the front. FigCraft draws the last fill on top.
+    // In CSS the first background is at the front. BellCraft draws the last fill on top.
     fills.reverse();
     fills
 }

@@ -1,5 +1,5 @@
 //! Plugins: WebAssembly modules that act on the document through the same commands as the menus,
-//! CLI and MCP server, inside the sandbox of `figcraft-plugin`. This module is the policy: which
+//! CLI and MCP server, inside the sandbox of `bellcraft-plugin`. This module is the policy: which
 //! commands a plugin may call (its manifest's permissions, and never files, other documents, the
 //! undo history, dialogs or plugins), one undo step per run or panel callback, the panels plugins
 //! keep open, their settings and the installed-plugin list kept in the preferences. Widgets (plugin
@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use figcraft_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
+use bellcraft_plugin::{Instance, Limits, PluginError, RunOutput, UiChange};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
@@ -17,7 +17,7 @@ use crate::cmd::{CommandSpec, find_command};
 use crate::params::{get, num, string};
 use crate::{EngineError, Result, Session, bad, spec};
 
-pub use figcraft_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
+pub use bellcraft_plugin::{Access, MANIFEST_FILE, Manifest, Panel, Param, ParamKind, Placement};
 
 /// What one plugin may keep in its settings (keys and JSON values, in bytes), and its longest key.
 const MAX_SETTINGS_BYTES: usize = 64 * 1024;
@@ -34,6 +34,9 @@ pub struct InstalledPlugin {
     /// The plugin directory it was installed from (`ws://host:port/`), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// A Figma plugin (`manifest.json` + JavaScript) run through the Figma shim.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub figma: bool,
 }
 
 /// Saves only the plugins imported from a manifest file (the others can't be loaded again).
@@ -160,7 +163,7 @@ pub struct OpenPanel {
     /// The panel has changed editor state from an automatic callback.
     edited_on_change: bool,
     /// API 5: the widget whose callback opened the panel; its callbacks can redraw it.
-    pub widget: Option<figcraft_doc::NodeId>,
+    pub widget: Option<bellcraft_doc::NodeId>,
     /// Which panel this is: a plugin's next panel (it opens one again) has another.
     pub(crate) serial: u64,
 }
@@ -170,9 +173,9 @@ pub struct OpenPanel {
 #[derive(Clone, Debug)]
 struct PanelContext {
     file: u64,
-    page: figcraft_doc::NodeId,
-    selection: Vec<figcraft_doc::NodeId>,
-    doc: std::sync::Weak<figcraft_doc::Document>,
+    page: bellcraft_doc::NodeId,
+    selection: Vec<bellcraft_doc::NodeId>,
+    doc: std::sync::Weak<bellcraft_doc::Document>,
 }
 
 impl PanelContext {
@@ -214,7 +217,7 @@ pub(crate) fn open_panel(
     opener: (&str, Value, String),
     panel: Panel,
     instance: Instance,
-    widget: Option<(u64, figcraft_doc::NodeId)>,
+    widget: Option<(u64, bellcraft_doc::NodeId)>,
 ) {
     let (command, params, label) = opener;
     let values = panel.values(&Map::new());
@@ -334,7 +337,7 @@ fn leaves_tab(s: &Session, command: &str, params: &Value) -> bool {
     match command {
         "component.goToMain" => crate::params::targets(s, params).first().is_some_and(|&id| {
             let main = crate::components::owning_instance(&ds.doc, id).and_then(|i| match ds.doc.node(i).map(|n| &n.kind) {
-                Some(figcraft_doc::NodeKind::Instance { component, .. }) => Some(*component),
+                Some(bellcraft_doc::NodeKind::Instance { component, .. }) => Some(*component),
                 _ => None,
             });
             main.is_some_and(|c| crate::library::library_source(&ds.doc, c).is_some())
@@ -371,7 +374,7 @@ fn refusal(m: &Manifest, command: &str, params: &Value) -> Option<String> {
     {
         return Some(why);
     }
-    // A widget's own data is FigCraft's to write, so no plugin can forge or retarget a widget.
+    // A widget's own data is BellCraft's to write, so no plugin can forge or retarget a widget.
     if writes_widget_data(params, 0) {
         return Some(format!("plugins can't write `{}…` layer data", crate::widgets::DATA_PREFIX));
     }
@@ -495,7 +498,7 @@ fn own_asset(s: &Session, m: &Manifest, name: &str) -> std::result::Result<(std:
 /// A plugin's icon, ready to draw.
 pub enum PluginIcon {
     /// An SVG, imported alone into a document of its own: the document and its layer.
-    Vector(Box<figcraft_doc::Document>, figcraft_doc::NodeId),
+    Vector(Box<bellcraft_doc::Document>, bellcraft_doc::NodeId),
     /// A PNG file's bytes.
     Picture(Vec<u8>),
 }
@@ -506,13 +509,13 @@ pub fn icon(s: &Session, id: &str) -> Option<PluginIcon> {
     let m = &s.prefs.plugins.iter().find(|p| p.manifest.id == id)?.manifest;
     let name = m.icon.as_deref()?;
     let (file, own) = own_asset(s, m, name).ok()?;
-    let bytes = as_app(own, || crate::file_access::read_capped(&file, figcraft_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
+    let bytes = as_app(own, || crate::file_access::read_capped(&file, bellcraft_plugin::bundle::MAX_ICON_BYTES as u64)).ok()?;
     if !name.to_ascii_lowercase().ends_with(".svg") {
         return Some(PluginIcon::Picture(bytes));
     }
-    let mut doc = figcraft_doc::Document::new(&m.name);
+    let mut doc = bellcraft_doc::Document::new(&m.name);
     let page = doc.current_page?;
-    let layer = figcraft_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
+    let layer = bellcraft_svg::import_svg(&mut doc, &bytes, page, 0.0, 0.0, &m.name).ok()?;
     Some(PluginIcon::Vector(Box::new(doc), layer))
 }
 
@@ -596,7 +599,7 @@ fn sanitize_mime(mime: &str) -> String {
     }
 }
 
-impl figcraft_plugin::Host for EngineHost<'_> {
+impl bellcraft_plugin::Host for EngineHost<'_> {
     fn call(&mut self, command: &str, params: &str) -> std::result::Result<String, String> {
         let params: Value = serde_json::from_str(params).map_err(|e| format!("params for `{command}` aren't JSON: {e}"))?;
         if let Some(why) = refusal(self.manifest, command, &params) {
@@ -817,7 +820,7 @@ impl figcraft_plugin::Host for EngineHost<'_> {
 type Headers = Vec<(String, String)>;
 
 /// A plugin request's own `headers` (`{name: text}`) and its `body` (text) or `bodyBase64`, as
-/// given; [`figcraft_plugin::Network::refusal`] checks them.
+/// given; [`bellcraft_plugin::Network::refusal`] checks them.
 fn request_payload(req: &Value) -> std::result::Result<(Headers, Vec<u8>), String> {
     let headers = match req.get("headers") {
         None | Some(Value::Null) => Vec::new(),
@@ -846,7 +849,9 @@ pub(crate) fn installed<'a>(s: &'a Session, cmd: &str, id: &str) -> Result<&'a I
 /// Recheck persisted manifests before loading a module. Preferences can be edited by hand.
 pub(crate) fn validated_install(s: &Session, cmd: &str, id: &str) -> Result<InstalledPlugin> {
     let mut p = installed(s, cmd, id)?.clone();
-    p.manifest = Manifest::from_value(&json!(p.manifest)).map_err(|e| bad(cmd, e))?;
+    if !p.figma {
+        p.manifest = Manifest::from_value(&json!(p.manifest)).map_err(|e| bad(cmd, e))?;
+    }
     Ok(p)
 }
 
@@ -856,23 +861,39 @@ pub(crate) fn read_file(path: &std::path::Path, max: usize) -> Result<Vec<u8>> {
     crate::file_access::read_capped(path, max as u64)
 }
 
-/// The manifest at `path` (the file, or the folder holding `figcraft-plugin.json`), its absolute
-/// path and its module.
+/// A plugin loaded from disk: its BellCraft manifest, absolute manifest path, optional Wasm module,
+/// and whether it is a Figma plugin.
 #[cfg(not(target_arch = "wasm32"))]
-fn load_from_disk(cmd: &str, path: &str) -> Result<(Manifest, String, Vec<u8>)> {
+type DiskPlugin = (Manifest, String, Option<Vec<u8>>, bool);
+
+/// The manifest at `path` (the file, a folder holding `bellcraft-plugin.json`, or a Figma plugin
+/// folder holding `manifest.json`), its absolute path and its module (none for Figma plugins).
+#[cfg(not(target_arch = "wasm32"))]
+fn load_from_disk(cmd: &str, path: &str) -> Result<DiskPlugin> {
     let mut file = std::path::PathBuf::from(crate::library::absolute_path(path.trim()));
     if crate::file_access::is_dir(&file) {
-        file.push(MANIFEST_FILE);
+        let native = file.join(MANIFEST_FILE);
+        if crate::file_access::exists(&native) {
+            file = native;
+        } else {
+            file.push(bellcraft_figma_plugin::MANIFEST_FILE);
+        }
     }
-    let text = read_file(&file, figcraft_plugin::manifest::MAX_MANIFEST_BYTES)?;
+    let text = read_file(&file, bellcraft_plugin::manifest::MAX_MANIFEST_BYTES)?;
     let text = String::from_utf8(text).map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
+    let path = file.to_string_lossy().into_owned();
+    if file.file_name().and_then(|n| n.to_str()) == Some(bellcraft_figma_plugin::MANIFEST_FILE) {
+        let fm = bellcraft_figma_plugin::manifest::parse(&text).map_err(|e| bad(cmd, format!("{}: {e}", file.display())))?;
+        crate::extensions::figma::read_script(&path, &fm).map_err(|e| bad(cmd, format!("{}: {e}", file.display())))?;
+        return Ok((crate::extensions::figma::manifest(&fm), path, None, true));
+    }
     let manifest = Manifest::parse(&text).map_err(|e| bad(cmd, e))?;
     let wasm = module_file(&file, &manifest)?;
-    Ok((manifest, file.to_string_lossy().into_owned(), wasm))
+    Ok((manifest, path, Some(wasm), false))
 }
 
 #[cfg(target_arch = "wasm32")]
-fn load_from_disk(cmd: &str, _path: &str) -> Result<(Manifest, String, Vec<u8>)> {
+fn load_from_disk(cmd: &str, _path: &str) -> Result<DiskPlugin> {
     Err(bad(cmd, "there are no files in the browser: pass `manifest` and `wasm` (base64)"))
 }
 
@@ -930,6 +951,9 @@ fn describe(s: &Session, p: &InstalledPlugin) -> Value {
     v["path"] = json!(p.path);
     v["source"] = json!(p.source);
     v["loaded"] = json!(p.path.is_some() || s.plugins.modules.contains_key(&p.manifest.id));
+    if p.figma {
+        v["figma"] = json!(true);
+    }
     v
 }
 
@@ -941,10 +965,10 @@ fn list(s: &mut Session, _p: &Value) -> Result<Value> {
 
 fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "plugin.import";
-    let (manifest, path, wasm) = match (string(p, "path"), get(p, "manifest")) {
+    let (manifest, path, wasm, figma) = match (string(p, "path"), get(p, "manifest")) {
         (Some(path), _) => {
-            let (m, path, wasm) = load_from_disk(cmd, &path)?;
-            (m, Some(path), wasm)
+            let (m, path, wasm, figma) = load_from_disk(cmd, &path)?;
+            (m, Some(path), wasm, figma)
         }
         (None, Some(m)) => {
             let m = match m {
@@ -958,13 +982,17 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
                 return Err(bad(cmd, "the module is too large"));
             }
             let wasm = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| bad(cmd, format!("`wasm`: {e}")))?;
-            (m, None, wasm)
+            (m, None, Some(wasm), false)
         }
-        (None, None) => return Err(bad(cmd, "pass `path` (a figcraft-plugin.json or its folder), or `manifest` and `wasm`")),
+        (None, None) => return Err(bad(cmd, "pass `path` (a bellcraft-plugin.json or its folder, or a Figma plugin folder), or `manifest` and `wasm`")),
     };
-    figcraft_plugin::check_module(&wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
-    crate::plugin_team::check_manifest(&manifest).map_err(|e| bad(cmd, format!("manifest: {e}")))?;
-    let mut out = describe(s, &InstalledPlugin { manifest: manifest.clone(), path: path.clone(), source: None });
+    if let Some(wasm) = &wasm {
+        bellcraft_plugin::check_module(wasm, &Limits::default()).map_err(|e| plugin_error(&manifest.name, e))?;
+    }
+    if !figma {
+        crate::plugin_team::check_manifest(&manifest).map_err(|e| bad(cmd, format!("manifest: {e}")))?;
+    }
+    let mut out = describe(s, &InstalledPlugin { manifest: manifest.clone(), path: path.clone(), source: None, figma });
     if let Some(shown) = approval(&manifest) {
         out["approval"] = shown;
     }
@@ -973,7 +1001,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
         out["imported"] = json!(false);
         return Ok(out);
     }
-    if let Some(asked) = approval(&manifest) {
+    if let Some(asked) = approval(&manifest).filter(|_| !figma) {
         // `true`, or what was shown: a manifest changed since then asks again.
         let confirmed = match get(p, "confirm") {
             Some(Value::Bool(true)) => true,
@@ -984,7 +1012,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(bad(cmd, format!("{} asks to {}: check that (`check: true`) and pass `confirm: true`", manifest.name, asks(&manifest))));
         }
     }
-    out["replaced"] = json!(register(s, InstalledPlugin { manifest, path, source: None }, wasm));
+    out["replaced"] = json!(register(s, InstalledPlugin { manifest, path, source: None, figma }, wasm.unwrap_or_default()));
     out["loaded"] = json!(true);
     Ok(out)
 }
@@ -1074,11 +1102,14 @@ pub fn run(s: &mut Session, id: &str, command: Option<&str>, params: &Value, fue
     let m = &p.manifest;
     let c = m.command(command).ok_or_else(|| bad(cmd, format!("{} has no command `{}`", m.name, command.unwrap_or_default())))?;
     let params = c.resolve_params(params).map_err(|e| bad(cmd, e))?;
+    s.plugins.last = Some((m.id.clone(), c.id.clone(), params.clone()));
+    if p.figma {
+        return crate::extensions::figma::run(s, &p);
+    }
     let wasm = module_of(s, &p)?;
     let limits = limits(fuel);
     // The API the plugin was written for: a v1 plugin gets the input it always got.
     let input = with_clock(m.api, json!({"api": m.api, "command": c.id, "params": params, "selection": s.selection()})).to_string();
-    s.plugins.last = Some((m.id.clone(), c.id.clone(), params.clone()));
     let label = if m.commands.len() > 1 { format!("{}: {}", m.name, c.label.trim_end_matches(['…', '.'])) } else { m.name.clone() };
     let mut instance = Instance::new(&wasm, &limits).map_err(|e| plugin_error(&m.name, e))?;
     let mut out = call_plugin(s, m, &label, &mut instance, &input).map_err(|(e, _)| e)?;
@@ -1339,7 +1370,7 @@ pub(crate) fn settle_panel_history(s: &mut Session) {
 
 /// Preserve pending local changes across an equivalent server acknowledgement. Changed remote
 /// content may refresh panels but cannot start a chain of edits between collaborators.
-pub(crate) fn remote_panel_events(panels: &mut [OpenPanel], ds: &crate::DocState, old: &Arc<figcraft_doc::Document>) {
+pub(crate) fn remote_panel_events(panels: &mut [OpenPanel], ds: &crate::DocState, old: &Arc<bellcraft_doc::Document>) {
     let mut equal = None;
     for panel in panels.iter_mut().filter(|p| p.observes_file(ds.uid)) {
         if *equal.get_or_insert_with(|| old == &ds.doc) {
@@ -1397,7 +1428,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "plugin.import",
             "Import plugin from manifest…",
-            "{path (figcraft-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `approval` that `check: true` reported: required when it asks for network access or team libraries)} replaces a plugin with the same id",
+            "{path (bellcraft-plugin.json or its folder) | manifest (object or JSON text), wasm (base64), check? (true: only report what it asks for), confirm? (true, or the `approval` that `check: true` reported: required when it asks for network access or team libraries)} replaces a plugin with the same id",
             false,
             import
         ),
@@ -1432,7 +1463,7 @@ pub fn specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod refusal_tests {
     use super::*;
-    use figcraft_plugin::Host;
+    use bellcraft_plugin::Host;
 
     #[test]
     fn read_only_plugin_cannot_publish_to_server() {
@@ -1453,14 +1484,14 @@ mod refusal_tests {
         }
         fn leave(&mut self, _: u64) {}
         fn presence(&mut self, _: u64, _: &crate::live::Presence) {}
-        fn send(&mut self, _: u64, _: figcraft_collab::message::ClientMsg) {}
+        fn send(&mut self, _: u64, _: bellcraft_collab::message::ClientMsg) {}
         fn poll(&mut self) -> Vec<(u64, crate::live::Event)> {
             Vec::new()
         }
-        fn library_background(&mut self, jobs: Vec<(String, figcraft_collab::message::LibraryReq)>) -> bool {
+        fn library_background(&mut self, jobs: Vec<(String, bellcraft_collab::message::LibraryReq)>) -> bool {
             let mut asked = self.0.lock().unwrap();
             for (link, req) in jobs {
-                if matches!(req, figcraft_collab::message::LibraryReq::Fetch { .. }) {
+                if matches!(req, bellcraft_collab::message::LibraryReq::Fetch { .. }) {
                     asked.push(link);
                 }
             }
@@ -1472,14 +1503,14 @@ mod refusal_tests {
     /// read-only one may check them but not accept their updates.
     #[test]
     fn a_plugin_checks_only_the_team_libraries_it_names() {
-        let mine = "figcraft://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef";
-        let other = "figcraft://join?host=127.0.0.1:7878&file=f2&token=0123456789abcdef";
-        let third = "figcraft://join?host=127.0.0.1:7878&file=f3&token=0123456789abcdef";
+        let mine = "bellcraft://join?host=127.0.0.1:7878&file=f1&token=0123456789abcdef";
+        let other = "bellcraft://join?host=127.0.0.1:7878&file=f2&token=0123456789abcdef";
+        let third = "bellcraft://join?host=127.0.0.1:7878&file=f3&token=0123456789abcdef";
         let mut s = Session::new();
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         s.live.install(Box::new(Asked(asked.clone())));
         for (id, path) in [("a", mine), ("b", other), ("c", third)] {
-            let link = figcraft_doc::LibraryLink { id: id.into(), name: id.to_uppercase(), path: path.into(), ..Default::default() };
+            let link = bellcraft_doc::LibraryLink { id: id.into(), name: id.to_uppercase(), path: path.into(), ..Default::default() };
             s.doc_mut().unwrap().libraries_mut().enabled.push(link);
         }
         // The user checked this one before: a plugin's check still doesn't ask it.
@@ -1488,7 +1519,7 @@ mod refusal_tests {
             Manifest::from_value(&json!({"id": "x.y", "name": "X", "main": "plugin.wasm", "api": 11, "permissions": {"teamLibraries": entries}}))
                 .unwrap()
         };
-        let m = team(json!(["figcraft://join?host=127.0.0.1:7878&file=f1&team=1"]));
+        let m = team(json!(["bellcraft://join?host=127.0.0.1:7878&file=f1&team=1"]));
         let mut host = EngineHost { s: &mut s, manifest: &m, saves: 0, requests: 0 };
         let why = host.call("library.check", r#"{"library":"B"}"#).unwrap_err();
         assert!(why.contains("permissions.teamLibraries") && !why.contains("0123456789abcdef"), "{why}");
@@ -1551,19 +1582,19 @@ mod tests {
 
     #[test]
     fn an_image_too_large_for_a_reply_is_refused_before_it_is_encoded() {
-        use figcraft_plugin::Host as _;
+        use bellcraft_plugin::Host as _;
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let image = |signature: &[u8], len: usize| {
             let mut b = signature.to_vec();
             b.resize(len, 0);
-            figcraft_doc::ImageData::new(Arc::new(b), 1, 1)
+            bellcraft_doc::ImageData::new(Arc::new(b), 1, 1)
         };
         let (png, tiff) = (|len| image(b"\x89PNG\r\n\x1a\n", len), |len| image(b"II*\0", len));
         /// A store that fails the test if anything loads from it.
         #[derive(Debug)]
         struct NeverLoad;
-        impl figcraft_doc::ImageLoader for NeverLoad {
+        impl bellcraft_doc::ImageLoader for NeverLoad {
             fn store_id(&self) -> u64 {
                 1
             }
@@ -1585,8 +1616,8 @@ mod tests {
         images.insert("t+".into(), tiff(fits + 3));
         // Its base64 alone is the whole limit, so the reply's other fields pass it.
         images.insert("at".into(), png(max / 4 * 3));
-        let huge = figcraft_doc::ImageData::MAX_BYTES;
-        images.insert("lazy".into(), figcraft_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
+        let huge = bellcraft_doc::ImageData::MAX_BYTES;
+        images.insert("lazy".into(), bellcraft_doc::ImageData::lazy("lazy".into(), huge, 1, 1, Arc::new(NeverLoad)));
         let m = Manifest::parse(r#"{"id":"x.y","name":"X","main":"plugin.wasm"}"#).unwrap();
         let mut host = EngineHost { s: &mut s, manifest: &m, saves: 0, requests: 0 };
         let fitted = host.call("image.data", r#"{"image":"t"}"#).unwrap();

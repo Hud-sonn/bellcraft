@@ -4,8 +4,8 @@
 //! outline, rounded corners included.
 
 use egui::{Color32, Context, LayerId, Pos2, Rect, Shape, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use super::overlays::overlays;
@@ -29,7 +29,7 @@ fn frame_at(s: &mut Session, parent: Option<NodeId>, x: i32, y: i32) -> NodeId {
     id(s.execute("node.create", &p).unwrap())
 }
 
-fn doc(app: &FigApp) -> figcraft_doc::Document {
+fn doc(app: &FigApp) -> bellcraft_doc::Document {
     app.session.doc().unwrap().clone()
 }
 
@@ -272,8 +272,8 @@ fn rows_meeting_where_a_rounded_outline_bends_fade_only_outside_themselves() {
 #[test]
 fn rows_cut_by_a_circle_split_into_parts_that_each_fill_and_together_cover_it() {
     use super::grid_clip::{ClipArea, area};
-    use figcraft_geom::Point;
-    let circle = figcraft_geom::rounded_rect(100.0, 100.0, [50.0; 4], 0.0);
+    use bellcraft_geom::Point;
+    let circle = bellcraft_geom::rounded_rect(100.0, 100.0, [50.0; 4], 0.0);
     let clip = ClipArea::of(&circle, 0.25);
     let mut total = 0.0;
     // Two equal rows meeting across the middle, where the outline has a vertex.
@@ -341,9 +341,9 @@ fn fixed_size_bands_reaching_past_their_frame_stay_inside_the_clipping_parent() 
 
 #[test]
 fn a_line_along_a_strip_boundary_comes_back_once() {
-    use figcraft_geom::Point;
+    use bellcraft_geom::Point;
     // A circle's outline has a vertex at its middle height, where two strips meet.
-    let circle = figcraft_geom::rounded_rect(100.0, 100.0, [50.0; 4], 0.0);
+    let circle = bellcraft_geom::rounded_rect(100.0, 100.0, [50.0; 4], 0.0);
     let clip = super::grid_clip::ClipArea::of(&circle, 0.25);
     let parts = clip.segment(Point::new(-10.0, 50.0), Point::new(110.0, 50.0));
     assert_eq!(parts.len(), 1, "one line, not one per strip: {parts:?}");
@@ -361,7 +361,7 @@ fn a_small_piece_far_from_the_origin_keeps_its_area() {
 
 #[test]
 fn a_concave_outline_cuts_a_line_into_the_parts_inside_it() {
-    use figcraft_geom::{BezPath, Point};
+    use bellcraft_geom::{BezPath, Point};
     // A U: a 30 × 30 square with a 10 × 20 notch cut from the middle of its top.
     let mut u = BezPath::new();
     u.move_to((0.0, 0.0));

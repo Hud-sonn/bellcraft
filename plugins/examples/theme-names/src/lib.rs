@@ -10,7 +10,7 @@
 //! scope, in the document it was checked in, whatever is selected by then (one undo
 //! step, since one run is one undo step) — and leaves the rest for manual naming.
 
-use figcraft_plugin_sdk::{Event, Input, Result, Value, call, close_ui, entry, json, log, notify, show_ui};
+use bellcraft_plugin_sdk::{Event, Input, Result, Value, call, close_ui, entry, json, log, notify, show_ui};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Mutex;
 
@@ -2856,7 +2856,7 @@ mod tests {
                 (9, "heart".into(), 7, Some("RECTANGLE".into()), None, None, None, None, None, None, false),
             ],
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             page: Some(77),
             fingerprint: fingerprint(vec![root_print(7, Some("steps".into()), Some(2), vec![(7, Some("steps".into())), (9, Some("heart".into()))])]),
@@ -2881,7 +2881,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(Vec::new()),
         };
@@ -2943,7 +2943,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(Vec::new()),
         };
@@ -3052,7 +3052,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected.clone(),
         };
@@ -3163,7 +3163,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected,
         };
@@ -3246,7 +3246,7 @@ mod tests {
     /// The fake document's name as `doc.list` reports it (a refresh from
     /// another path under the same tab/id changes it).
     static FAKE_DOC_NAME: std::sync::LazyLock<std::sync::Mutex<String>> =
-        std::sync::LazyLock::new(|| std::sync::Mutex::new("watch.figcraft".to_string()));
+        std::sync::LazyLock::new(|| std::sync::Mutex::new("watch.bellcraft".to_string()));
     /// The fake document's guid tokens by layer id (absent id = no token reported).
     static FAKE_GUIDS: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u64, String>>> =
         std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
@@ -3782,7 +3782,7 @@ mod tests {
         }
         set_fake_kids_shape(0);
         set_doc_list_fails(false);
-        set_doc_name("watch.figcraft");
+        set_doc_name("watch.bellcraft");
         set_guid_legacy(!guid_capable);
         reset_guid_requests();
         reset_page_reads();
@@ -3811,8 +3811,8 @@ mod tests {
         }
     }
 
-    fn fake_engine(command: &str, params: &figcraft_plugin_sdk::Value) -> figcraft_plugin_sdk::Result<figcraft_plugin_sdk::Value> {
-        use figcraft_plugin_sdk::Value;
+    fn fake_engine(command: &str, params: &bellcraft_plugin_sdk::Value) -> bellcraft_plugin_sdk::Result<bellcraft_plugin_sdk::Value> {
+        use bellcraft_plugin_sdk::Value;
         match command {
             "node.find" => {
                 let root = params.get("root").and_then(Value::as_u64);
@@ -3862,7 +3862,7 @@ mod tests {
                     }
                 }
                 let limit = params.get("limit").and_then(Value::as_u64).unwrap_or(100) as usize;
-                Ok(figcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
+                Ok(bellcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
             }
             "node.get" => {
                 let id = params["id"].as_u64().unwrap_or_default();
@@ -3930,7 +3930,7 @@ mod tests {
                 };
                 let Some((name, ty, (x, y, w, h))) = found else {
                     // Like the engine: a missing layer answers null, it does not fail.
-                    return Ok(figcraft_plugin_sdk::Value::Null);
+                    return Ok(bellcraft_plugin_sdk::Value::Null);
                 };
                 let kids: Vec<u64> = match FAKE_CHILDREN.lock() {
                     Ok(guard) => guard.get(&id).cloned().unwrap_or_default(),
@@ -3947,10 +3947,10 @@ mod tests {
                     };
                     match shape {
                         1 => return Err("reply too large".into()),
-                        2 => return Ok(figcraft_plugin_sdk::Value::Null),
-                        3 => return Ok(figcraft_plugin_sdk::json!({"id": id, "childCount": 3})),
-                        4 => return Ok(figcraft_plugin_sdk::json!({"id": id, "children": [{"name": "x"}]})),
-                        5 => return Ok(figcraft_plugin_sdk::json!({"id": id})),
+                        2 => return Ok(bellcraft_plugin_sdk::Value::Null),
+                        3 => return Ok(bellcraft_plugin_sdk::json!({"id": id, "childCount": 3})),
+                        4 => return Ok(bellcraft_plugin_sdk::json!({"id": id, "children": [{"name": "x"}]})),
+                        5 => return Ok(bellcraft_plugin_sdk::json!({"id": id})),
                         _ => {}
                     }
                 }
@@ -3960,16 +3960,16 @@ mod tests {
                         Err(poisoned) => poisoned.into_inner().get(&kid).map_or(0, Vec::len),
                     };
                     if kids_only && grandkids > 0 {
-                        figcraft_plugin_sdk::json!({"id": kid, "childCount": grandkids})
+                        bellcraft_plugin_sdk::json!({"id": kid, "childCount": grandkids})
                     } else {
-                        figcraft_plugin_sdk::json!({"id": kid})
+                        bellcraft_plugin_sdk::json!({"id": kid})
                     }
                 };
-                let mut reply = figcraft_plugin_sdk::json!({"id": id});
+                let mut reply = bellcraft_plugin_sdk::json!({"id": id});
                 if !kids_only {
-                    reply["name"] = figcraft_plugin_sdk::json!(name);
-                    reply["type"] = figcraft_plugin_sdk::json!(ty);
-                    reply["absoluteBounds"] = figcraft_plugin_sdk::json!({"x": x, "y": y, "width": w, "height": h});
+                    reply["name"] = bellcraft_plugin_sdk::json!(name);
+                    reply["type"] = bellcraft_plugin_sdk::json!(ty);
+                    reply["absoluteBounds"] = bellcraft_plugin_sdk::json!({"x": x, "y": y, "width": w, "height": h});
                     if fields.iter().any(|f| f == "guid") {
                         // A mapped token wins; otherwise the capable fake synthesizes a
                         // stable per-id token (like a current-engine document), unless the
@@ -3984,12 +3984,12 @@ mod tests {
                         };
                         let guid = mapped.or_else(|| (!omitted && id != 0).then(|| format!("{id:032x}")));
                         if let Some(guid) = guid {
-                            reply["guid"] = figcraft_plugin_sdk::json!(guid);
+                            reply["guid"] = bellcraft_plugin_sdk::json!(guid);
                         }
                     }
                 }
                 if !kids.is_empty() {
-                    reply["children"] = figcraft_plugin_sdk::json!(kids.iter().map(|k| child_json(*k)).collect::<Vec<_>>());
+                    reply["children"] = bellcraft_plugin_sdk::json!(kids.iter().map(|k| child_json(*k)).collect::<Vec<_>>());
                 }
                 Ok(reply)
             }
@@ -4005,7 +4005,7 @@ mod tests {
                         Ok(guard) => guard.clone(),
                         Err(poisoned) => poisoned.into_inner().clone(),
                     };
-                    Ok(figcraft_plugin_sdk::json!([{"index": 0, "id": 7, "name": name, "dirty": false, "active": true}]))
+                    Ok(bellcraft_plugin_sdk::json!([{"index": 0, "id": 7, "name": name, "dirty": false, "active": true}]))
                 }
             }
             "page.list" => {
@@ -4018,11 +4018,11 @@ mod tests {
                     Err(poisoned) => *poisoned.into_inner(),
                 };
                 if gone {
-                    Ok(figcraft_plugin_sdk::json!([
+                    Ok(bellcraft_plugin_sdk::json!([
                         {"id": 78, "name": "Watch B", "current": current == 78, "children": 1, "divider": false},
                     ]))
                 } else {
-                    Ok(figcraft_plugin_sdk::json!([
+                    Ok(bellcraft_plugin_sdk::json!([
                         {"id": 77, "name": "Watch A", "current": current == 77, "children": 1, "divider": false},
                         {"id": 78, "name": "Watch B", "current": current == 78, "children": 1, "divider": false},
                     ]))
@@ -4035,7 +4035,7 @@ mod tests {
                         Err(poisoned) => poisoned.into_inner().push(id),
                     }
                 }
-                Ok(figcraft_plugin_sdk::json!({"renamed": 1}))
+                Ok(bellcraft_plugin_sdk::json!({"renamed": 1}))
             }
             _ => Err("unexpected command".into()),
         }
@@ -4120,7 +4120,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected.clone(),
         };
@@ -4191,7 +4191,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected,
         };
@@ -4269,7 +4269,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(vec![
                 root_print(11, Some("steps".into()), None, Vec::new()),
@@ -4371,7 +4371,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected,
         };
@@ -4418,7 +4418,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(vec![root_print(20000, Some("steps".into()), None, Vec::new())]),
         };
@@ -4452,7 +4452,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(vec![root_print(90001, Some("steps".into()), None, Vec::new())]),
         };
@@ -4495,7 +4495,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint((91000..91005).map(|id| root_print(id, Some("steps".into()), None, Vec::new())).collect()),
         };
@@ -4550,7 +4550,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint([91000, 91001].into_iter().map(|id| root_print(id, Some("steps".into()), None, Vec::new())).collect()),
         };
@@ -4624,7 +4624,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(vec![
                 root_print(10, Some("frame_main".into()), None, Vec::new()),
@@ -4742,7 +4742,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: expected.clone(),
         };
@@ -4832,7 +4832,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: true,
             fingerprint: fingerprint(vec![root_print(
                 10,
@@ -4947,9 +4947,9 @@ mod tests {
         let Ok(scanned) = super::scan_with(fake_engine, &[10], true, false, true) else {
             panic!("the fake capture scan should answer, not fail");
         };
-        assert_eq!(scanned.document_name.as_deref(), Some("watch.figcraft"));
+        assert_eq!(scanned.document_name.as_deref(), Some("watch.bellcraft"));
         fake_seed(0);
-        set_doc_name("refreshed.figcraft");
+        set_doc_name("refreshed.bellcraft");
         remember_scope(&scanned);
         let Ok(result) = super::do_fix_with(fake_engine) else {
             panic!("Fix against the fake host should answer, not fail");
@@ -4965,10 +4965,10 @@ mod tests {
     fn the_panel_note_shows_the_refresh_reason_over_the_generic_prompt() {
         // The refresh result carries both `refreshed` and `needsCheck`: the
         // panel must explain the invalidation, not just ask for a Check.
-        let refreshed = figcraft_plugin_sdk::json!({"needsCheck": true, "refreshed": true});
+        let refreshed = bellcraft_plugin_sdk::json!({"needsCheck": true, "refreshed": true});
         let note = super::fix_panel_note(&refreshed);
         assert!(note.contains("refreshed from another path"), "the refresh reason is shown: {note}");
-        let plain = figcraft_plugin_sdk::json!({"needsCheck": true});
+        let plain = bellcraft_plugin_sdk::json!({"needsCheck": true});
         assert!(super::fix_panel_note(&plain).contains("run Check first"), "the generic prompt still shows without a refresh");
     }
 
@@ -4985,7 +4985,7 @@ mod tests {
             panic!("the fake capture scan should answer, not fail");
         };
         fake_seed(30);
-        set_doc_name("renamed.figcraft");
+        set_doc_name("renamed.bellcraft");
         remember_scope(&scanned);
         let Ok(result) = super::do_fix_with(fake_engine) else {
             panic!("Fix against the fake host should answer, not fail");
@@ -5094,10 +5094,10 @@ mod tests {
         let (kept, _, changed, _tokenless) = partition_current(&legacy_views, &different, false);
         assert_eq!(kept.len(), 1, "on an engine without the guid field the gate is off and today's token is ignored");
         assert_eq!(changed, 0);
-        assert_eq!(guid_token(&figcraft_plugin_sdk::json!({"guid": "00000000000000000000000000000000"})), None, "the zero sentinel is no token");
-        assert_eq!(guid_token(&figcraft_plugin_sdk::json!({})), None, "an absent key is no token");
+        assert_eq!(guid_token(&bellcraft_plugin_sdk::json!({"guid": "00000000000000000000000000000000"})), None, "the zero sentinel is no token");
+        assert_eq!(guid_token(&bellcraft_plugin_sdk::json!({})), None, "an absent key is no token");
         assert_eq!(
-            guid_token(&figcraft_plugin_sdk::json!({"guid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"})).as_deref(),
+            guid_token(&bellcraft_plugin_sdk::json!({"guid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"})).as_deref(),
             Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
         );
     }
@@ -5468,7 +5468,7 @@ mod tests {
             whole_page: false,
             truncated: false,
             document: Some(7),
-            document_name: Some("watch.figcraft".into()),
+            document_name: Some("watch.bellcraft".into()),
             children: false,
             fingerprint: fingerprint(vec![root_print(11, Some("steps".into()), None, Vec::new())]),
         };
@@ -5530,7 +5530,7 @@ mod tests {
         // The normal children-only read is field-sensitive: no names, ids only,
         // with `childCount` on a child that has children of its own.
         fake_seed(7);
-        let reply = fake_engine("node.get", &figcraft_plugin_sdk::json!({"id": 10, "fields": ["children"]})).expect("fake read");
+        let reply = fake_engine("node.get", &bellcraft_plugin_sdk::json!({"id": 10, "fields": ["children"]})).expect("fake read");
         assert!(reply.get("name").is_none(), "a children-only read carries no names");
         let child = &reply["children"][0];
         assert_eq!(child["id"].as_u64(), Some(20));

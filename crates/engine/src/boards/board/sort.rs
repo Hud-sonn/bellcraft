@@ -1,9 +1,9 @@
 //! Sort existing notes into labelled groups, keeping attachments beside their notes in paint order.
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_color::Paint;
-use figcraft_doc::{BOARD_COLORS, BoardItem, Document, Node, NodeId, NodeKind, TextAlignH};
-use figcraft_geom::{Affine, Rect};
+use bellcraft_color::Paint;
+use bellcraft_doc::{BOARD_COLORS, BoardItem, Document, Node, NodeId, NodeKind, TextAlignH};
+use bellcraft_geom::{Affine, Rect};
 use serde_json::{Value, json};
 
 use super::items::add_text;

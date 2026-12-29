@@ -111,7 +111,7 @@ pub(crate) fn soft_hyphens(chars: &[char]) -> Vec<bool> {
 }
 
 /// The char before char `at` and the one before that, past soft hyphens, which are inside their word:
-/// what [`figcraft_doc::TextCase::apply_between`] needs to know whether a word goes on at `at`.
+/// what [`bellcraft_doc::TextCase::apply_between`] needs to know whether a word goes on at `at`.
 pub fn chars_before(chars: &[char], at: usize) -> (Option<char>, Option<char>) {
     let mut before = chars.get(..at).unwrap_or(chars).iter().rev().copied().filter(|c| *c != SOFT_HYPHEN);
     (before.next(), before.next())

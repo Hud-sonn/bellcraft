@@ -8,7 +8,7 @@ on:
   push:
     branches: [release]
   # Publishing the draft (in the UI) pushes its staged Flatpak OCI images: nothing reaches
-  # ghcr.io/storytold/figcraft, and stable-<arch> does not move, while the release is a draft.
+  # ghcr.io/storytold/bellcraft, and stable-<arch> does not move, while the release is a draft.
   # published fires for every publication of a draft, prereleases included; released also fires
   # when a prerelease is promoted. For a stable draft both fire: the concurrency group below runs
   # the second after the first, and it re-pushes the same digests.
@@ -70,8 +70,8 @@ jobs:
       dry-run: ${{ github.event_name == 'schedule' }}
       # Build and sign the Flatpak OCI layout, but push it only from the flatpak-oci job below.
       stage-flatpak-oci: true
-      app-name: figcraft
-      app-title: FigCraft
+      app-name: bellcraft
+      app-title: BellCraft
       macos-runner: macos-15
       # Combined Latin presentation and core UI catalog. Required web builds enforce
       # Inter Regular/SemiBold and Noto Sans Georgian Regular after asset-policy filtering.

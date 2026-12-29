@@ -1,7 +1,7 @@
 //! Rename layers from their content (`object.renameFromContent`): only default names change, in
 //! one undo step, and without a model the command says so.
 
-use figcraft_doc::*;
+use bellcraft_doc::*;
 use serde_json::{Value, json};
 
 use crate::agent::AgentModel;
@@ -346,10 +346,10 @@ fn a_child_selected_before_its_frame_keeps_its_parent_link() {
 
 #[test]
 fn a_library_copy_named_by_id_is_left_alone() {
-    let dir = std::env::temp_dir().join(format!("figcraft-rename-library-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-rename-library-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
     let mut lib = Session::new();
     let f = idv(&ex(&mut lib, "frame.create", json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Button"})));
     ex(&mut lib, "shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 40, "parent": f}));

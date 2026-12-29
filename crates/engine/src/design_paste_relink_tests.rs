@@ -2,10 +2,10 @@
 //! earlier instances by file-scoped identity. All source documents here are constructed in code.
 
 use base64::Engine as _;
-use figcraft_format::fig::kiwi::Kv;
+use bellcraft_format::fig::kiwi::Kv;
 use serde_json::json;
 
-use figcraft_doc::NodeKind;
+use bellcraft_doc::NodeKind;
 
 use super::{NodeId, Session, params};
 use crate::cmd::edit::{CLIP_CLOSE, CLIP_OPEN};
@@ -68,7 +68,7 @@ fn payload_instance(id: u64, key: Option<&'static str>, with_main: bool) -> Vec<
 }
 
 fn html(nodes: Vec<Kv<'static>>, file: &str) -> String {
-    let bytes = figcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(nodes))])).expect("packs");
+    let bytes = bellcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(nodes))])).expect("packs");
     let meta = B64.encode(json!({"fileKey": file}).to_string());
     format!(
         r#"<meta charset="utf-8"><span data-metadata="<!--(figmeta){meta}(/figmeta)-->"></span><span data-buffer="<!--{CLIP_OPEN}{}{CLIP_CLOSE}-->"></span>"#,
@@ -184,12 +184,12 @@ fn native_component_keys_link_genuine_mains_across_files_and_after_removal() {
     let b = ids(&paste(&mut s, html(published(payload_instance(70, None, true), KEY), "SourceB")))[0];
     assert_eq!(instance_main(&s, b), main);
     assert_eq!(components(&s), [main]);
-    assert_eq!(s.doc().unwrap().node(a).unwrap().plugin_data[figcraft_doc::FIGMA_MAIN_KEY], KEY);
+    assert_eq!(s.doc().unwrap().node(a).unwrap().plugin_data[bellcraft_doc::FIGMA_MAIN_KEY], KEY);
     s.doc_mut().unwrap().remove(main).unwrap();
     let replacement = ids(&paste(&mut s, html(published(payload_main(90, None), KEY), "LibraryFile")))[0];
     assert_eq!(instance_main(&s, a), replacement);
     assert_eq!(instance_main(&s, b), replacement);
-    assert_eq!(s.doc().unwrap().node(a).unwrap().plugin_data[figcraft_doc::FIGMA_MAIN_KEY], KEY, "a relink keeps the published identity");
+    assert_eq!(s.doc().unwrap().node(a).unwrap().plugin_data[bellcraft_doc::FIGMA_MAIN_KEY], KEY, "a relink keeps the published identity");
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn same_file_copies_teach_published_keys_to_mains_from_older_saves() {
     assert!(!s.doc().unwrap().node(main).unwrap().plugin_data.contains_key("fig.key"));
     paste(&mut s, html(published(payload_instance(20, None, true), KEY), "First"));
     assert_eq!(s.doc().unwrap().node(main).unwrap().plugin_data["fig.key"], KEY);
-    assert_eq!(s.doc().unwrap().node(original).unwrap().plugin_data[figcraft_doc::FIGMA_MAIN_KEY], KEY);
+    assert_eq!(s.doc().unwrap().node(original).unwrap().plugin_data[bellcraft_doc::FIGMA_MAIN_KEY], KEY);
     let cross_file = ids(&paste(&mut s, html(published(payload_instance(70, None, true), KEY), "Second")))[0];
     assert_eq!(instance_main(&s, cross_file), main);
     assert_eq!(components(&s), [main]);
@@ -219,7 +219,7 @@ fn swapping_a_pasted_instance_retargets_its_published_and_scoped_identity() {
     assert_eq!(identity["fig.file"], "First");
     assert_eq!(identity["fig.mainFile"], "Second");
     assert_eq!(identity["fig.main"], "1:50");
-    assert_eq!(identity[figcraft_doc::FIGMA_MAIN_KEY], B);
+    assert_eq!(identity[bellcraft_doc::FIGMA_MAIN_KEY], B);
     s.doc_mut().unwrap().remove(other).unwrap();
     paste(&mut s, html(payload_main(50, None), "First"));
     assert_eq!(instance_main(&s, copy), other, "the original main and a colliding guid cannot take this instance");
@@ -230,7 +230,7 @@ fn swapping_a_pasted_instance_retargets_its_published_and_scoped_identity() {
     s.doc_mut().unwrap().node_mut(local).unwrap().plugin_data.clear();
     s.execute("instance.swap", &json!({"ids":[copy],"component":local})).unwrap();
     let data = &s.doc().unwrap().node(copy).unwrap().plugin_data;
-    for key in ["fig.main", "fig.mainFile", figcraft_doc::FIGMA_MAIN_KEY] {
+    for key in ["fig.main", "fig.mainFile", bellcraft_doc::FIGMA_MAIN_KEY] {
         assert!(!data.contains_key(key));
     }
     s.doc_mut().unwrap().remove(local).unwrap();
@@ -247,7 +247,7 @@ fn explicitly_detaching_a_published_instance_survives_later_pastes() {
     paste(&mut s, html(published(payload_instance(70, None, true), KEY), "F2"));
     let detached = s.doc().unwrap().node(copy).unwrap();
     assert!(matches!(detached.kind, NodeKind::Frame));
-    assert!(!detached.plugin_data.contains_key(figcraft_doc::FIGMA_MAIN_KEY));
+    assert!(!detached.plugin_data.contains_key(bellcraft_doc::FIGMA_MAIN_KEY));
     assert!(!detached.plugin_data.contains_key("fig.main"));
 }
 
@@ -536,7 +536,7 @@ fn cached_nested_mains_keep_real_defaults_and_their_per_instance_overrides() {
 fn a_duplicated_main_does_not_take_later_pastes() {
     let mut s = Session::new();
     let main = ids(&paste(&mut s, html(payload_main(20, Some("btn")), "F1")))[0];
-    // An instance, detached, then made a component: a copy of the main that FigCraft made.
+    // An instance, detached, then made a component: a copy of the main that BellCraft made.
     let inst = ids(&s.execute("edit.duplicate", &json!({"ids": [main]})).unwrap())[0];
     s.execute("component.detach", &json!({"ids": [inst]})).unwrap();
     s.execute("component.create", &json!({"ids": [inst]})).unwrap();
@@ -571,7 +571,7 @@ fn fig_file(main_name: &str) -> String {
     v.push(node(20, Some((1, "!")), "SYMBOL", main_name, vec![("size", xy(40.0, 20.0)), ("key", Kv::Str("lib".into()))]));
     v.push(node(21, Some((20, "!")), "RECTANGLE", "Face", vec![("size", xy(40.0, 20.0))]));
     v.push(instance_of(30, 20, 1, "\""));
-    let bytes = figcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(v))])).expect("packs");
+    let bytes = bellcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(v))])).expect("packs");
     B64.encode(bytes)
 }
 
@@ -618,13 +618,13 @@ fn a_main_from_an_opened_file_is_not_matched_to_a_pasted_one() {
 /// The export schema, with the library `key` field the payloads of a library's components carry.
 fn schema() -> String {
     let schema =
-        figcraft_format::fig::EXPORT_SCHEMA.replacen("message NodeChange ", "message NodeChange string componentKey=9998, string key=9999, ", 1);
-    assert_ne!(schema, figcraft_format::fig::EXPORT_SCHEMA, "the key field was injected");
+        bellcraft_format::fig::EXPORT_SCHEMA.replacen("message NodeChange ", "message NodeChange string componentKey=9998, string key=9999, ", 1);
+    assert_ne!(schema, bellcraft_format::fig::EXPORT_SCHEMA, "the key field was injected");
     schema
 }
 
 fn data(nodes: Vec<Kv<'static>>) -> String {
-    B64.encode(figcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(nodes))])).expect("packs"))
+    B64.encode(bellcraft_format::fig::pack_canvas(&schema(), &o(vec![("nodeChanges", Kv::Array(nodes))])).expect("packs"))
 }
 
 fn paste_data(s: &mut Session, data: String, file: Option<&str>) -> serde_json::Value {
@@ -681,8 +681,8 @@ fn pasting_a_genuine_main_later_repairs_just_its_source_instances() {
     let face = doc.node(copy).unwrap().children[0];
     let original = doc.node(main).unwrap().children[0];
     assert_eq!(doc.node(face).unwrap().source, Some(original));
-    let bytes = figcraft_format::save_bytes(doc, None).unwrap();
-    let (reopened, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(doc, None).unwrap();
+    let (reopened, _) = bellcraft_format::load_bytes(&bytes).unwrap();
     for repaired in [copy, duplicate, pasted_copy] {
         assert!(matches!(reopened.node(repaired).unwrap().kind, NodeKind::Instance {component,..} if component==main));
     }
@@ -724,9 +724,9 @@ fn legacy_dangling_instances_relink_and_keep_edits_after_reopening() {
     s.doc_mut().unwrap().remove(old).unwrap();
     let duplicated = ids(&s.execute("edit.duplicate", &json!({"ids":[copy]})).unwrap())[0];
     assert_eq!(instance_main(&s, duplicated), old);
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
     let mut s = Session::empty();
-    s.execute("file.open", &json!({"data": B64.encode(bytes), "name": "Older.figcraft"})).unwrap();
+    s.execute("file.open", &json!({"data": B64.encode(bytes), "name": "Older.bellcraft"})).unwrap();
     let main = ids(&paste(&mut s, html(payload_main(20, None), "F1")))[0];
     assert_ne!(main, old);
     assert_eq!(instance_main(&s, copy), main);
@@ -817,7 +817,7 @@ fn selected_render_ids_are_bounded_numeric_source_ids() {
 
 #[test]
 fn overlapping_recovered_definitions_have_one_parent_per_child() {
-    use figcraft_doc::{Document, PropDef};
+    use bellcraft_doc::{Document, PropDef};
     use std::collections::BTreeMap;
     let main = || NodeKind::Component { description: String::new(), props: Default::default(), prop_order: Vec::new() };
     let mut src = Document::new("Source");

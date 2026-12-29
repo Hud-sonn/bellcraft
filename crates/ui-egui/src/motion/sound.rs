@@ -13,10 +13,10 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use figcraft_format::audio::DecodeError;
+use bellcraft_format::audio::DecodeError;
 
-use figcraft_doc::anim::motion::{self, AudioTrack, TimelineSettings};
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::anim::motion::{self, AudioTrack, TimelineSettings};
+use bellcraft_doc::{Document, NodeId};
 
 use crate::i18n::tr;
 
@@ -45,13 +45,13 @@ pub const PEAK_MS: f64 = 10.0;
 
 /// A sound file decoded for playback, with its envelope for drawing.
 pub struct Clip {
-    pub sound: figcraft_format::audio::Sound,
+    pub sound: bellcraft_format::audio::Sound,
     /// The loudest sample (0–1) of each [`PEAK_MS`] of the file.
     pub peaks: Vec<f32>,
 }
 
 impl Clip {
-    fn new(sound: figcraft_format::audio::Sound) -> Self {
+    fn new(sound: bellcraft_format::audio::Sound) -> Self {
         let per = ((f64::from(sound.rate) * PEAK_MS / 1000.0) as usize).max(1);
         let peaks = sound.frames.chunks(per).map(|c| c.iter().fold(0.0f32, |m, [l, r]| m.max(l.abs()).max(r.abs())).min(1.0)).collect();
         Self { sound, peaks }
@@ -430,7 +430,7 @@ fn decode(doc: &Document, source: &str, room: usize) -> Decoded {
     };
     let cancel = Arc::new(AtomicBool::new(false));
     let stop = cancel.clone();
-    let work = move || figcraft_format::audio::decode(&bytes, room, &stop).map(Clip::new);
+    let work = move || bellcraft_format::audio::decode(&bytes, room, &stop).map(Clip::new);
     if cfg!(target_arch = "wasm32") {
         return settled(work(), room);
     }
@@ -440,7 +440,7 @@ fn decode(doc: &Document, source: &str, room: usize) -> Decoded {
         let _running = running;
         tx.send(work())
     };
-    match std::thread::Builder::new().name("figcraft-audio-decode".into()).spawn(thread) {
+    match std::thread::Builder::new().name("bellcraft-audio-decode".into()).spawn(thread) {
         Ok(_) => Decoded::Loading(Job { rx, cancel, room }),
         Err(e) => Decoded::Failed(e.to_string()),
     }
@@ -449,13 +449,13 @@ fn decode(doc: &Document, source: &str, room: usize) -> Decoded {
 #[cfg(test)]
 mod tests {
     use super::{Clip, Mix, STALL_FRAMES, Sound, Voice, locked};
-    use figcraft_doc::anim::motion::{AudioTrack, TimelineSettings};
+    use bellcraft_doc::anim::motion::{AudioTrack, TimelineSettings};
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
     /// A clip of `ms` of a constant level at 1 kHz.
     fn clip(ms: usize, level: f32) -> Arc<Clip> {
-        Arc::new(Clip::new(figcraft_format::audio::Sound { rate: 1000, frames: vec![[level; 2]; ms] }))
+        Arc::new(Clip::new(bellcraft_format::audio::Sound { rate: 1000, frames: vec![[level; 2]; ms] }))
     }
 
     fn mix(voices: Vec<Voice>, looping: bool) -> Mix {
@@ -553,20 +553,20 @@ mod tests {
     }
 
     /// A session whose page has a track on a WAV of each of `ms`, and those tracks' files.
-    fn with_tracks(ms: &[u32]) -> (figcraft_engine::Session, figcraft_doc::NodeId, Vec<String>) {
+    fn with_tracks(ms: &[u32]) -> (bellcraft_engine::Session, bellcraft_doc::NodeId, Vec<String>) {
         use base64::Engine as _;
-        let mut session = figcraft_engine::Session::new();
+        let mut session = bellcraft_engine::Session::new();
         let page = session.page().unwrap();
         for ms in ms {
-            let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(*ms, 8000));
+            let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(*ms, 8000));
             session.execute("motion.audio", &serde_json::json!({"data": data})).unwrap();
         }
-        let sources = figcraft_doc::anim::motion::audio_of(session.doc().unwrap().node(page).unwrap()).iter().map(|t| t.source.clone()).collect();
+        let sources = bellcraft_doc::anim::motion::audio_of(session.doc().unwrap().node(page).unwrap()).iter().map(|t| t.source.clone()).collect();
         (session, page, sources)
     }
 
     /// `source` once its decoding has finished.
-    fn decoded(s: &mut Sound, doc: &figcraft_doc::Document, source: &str) -> Result<Arc<Clip>, String> {
+    fn decoded(s: &mut Sound, doc: &bellcraft_doc::Document, source: &str) -> Result<Arc<Clip>, String> {
         for _ in 0..500 {
             if let Some(clip) = s.clip(doc, source)? {
                 return Ok(clip);
@@ -637,7 +637,7 @@ mod tests {
 
     /// A decoder of `room` frames that the test ends by dropping (or answering through) the
     /// sender, and its stop flag.
-    fn job(room: usize) -> (super::Job, std::sync::mpsc::Sender<Result<Clip, figcraft_format::audio::DecodeError>>, Arc<AtomicBool>) {
+    fn job(room: usize) -> (super::Job, std::sync::mpsc::Sender<Result<Clip, bellcraft_format::audio::DecodeError>>, Arc<AtomicBool>) {
         let (tx, rx) = std::sync::mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         (super::Job { rx, cancel: cancel.clone(), room }, tx, cancel)
@@ -693,7 +693,7 @@ mod tests {
         let mut s = Sound::default();
         let (loading, tx, _) = job(s.budget);
         s.decoded.insert("scrolled away".into(), super::Decoded::Loading(loading));
-        tx.send(Err(figcraft_format::audio::DecodeError::Unreadable("ended".into()))).unwrap();
+        tx.send(Err(bellcraft_format::audio::DecodeError::Unreadable("ended".into()))).unwrap();
         assert!(decoded(&mut s, doc, &sources[0]).is_ok());
         assert!(matches!(s.decoded.get("scrolled away"), Some(super::Decoded::Failed(_))));
     }
@@ -706,7 +706,7 @@ mod tests {
         let (loading, tx, _) = job(s.budget);
         s.decoded.insert("a".into(), super::Decoded::Loading(loading));
         assert!(s.waiting(), "still running");
-        tx.send(Ok(Clip::new(figcraft_format::audio::Sound { rate: 1000, frames: vec![[0.5; 2]; 10] }))).unwrap();
+        tx.send(Ok(Clip::new(bellcraft_format::audio::Sound { rate: 1000, frames: vec![[0.5; 2]; 10] }))).unwrap();
         assert!(s.waiting(), "ended: one more frame to draw it");
         assert!(!s.waiting(), "then none");
     }
@@ -726,7 +726,7 @@ mod tests {
 
     #[test]
     fn the_envelope_follows_the_file() {
-        let c = Clip::new(figcraft_format::audio::Sound { rate: 1000, frames: [vec![[0.0; 2]; 20], vec![[-0.5, 0.25]; 20]].concat() });
+        let c = Clip::new(bellcraft_format::audio::Sound { rate: 1000, frames: [vec![[0.0; 2]; 20], vec![[-0.5, 0.25]; 20]].concat() });
         assert_eq!((c.peak_at(5.0), c.peak_at(25.0), c.peak_at(99.0), c.peak_at(-1.0)), (0.0, 0.5, 0.0, 0.0));
     }
 }

@@ -4,8 +4,8 @@
 //! names that aren't `Property=Value` pairs, until they are renamed.
 
 use egui::accesskit::Node;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, tree};

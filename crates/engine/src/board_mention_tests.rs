@@ -2,7 +2,7 @@
 //! the mention as a styled run that saves, undoes and syncs, typing beside one or inside one,
 //! `board.mentions` listing them and `board.people` offering the names.
 
-use figcraft_doc::{NodeId, NodeKind, TextData};
+use bellcraft_doc::{NodeId, NodeKind, TextData};
 use serde_json::{Value, json};
 
 use crate::board::text_of;
@@ -56,8 +56,8 @@ fn a_mention_typed_in_a_sticky_saves_undoes_syncs_and_is_listed() {
     assert_eq!(l, vec![json!({"id": note, "text": t, "page": s.ds().unwrap().page, "name": "Ada Lovelace", "start": 4, "end": 17})]);
 
     // Saved and read back.
-    let saved = figcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
-    let (back, _) = figcraft_format::from_json(&saved).unwrap();
+    let saved = bellcraft_format::to_json(s.doc().unwrap()).unwrap().to_string();
+    let (back, _) = bellcraft_format::from_json(&saved).unwrap();
     assert_eq!(back.node(t).and_then(|n| n.kind.text()).map(names), Some(vec!["Ada Lovelace".to_string()]));
 
     // The edit with its mention is one undo step.
@@ -206,7 +206,7 @@ fn a_mention_edited_away_keeps_the_rest_of_its_formatting() {
     let mut td = TextData::new("@Ada");
     let plain = td.style.clone();
     td.mark_mention(0, 4, "Ada", |st| {
-        st.fills = Some(vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)]);
+        st.fills = Some(vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)]);
         st.set_font_style("Bold");
     });
     td.restyle(1, 3, |st| st.font_size = 40.0);
@@ -239,7 +239,7 @@ fn a_layer_fill_set_after_a_mention_stays_when_it_is_edited_away() {
     let mut s = board();
     let (note, t) = sticky(&mut s, "");
     s.execute("board.mention", &json!({"id": note, "name": "Ada"})).unwrap();
-    let red = Some(vec![figcraft_color::Paint::solid(figcraft_color::Color::from_rgb8_const(255, 0, 0))]);
+    let red = Some(vec![bellcraft_color::Paint::solid(bellcraft_color::Color::from_rgb8_const(255, 0, 0))]);
     s.doc_mut().unwrap().get_mut(t).unwrap().kind.text_mut().unwrap().restyle(1, 3, |st| st.fills = red.clone());
     s.execute("fill.add", &json!({"ids": [t], "color": "#00FF00", "replace": true})).unwrap();
     textedit::begin(&mut s, t, Some(3), false).unwrap();

@@ -1,6 +1,6 @@
 //! Starter templates: documents to begin from, built in code by running commands (no template
 //! files ship with the app). Everything in them is original and synthetic: the Ridgeline names,
-//! people and figures are invented, the pictures are drawn from shapes and the icons are FigCraft's
+//! people and figures are invented, the pictures are drawn from shapes and the icons are BellCraft's
 //! own ([`glyphs`]).
 //!
 //! Each template is real, editable content: shared colour and text styles, auto layout,
@@ -19,8 +19,8 @@ mod social;
 mod watchface;
 mod wireframe;
 
-use figcraft_color::Color;
-use figcraft_doc::Document;
+use bellcraft_color::Color;
+use bellcraft_doc::Document;
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;

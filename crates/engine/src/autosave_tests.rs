@@ -60,13 +60,13 @@ fn a_full_history_with_autosaves_still_takes_a_named_version() {
         rect(&mut s, i as f64 * 20.0);
         assert!(autosave(&mut s));
     }
-    for i in 0..(figcraft_format::MAX_VERSIONS - crate::cmd::file::MAX_AUTOSAVES) {
+    for i in 0..(bellcraft_format::MAX_VERSIONS - crate::cmd::file::MAX_AUTOSAVES) {
         s.execute("file.saveVersion", &json!({"name": format!("v{i}")})).unwrap();
     }
     let oldest = list(&mut s)[0]["id"].clone();
     s.execute("file.saveVersion", &json!({"name": "One more"})).unwrap();
     let l = list(&mut s);
-    assert_eq!(l.len(), figcraft_format::MAX_VERSIONS);
+    assert_eq!(l.len(), bellcraft_format::MAX_VERSIONS);
     assert!(l.iter().all(|v| v["id"] != oldest), "the oldest autosave made room");
     assert_eq!(l.last().unwrap()["name"], "One more");
 }
@@ -142,9 +142,9 @@ fn restoring_keeps_a_design_whose_autosave_was_deleted() {
 
 #[test]
 fn autosaves_keep_their_flag_in_the_file() {
-    let dir = std::env::temp_dir().join(format!("figcraft-autosave-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-autosave-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("auto.figcraft").to_string_lossy().to_string();
+    let path = dir.join("auto.bellcraft").to_string_lossy().to_string();
     let mut s = Session::new();
     rect(&mut s, 0.0);
     assert!(autosave(&mut s));
@@ -163,9 +163,9 @@ fn autosaves_keep_their_flag_in_the_file() {
 
 #[test]
 fn files_that_save_themselves_still_get_checkpoints() {
-    let dir = std::env::temp_dir().join(format!("figcraft-autosave-on-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-autosave-on-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("auto.figcraft").to_string_lossy().to_string();
+    let path = dir.join("auto.bellcraft").to_string_lossy().to_string();
     let mut s = Session::new();
     s.execute("pref.autoSave", &json!({"on": true})).unwrap();
     rect(&mut s, 0.0);
@@ -183,9 +183,9 @@ fn files_that_save_themselves_still_get_checkpoints() {
 #[test]
 fn a_file_encoded_elsewhere_is_saved_as_of_its_snapshot() {
     use crate::cmd::file::FileSnapshot;
-    let dir = std::env::temp_dir().join(format!("figcraft-snapshot-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-snapshot-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("snap.figcraft").to_string_lossy().to_string();
+    let path = dir.join("snap.bellcraft").to_string_lossy().to_string();
     let mut s = Session::new();
     s.execute("file.save", &json!({"path": path})).unwrap();
     rect(&mut s, 0.0);

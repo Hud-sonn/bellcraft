@@ -1,11 +1,11 @@
 //! Documents kept by the app itself, for a host that has no file path to give: a page that opens
-//! FigCraft on one of its own documents, named by a key (`data-document-key` on the canvas in the
-//! browser build). The store holds each document's `.figcraft` bytes, as File ▸ Save writes them,
+//! BellCraft on one of its own documents, named by a key (`data-document-key` on the canvas in the
+//! browser build). The store holds each document's `.bellcraft` bytes, as File ▸ Save writes them,
 //! under that key.
 //!
 //! Every [`DocumentStore`] call returns at once with a [`Ticket`]; the result arrives later through
 //! [`DocumentStore::poll`], read once per frame, so storing never holds up the window. The browser
-//! keeps the documents in IndexedDB (`figcraft-web`).
+//! keeps the documents in IndexedDB (`bellcraft-web`).
 
 use std::collections::HashMap;
 
@@ -28,7 +28,7 @@ const MAX_NAME_CHARS: usize = 255;
 /// The name of a document the host doesn't name.
 const UNNAMED: &str = "Untitled";
 
-/// The key a document is kept under. Opaque to FigCraft: the host chooses it (one per user and
+/// The key a document is kept under. Opaque to BellCraft: the host chooses it (one per user and
 /// document, say), and only documents under the same key are ever read or replaced.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DocKey(String);

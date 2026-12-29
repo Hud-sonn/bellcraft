@@ -3,9 +3,9 @@
 //! named, selectable list items, and clicking a row selects that component.
 
 use egui::accesskit::Role;
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
-use figcraft_engine::params::id_of;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
+use bellcraft_engine::params::id_of;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;

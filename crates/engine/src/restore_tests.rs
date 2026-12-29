@@ -8,7 +8,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{Admin, AdminReply, ClientMsg, HostInfo};
+use bellcraft_collab::message::{Admin, AdminReply, ClientMsg, HostInfo};
 use serde_json::{Value, json};
 
 use crate::live::{Access, Event, HostOptions, LiveLink, Presence, PublishOptions, Role, SessionInfo, Shared, Status};
@@ -19,14 +19,14 @@ const SERVER: &str = "wss://share.example/";
 
 /// A folder of saved files named `names`, and their paths.
 fn files(test: &str, names: &[&str]) -> (std::path::PathBuf, Vec<String>) {
-    let dir = std::env::temp_dir().join(format!("figcraft-restore-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-restore-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut s = Session::empty();
     let paths = names
         .iter()
         .map(|n| {
-            let path = dir.join(format!("{n}.figcraft")).to_string_lossy().into_owned();
+            let path = dir.join(format!("{n}.bellcraft")).to_string_lossy().into_owned();
             s.execute("file.new", &json!({"name": n})).unwrap();
             s.execute("page.add", &json!({"name": "Second"})).unwrap();
             s.execute("page.select", &json!({"index": 0})).unwrap();
@@ -69,7 +69,7 @@ fn a_saved_session_survives_the_preferences_file() {
                 scale: Some(2.0),
                 tabs: vec![
                     SavedTab {
-                        path: Some("C:/work/a.figcraft".into()),
+                        path: Some("C:/work/a.bellcraft".into()),
                         page: 2,
                         view: Some([10.5, -4.0, 2.0]),
                         group: Some(0),
@@ -84,7 +84,7 @@ fn a_saved_session_survives_the_preferences_file() {
                 panel_widths: Some([300.0, 280.0]),
                 groups: vec![SavedGroup { name: "Work".into(), color: "red".into(), folded: true }],
             },
-            window(vec![tab("/home/me/b.figcraft")], 0),
+            window(vec![tab("/home/me/b.bellcraft")], 0),
         ],
     };
     let s = run_with(saved.clone());
@@ -199,7 +199,7 @@ fn tab_groups_come_back_after_a_restart() {
     assert_eq!(tabs.iter().map(|t| t.group).collect::<Vec<_>>(), [None, Some(0), Some(0), None]);
     tabs[0].group = Some(7);
     let gone = SavedGroup { name: "Gone".into(), ..groups[0].clone() };
-    tabs.push(SavedTab { group: Some(1), ..tab(&dir.join("gone.figcraft").to_string_lossy()) });
+    tabs.push(SavedTab { group: Some(1), ..tab(&dir.join("gone.bellcraft").to_string_lossy()) });
     let mut s = run_with(SavedSession { windows: vec![SavedWindow { tabs, groups: vec![groups[0].clone(), gone], ..SavedWindow::default() }] });
     s.execute("session.restore", &json!({})).unwrap();
     let r = s.execute("tabGroup.list", &json!({})).unwrap();
@@ -219,7 +219,7 @@ fn files_that_are_gone_are_skipped_and_named() {
     let saved = SavedSession { windows: vec![window(paths.iter().map(|p| tab(p)).collect(), 0)] };
     let mut s = run_with(saved);
     let r = s.execute("session.restore", &json!({})).unwrap();
-    assert_eq!(r, json!({"windows": 1, "opened": 1, "joining": 0, "unreachable": [], "missing": ["A.figcraft", "C.figcraft"]}));
+    assert_eq!(r, json!({"windows": 1, "opened": 1, "joining": 0, "unreachable": [], "missing": ["A.bellcraft", "C.bellcraft"]}));
     assert_eq!(names(&s), ["B"]);
     assert_eq!(s.restore.placing.as_ref().map(|p| p.1), Some(2), "the interface says how many");
     // The tab in front was gone: the first one that opened shows.
@@ -275,7 +275,7 @@ fn junk_parameters_are_refused_or_ignored() {
         assert!(s.execute("session.restore", &json!({"session": j})).unwrap_err().to_string().contains("saved session"));
     }
     assert!(s.docs.is_empty() && s.restore.placing.is_none());
-    for j in [json!({}), json!({"windows": 5}), json!({"windows": [{"tabs": [{"path": 3}, {"path": "no/such/file.figcraft"}]}]})] {
+    for j in [json!({}), json!({"windows": 5}), json!({"windows": [{"tabs": [{"path": 3}, {"path": "no/such/file.bellcraft"}]}]})] {
         let r = s.execute("session.restore", &json!({"session": j})).unwrap();
         assert_eq!(r["opened"], 0, "{j}");
     }
@@ -331,7 +331,7 @@ impl LiveLink for Link {
 }
 
 fn edit_link(file: &str) -> String {
-    format!("figcraft://join?server={SERVER}&file={file}&token=EditSecretEditSecret00")
+    format!("bellcraft://join?server={SERVER}&file={file}&token=EditSecretEditSecret00")
 }
 
 /// The record of online file `file`, as the preferences file holds it.
@@ -562,7 +562,7 @@ fn a_group_renamed_while_its_files_reconnect_comes_back_renamed() {
 #[test]
 fn a_malformed_saved_group_leaves_the_others_on_their_tabs() {
     let saved: SavedSession = serde_json::from_value(json!({"windows": [{
-        "tabs": [{"path": "/work/a.figcraft", "group": 0}, {"path": "/work/b.figcraft", "group": 1}],
+        "tabs": [{"path": "/work/a.bellcraft", "group": 0}, {"path": "/work/b.bellcraft", "group": 1}],
         "groups": ["junk", {"name": "Good", "color": "blue", "folded": false}]
     }]}))
     .unwrap();
@@ -614,7 +614,7 @@ fn an_online_tab_whose_server_refuses_comes_back_in_its_place() {
     // session keeps it there.
     let (dir, mut s, script, tab) = refused_restore("refused");
     assert_eq!(names(&s), ["A", "Online f1", "B"]);
-    assert_eq!(saved(&s), ["A.figcraft", "f1", "B.figcraft"]);
+    assert_eq!(saved(&s), ["A.bellcraft", "f1", "B.bellcraft"]);
     assert_eq!(s.saved_tab(&s.docs[1]), Some(f1_between()), "with its saved page and view");
     assert_eq!(s.restore.unreachable(tab).map(|u| u.reason.as_str()), Some("the server refused the connection"));
     // Its tab is empty and can't be edited.
@@ -658,7 +658,7 @@ fn try_again_joins_an_unreachable_online_tab_once_the_server_is_up() {
     assert_eq!(ds.doc.pages.iter().position(|p| *p == ds.page), Some(1), "on its saved page");
     assert_eq!((ds.view.cx, ds.view.cy, ds.view.zoom), (5.0, 6.0, 1.5));
     assert!(s.restore.unreachable(tab).is_none() && s.restore.unreachable(uid).is_none());
-    assert_eq!(saved(&s), ["A.figcraft", "f1", "B.figcraft"]);
+    assert_eq!(saved(&s), ["A.bellcraft", "f1", "B.bellcraft"]);
     assert!(s.execute("session.retry", &json!({"index": 1})).is_err(), "only a tab that couldn't be reached tries again");
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -741,7 +741,7 @@ fn a_file_try_again_joins_keeps_the_restored_files_after_it_in_their_places() {
         let open = s.docs.iter().map(|d| (d.uid, s.saved_tab(d).unwrap())).collect();
         s.restore.with_joining(open, |k| k == 0).0.into_iter().map(name).collect::<Vec<_>>()
     };
-    assert_eq!(snapshot(&s), ["A.figcraft", "f1", "f2", "B.figcraft"]);
+    assert_eq!(snapshot(&s), ["A.bellcraft", "f1", "f2", "B.bellcraft"]);
 
     // Try again brings f1 while f2 is still on its way: f2 keeps its place after it.
     let i = s.docs.iter().position(|d| s.restore.unreachable(d.uid).is_some()).unwrap();
@@ -749,12 +749,12 @@ fn a_file_try_again_joins_keeps_the_restored_files_after_it_in_their_places() {
     arrive(&script, retry, "f1");
     s.live_poll();
     assert_eq!(s.restore_arrivals().len(), 1);
-    assert_eq!(saved(&s), ["A.figcraft", "f1", "B.figcraft"]);
-    assert_eq!(snapshot(&s), ["A.figcraft", "f1", "f2", "B.figcraft"], "in a session saved meanwhile");
+    assert_eq!(saved(&s), ["A.bellcraft", "f1", "B.bellcraft"]);
+    assert_eq!(snapshot(&s), ["A.bellcraft", "f1", "f2", "B.bellcraft"], "in a session saved meanwhile");
     arrive(&script, f2, "f2");
     s.live_poll();
     assert_eq!(s.restore_arrivals().len(), 1);
-    assert_eq!(saved(&s), ["A.figcraft", "f1", "f2", "B.figcraft"], "where it was left");
+    assert_eq!(saved(&s), ["A.bellcraft", "f1", "f2", "B.bellcraft"], "where it was left");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -815,7 +815,7 @@ fn a_branch_tab_comes_back_after_a_restart() {
     let gone = json!({"windows": [{"tabs": [{"path": paths[0], "branch": "nope"}]}]});
     let mut s = Session::empty();
     let r = s.execute("session.restore", &json!({"session": gone})).unwrap();
-    assert_eq!(r["missing"], json!(["A.figcraft"]));
+    assert_eq!(r["missing"], json!(["A.bellcraft"]));
     assert!(s.docs.is_empty(), "its file, opened only for the branch, doesn't stay open");
     // A file that was open already stays open.
     s.execute("file.open", &json!({"path": paths[0]})).unwrap();

@@ -2,7 +2,7 @@
 //! nothing and changes nothing.
 
 use super::*;
-use figcraft_doc::{LetterSpacing, StyleRun, TextAlignH, TextCase, TextData, WrapStyle};
+use bellcraft_doc::{LetterSpacing, StyleRun, TextAlignH, TextCase, TextData, WrapStyle};
 
 const WORD: &str = "Donaudampfschifffahrt";
 const SOFT: &str = "Donau\u{AD}dampf\u{AD}schiff\u{AD}fahrt";

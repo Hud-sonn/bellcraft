@@ -3,8 +3,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::dialogs::{MenuInput, SIMPLIFY_DEFAULT, simplify_tolerance};
@@ -95,8 +95,8 @@ fn points(s: &Session, id: NodeId) -> usize {
     document_points(s.doc().unwrap(), id)
 }
 
-fn document_points(doc: &figcraft_doc::Document, id: NodeId) -> usize {
-    let figcraft_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
+fn document_points(doc: &bellcraft_doc::Document, id: NodeId) -> usize {
+    let bellcraft_doc::NodeKind::Vector { network } = &doc.node(id).unwrap().kind else { panic!("vector") };
     network.vertices.len()
 }
 
@@ -186,7 +186,7 @@ fn simplify_closes_its_preview_and_refuses_to_reopen_on_a_view_link() {
     menus::invoke(&mut h.app, "vector.simplify");
     assert!(document_points(&h.app.render_preview().unwrap(), id) < before);
 
-    crate::live_server_tests::joined(&mut h, figcraft_engine::live::Access::View);
+    crate::live_server_tests::joined(&mut h, bellcraft_engine::live::Access::View);
     h.app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
     assert!(h.app.render_preview().is_none());
     assert!(h.app.ui.menu_input.is_none());
@@ -210,7 +210,7 @@ fn simplify_explains_why_an_earlier_version_cannot_be_edited() {
     ui.app.run("select.set", json!({"ids": [id]}));
     assert!(ui.app.render_preview().is_none());
     assert!(ui.app.ui.menu_input.is_none());
-    assert_eq!(ui.app.ui.toast.as_ref().unwrap().0, crate::i18n::engine_reason(figcraft_engine::PREVIEW_READ_ONLY));
+    assert_eq!(ui.app.ui.toast.as_ref().unwrap().0, crate::i18n::engine_reason(bellcraft_engine::PREVIEW_READ_ONLY));
 }
 
 /// Simplifying a vector inside a main component previews its instances as Accept leaves them.
@@ -236,14 +236,14 @@ fn simplify_preview_shows_instances_following_their_main_component() {
     let button = control_bounds(&mut ui, Role::Button, "Accept");
     click(&mut ui, pos2(f64::midpoint(button.x0, button.x1) as f32, f64::midpoint(button.y0, button.y1) as f32));
     for node in [id, copy] {
-        let network = figcraft_engine::vectoredit::network;
+        let network = bellcraft_engine::vectoredit::network;
         assert_eq!(network(ui.app.session.doc().unwrap(), node).unwrap(), network(&preview, node).unwrap());
     }
 }
 
 #[test]
 fn simplify_preview_keeps_animated_opacity_at_the_playhead() {
-    use figcraft_doc::anim::motion::{AnimProperty, AnimValue};
+    use bellcraft_doc::anim::motion::{AnimProperty, AnimValue};
 
     let mut s = Session::new();
     let id = wavy_vector(&mut s);
@@ -281,10 +281,10 @@ fn simplify_preview_in_vector_edit_mode_keeps_points_still() {
     s.execute("vector.edit.begin", &json!({"id": id})).unwrap();
     let mut ui = Ui::new(s);
     ui.frame(vec![]);
-    let network = |ui: &Ui| figcraft_engine::vectoredit::network(ui.app.session.doc().unwrap(), id).unwrap().clone();
+    let network = |ui: &Ui| bellcraft_engine::vectoredit::network(ui.app.session.doc().unwrap(), id).unwrap().clone();
     let drag = |ui: &mut Ui| {
         let v = network(ui).vertices[0];
-        let w = ui.app.session.doc().unwrap().world_transform(id) * figcraft_geom::Point::new(v.x, v.y);
+        let w = ui.app.session.doc().unwrap().world_transform(id) * bellcraft_geom::Point::new(v.x, v.y);
         let from = ui.app.to_screen(w.x, w.y);
         let to = from + egui::vec2(40.0, 40.0);
         let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };

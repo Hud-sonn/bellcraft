@@ -2,8 +2,8 @@
 //! line, so it shows no Import path field and its name takes the whole row (#2424).
 
 use egui::accesskit::Node;
-use figcraft_engine::Session;
-use figcraft_engine::codegen::CodeLang;
+use bellcraft_engine::Session;
+use bellcraft_engine::codegen::CodeLang;
 use serde_json::json;
 
 use crate::component_swap_default_tests::tree;
@@ -33,7 +33,7 @@ fn choose_generator(module: &str) -> (Ui, serde_json::Value) {
     use crate::component_swap_default_tests::{centre, click};
     use base64::Engine as _;
     let wasm = wat::parse_str(module).unwrap();
-    let manifest = include_str!("../../../plugins/examples/export-names/figcraft-plugin.json");
+    let manifest = include_str!("../../../plugins/examples/export-names/bellcraft-plugin.json");
     let mut s = Session::new();
     s.execute("plugin.import", &json!({"manifest": manifest, "wasm": base64::engine::general_purpose::STANDARD.encode(wasm)})).unwrap();
     let frame = |s: &mut Session, name| s.execute("frame.create", &json!({"name":name,"x":0,"y":0,"width":100,"height":100})).unwrap()["id"].clone();
@@ -50,7 +50,7 @@ fn choose_generator(module: &str) -> (Ui, serde_json::Value) {
     let nodes = tree(&mut u);
     let item = nodes.iter().find(|n| n.label() == Some("Rust") && n.bounds().is_some()).unwrap();
     click(&mut u, centre(item));
-    assert_eq!(u.app.ui.dev.code_plugin.as_deref(), Some("org.figcraft.examples.export-names"));
+    assert_eq!(u.app.ui.dev.code_plugin.as_deref(), Some("org.bellcraft.examples.export-names"));
     (u, next)
 }
 
@@ -75,12 +75,12 @@ fn codegen_menu_replaces_the_visible_snippet_when_selection_changes() {
     // Find one of the two frame names in the input, then emit its matching snippet.
     let (mut u, next) = choose_generator(
         r#"(module
-        (import "figcraft" "reply_read" (func $read (param i32 i32) (result i32)))
-        (import "figcraft" "set_output" (func $out (param i32 i32)))
+        (import "bellcraft" "reply_read" (func $read (param i32 i32) (result i32)))
+        (import "bellcraft" "set_output" (func $out (param i32 i32)))
         (memory (export "memory") 1)
         (data (i32.const 0) "\"code(Card)\"")
         (data (i32.const 32) "\"code(Hero)\"")
-        (func (export "figcraft_run") (param $len i32) (result i32) (local $i i32) (local $name i32)
+        (func (export "bellcraft_run") (param $len i32) (result i32) (local $i i32) (local $name i32)
             (drop (call $read (i32.const 128) (local.get $len)))
             (loop $scan
                 (local.set $name (i32.load offset=128 (local.get $i)))
@@ -100,7 +100,7 @@ fn codegen_menu_replaces_the_visible_snippet_when_selection_changes() {
 
 #[test]
 fn codegen_menu_selects_a_generator_and_shows_its_trap() {
-    let (mut u, _) = choose_generator(r#"(module (memory (export "memory") 1) (func (export "figcraft_run") (param i32) (result i32) unreachable))"#);
+    let (mut u, _) = choose_generator(r#"(module (memory (export "memory") 1) (func (export "bellcraft_run") (param i32) (result i32) unreachable))"#);
     let nodes = wait_for_snippet(&mut u, "the plugin crashed");
     assert!(!nodes.iter().any(|n| n.label() == Some("Copy Rust")));
     // A cached failure keeps the same live-region identity and label on subsequent frames.
@@ -137,10 +137,10 @@ fn codegen_preview_bounds_large_output_and_errors() {
         let output = if status == 0 { json!(text).to_string() } else { text.clone() };
         let module = format!(
             r#"(module
-            (import "figcraft" "set_output" (func $out (param i32 i32)))
+            (import "bellcraft" "set_output" (func $out (param i32 i32)))
             (memory (export "memory") 1)
             (data (i32.const 0) "{}")
-            (func (export "figcraft_run") (param i32) (result i32)
+            (func (export "bellcraft_run") (param i32) (result i32)
                 (call $out (i32.const 0) (i32.const {})) (i32.const {status})))"#,
             output.replace('"', "\\\""),
             output.len()

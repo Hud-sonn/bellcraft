@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::chat::{Chat, Entry, ToolState};
 use crate::control::ControlReply;
-use figcraft_agent::ChatEvent;
+use bellcraft_agent::ChatEvent;
 
 #[test]
 fn attachment_limits_apply_before_decoding() {
@@ -81,7 +81,7 @@ fn a_failed_tool_turns_its_card_red_and_the_turn_ends_on_done() {
 
 #[test]
 fn a_tool_call_becomes_a_control_request_and_its_answer_comes_back() {
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
     let mut chat = Chat::default();
     chat.bridge = Some(bridge);
 
@@ -110,7 +110,7 @@ fn a_tool_call_becomes_a_control_request_and_its_answer_comes_back() {
 
 #[test]
 fn a_request_of_a_call_that_is_no_longer_wanted_never_runs() {
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
     let mut chat = Chat::default();
     chat.bridge = Some(bridge);
     // A command-line agent's tool call, as FigTools makes its requests.
@@ -136,9 +136,9 @@ fn a_request_of_a_call_that_is_no_longer_wanted_never_runs() {
     assert!(requests[0].is_cancelled(), "and skips it");
     chat.pump();
     let answer = agent.join().expect("the agent thread finished");
-    assert_eq!(answer, Err(figcraft_agent::bridge::NOT_WANTED.to_string()));
+    assert_eq!(answer, Err(bellcraft_agent::bridge::NOT_WANTED.to_string()));
     // And the call sends nothing more.
-    assert_eq!(remote.request("engine.execute", json!({"command": "frame.create"})), Err(figcraft_agent::bridge::NOT_WANTED.to_string()));
+    assert_eq!(remote.request("engine.execute", json!({"command": "frame.create"})), Err(bellcraft_agent::bridge::NOT_WANTED.to_string()));
     assert!(chat.take_bridge_calls(|| None, false).is_empty());
 }
 
@@ -160,23 +160,23 @@ fn a_turn_with_saturated_token_counts_still_ends_with_its_stats() {
     let mut chat = Chat::default();
     // A program reported counts that saturated, in this turn and in one before it.
     for (before, now) in [((1, 0), (u64::MAX, 1)), ((u64::MAX, 0), (u64::MAX, 10))] {
-        chat.started_turn(figcraft_agent::Usage { input: before.0, output: before.1 });
-        chat.usage = figcraft_agent::Usage { input: now.0, output: now.1 };
+        chat.started_turn(bellcraft_agent::Usage { input: before.0, output: before.1 });
+        chat.usage = bellcraft_agent::Usage { input: now.0, output: now.1 };
         chat.entries.clear();
-        chat.finish_turn(&figcraft_engine::Session::new());
+        chat.finish_turn(&bellcraft_engine::Session::new());
         assert!(chat.entries.iter().any(|e| matches!(e, Entry::Stats { tokens, .. } if *tokens > 0)), "{before:?} -> {now:?}: the turn's stats");
     }
 }
 
 #[test]
 fn conversations_are_saved_per_document_and_do_not_share_a_slug() {
-    let dir = std::env::temp_dir().join(format!("figcraft-chat-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-chat-ui-{}", std::process::id()));
     let mut chat = Chat::default();
     chat.chats_dir = Some(dir.clone());
-    chat.doc_key = Some(crate::chat::slug("/work/a.figcraft"));
+    chat.doc_key = Some(crate::chat::slug("/work/a.bellcraft"));
     chat.entries.push(Entry::User("first".into()));
     chat.save_entries();
-    let other = crate::chat::slug("/work/b.figcraft");
+    let other = crate::chat::slug("/work/b.bellcraft");
     assert_ne!(chat.doc_key.as_deref(), Some(other.as_str()), "two files, two conversations");
     let mut again = Chat::default();
     again.chats_dir = Some(dir.clone());
@@ -196,8 +196,8 @@ fn more_than_one_variant_asks_for_side_by_side_frames() {
 #[test]
 fn the_usage_line_shows_a_cost_only_when_prices_are_filled_in() {
     let mut chat = Chat::default();
-    chat.usage = figcraft_agent::Usage { input: 1_000_000, output: 0 };
-    chat.agents.providers.push(figcraft_agent::Provider::new("p", figcraft_agent::ApiKind::OpenAiCompletions, "https://x.test/v1"));
+    chat.usage = bellcraft_agent::Usage { input: 1_000_000, output: 0 };
+    chat.agents.providers.push(bellcraft_agent::Provider::new("p", bellcraft_agent::ApiKind::OpenAiCompletions, "https://x.test/v1"));
     chat.agents.active = 0;
     assert!(chat.usage_line().contains("1000000 in"), "{}", chat.usage_line());
     assert!(!chat.usage_line().contains('$'), "no price, no estimate");
@@ -214,11 +214,11 @@ fn the_permission_card_names_the_path_it_would_write() {
 
 #[test]
 fn a_new_chat_keeps_the_last_one_in_the_history_and_it_opens_again() {
-    let dir = std::env::temp_dir().join(format!("figcraft-chat-history-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-chat-history-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut chat = Chat::default();
     chat.chats_dir = Some(dir.clone());
-    chat.doc_key = Some(crate::chat::slug("/work/b.figcraft"));
+    chat.doc_key = Some(crate::chat::slug("/work/b.bellcraft"));
     chat.entries.push(Entry::User("first request".into()));
     chat.save_entries();
     chat.new_conversation();
@@ -239,13 +239,13 @@ fn a_new_chat_keeps_the_last_one_in_the_history_and_it_opens_again() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn node(s: &mut figcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
+fn node(s: &mut bellcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
     s.execute("node.create", &params).ok()?["id"].as_u64()
 }
 
 #[test]
 fn a_new_layer_counts_once_and_an_edited_child_counts_without_its_frame() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let frame = node(&mut s, json!({"type": "frame", "x": 0, "y": 0, "width": 200, "height": 200})).expect("created");
     let child = node(&mut s, json!({"type": "rectangle", "parent": frame, "x": 10, "y": 10, "width": 20, "height": 20})).expect("created");
     let before = s.ds().expect("a document").doc.clone();
@@ -264,7 +264,7 @@ fn a_new_layer_counts_once_and_an_edited_child_counts_without_its_frame() {
 }
 
 /// One of the agent's calls, counted as the control handler counts it.
-fn agent_node(chat: &mut Chat, s: &mut figcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
+fn agent_node(chat: &mut Chat, s: &mut bellcraft_engine::Session, params: serde_json::Value) -> Option<u64> {
     let before = chat.before_agent_call(s)?;
     let id = node(s, params);
     chat.after_agent_call(s, before);
@@ -273,7 +273,7 @@ fn agent_node(chat: &mut Chat, s: &mut figcraft_engine::Session, params: serde_j
 
 #[test]
 fn an_answer_can_be_undone_only_while_nothing_else_changed_after_it() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -302,7 +302,7 @@ fn an_answer_can_be_undone_only_while_nothing_else_changed_after_it() {
 
 #[test]
 fn an_answer_mixed_with_the_persons_edits_is_not_offered_for_undo() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -316,7 +316,7 @@ fn an_answer_mixed_with_the_persons_edits_is_not_offered_for_undo() {
 
 #[test]
 fn an_agent_step_the_person_undid_and_replaced_is_not_offered_for_undo() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let mut chat = Chat::default();
     chat.begin_turn(&s);
     agent_node(&mut chat, &mut s, json!({"type": "rectangle", "x": 0, "y": 0, "width": 20, "height": 20})).expect("created");
@@ -343,7 +343,7 @@ fn an_at_sign_starts_a_mention_only_at_a_word_start_and_before_the_cursor() {
 
 #[test]
 fn a_mention_offers_components_before_other_layers_of_the_same_name() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let frame = node(&mut s, json!({"type": "frame", "name": "Button row", "x": 0, "y": 0, "width": 200, "height": 60})).expect("created");
     let component = node(&mut s, json!({"type": "component", "name": "Button", "x": 300, "y": 0, "width": 80, "height": 32})).expect("created");
     node(&mut s, json!({"type": "rectangle", "name": "Card", "x": 0, "y": 100, "width": 20, "height": 20})).expect("created");
@@ -358,7 +358,7 @@ fn a_mention_offers_components_before_other_layers_of_the_same_name() {
 
 #[test]
 fn the_design_system_goes_once_per_conversation_until_it_changes() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     assert!(crate::chat::design_system(&mut app, usize::MAX).is_none(), "an empty file has none to tell");
     node(&mut app.session, json!({"type": "component", "name": "Button", "x": 0, "y": 0, "width": 80, "height": 32})).expect("created");
     let first = crate::chat::design_system(&mut app, usize::MAX).expect("the components are told");
@@ -370,7 +370,7 @@ fn the_design_system_goes_once_per_conversation_until_it_changes() {
 
 #[test]
 fn a_request_carries_the_design_language_documents_and_again_once_one_changed() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let d = node(&mut app.session, json!({"type": "document", "markdown": "# Voice\n\nShort sentences. No exclamation marks."})).expect("created");
     let first = crate::chat::design_system(&mut app, usize::MAX).expect("a file with only a document still tells it");
     assert!(first.contains("Short sentences. No exclamation marks."), "{first}");
@@ -389,7 +389,7 @@ fn a_request_carries_the_design_language_documents_and_again_once_one_changed() 
 
 /// A full design system and long documents, in a fresh conversation.
 fn populated() -> Option<crate::FigApp> {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     app.session.execute("variable.createCollection", &json!({"name": "Theme"})).ok()?;
     for i in 0..300 {
         app.session.execute("style.create", &json!({"type": "paint", "name": format!("Brand colour {i:03}"), "value": "#3366ff"})).ok()?;
@@ -409,7 +409,7 @@ fn the_documents_take_only_the_room_the_rest_of_a_request_leaves() {
     // A long request leaves the documents less room: the whole request still fits the smallest budget.
     let words = "x".repeat(15_000);
     let crowded = crate::chat::request_context(&mut populated().expect("file"), &[], &words, &[]).expect("told");
-    assert!(crowded.len() + 2 + words.len() <= figcraft_agent::session::MIN_REQUEST, "{} bytes", crowded.len() + 2 + words.len());
+    assert!(crowded.len() + 2 + words.len() <= bellcraft_agent::session::MIN_REQUEST, "{} bytes", crowded.len() + 2 + words.len());
     assert!(crowded.contains("Use the Button component") && crowded.len() < alone.len(), "the documents gave way, shortened");
 }
 
@@ -418,18 +418,18 @@ fn a_request_with_an_image_still_fits_when_the_file_has_long_documents() {
     let mut app = populated().expect("file");
     // A small window, reported by the model's endpoint.
     let (base, received) = stand_in(json!({"data": [{"id": "m", "context_window": 64_000, "max_output_tokens": 4_096}]})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     p.vision = true;
     app.chat.agents.providers.push(p.clone());
-    let image = figcraft_agent::neutral::Image { mime: "image/png".into(), data: "A".repeat(15_000) };
+    let image = bellcraft_agent::neutral::Image { mime: "image/png".into(), data: "A".repeat(15_000) };
     let words = "Rebuild this as editable layers";
     let context = crate::chat::request_context(&mut app, &[], words, std::slice::from_ref(&image));
     assert!(context.as_deref().is_some_and(|c| c.contains("Use the Button component")), "the documents still go, shortened");
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test", Arc::new(|| {}));
     drop(bridge);
-    let mut agent = figcraft_agent::Agent::new(p, remote);
+    let mut agent = bellcraft_agent::Agent::new(p, remote);
     let r = agent.run_turn_with(words, context, vec![image.clone()], &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false)));
     assert!(r.is_ok(), "{r:?}");
     let body = received.recv_timeout(Duration::from_secs(10)).expect("the request reached the model");
@@ -487,17 +487,17 @@ fn stand_in(models: serde_json::Value) -> Option<(String, std::sync::mpsc::Recei
 
 #[test]
 fn an_agent_tab_request_carries_the_documents_in_its_provider_payload() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     node(&mut app.session, json!({"type": "document", "markdown": "# Voice\n\nNo exclamation marks, ever."})).expect("created");
     let context = crate::chat::request_context(&mut app, &[], "Make a sign-up screen", &[]);
 
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test", Arc::new(|| {}));
     drop(bridge);
-    let mut agent = figcraft_agent::Agent::new(p, remote);
+    let mut agent = bellcraft_agent::Agent::new(p, remote);
     let _ = agent.run_turn("Make a sign-up screen", context, &|_| {}, &Arc::new(std::sync::atomic::AtomicBool::new(false)));
     let body = received.recv_timeout(Duration::from_secs(10)).expect("a request reached the endpoint");
     assert!(body.contains("No exclamation marks, ever.") && body.contains("Make a sign-up screen"), "{body}");
@@ -505,10 +505,10 @@ fn an_agent_tab_request_carries_the_documents_in_its_provider_payload() {
 
 #[test]
 fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_copies() {
-    use figcraft_agent::brief::{Brief, Existing};
-    let mut s = figcraft_engine::Session::new();
+    use bellcraft_agent::brief::{Brief, Existing};
+    let mut s = bellcraft_engine::Session::new();
     let brief = Brief::default();
-    let run = |s: &mut figcraft_engine::Session| {
+    let run = |s: &mut bellcraft_engine::Session| {
         let existing =
             Existing::from_lists(&s.execute("variable.list", &json!({})).expect("variables"), &s.execute("style.list", &json!({})).expect("styles"));
         s.execute("command.batch", &json!({"label": "Design system", "commands": brief.steps(&existing)}))
@@ -519,7 +519,7 @@ fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_cop
     let vars = s.execute("variable.list", &json!({})).expect("variables");
     let theme = vars["collections"].as_array().into_iter().flatten().find(|c| c["name"] == "Theme").expect("a Theme collection");
     assert_eq!(theme["modes"].as_array().map(Vec::len), Some(2), "Light and Dark");
-    let count = |s: &mut figcraft_engine::Session| {
+    let count = |s: &mut bellcraft_engine::Session| {
         let v = s.execute("variable.list", &json!({})).expect("variables")["variables"].as_array().map_or(0, Vec::len);
         let st = s.execute("style.list", &json!({})).expect("styles").as_array().map_or(0, Vec::len);
         (v, st)
@@ -537,7 +537,7 @@ fn the_brief_becomes_variables_and_styles_in_one_undo_step_and_again_without_cop
 
 #[test]
 fn the_agent_is_told_the_pages_and_a_named_page_means_its_frames() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let home = node(&mut app.session, json!({"type": "frame", "name": "Home", "x": 0, "y": 0, "width": 390, "height": 844})).expect("created");
     app.session.execute("page.add", &json!({"name": "Checkout"})).expect("a page");
     let pages = app.session.execute("page.list", &json!({})).expect("pages");
@@ -634,9 +634,9 @@ fn without_a_model_the_tone_dial_offers_the_connection_instead_of_a_rewrite() {
 
 #[test]
 fn a_tone_rewrite_goes_as_one_version_whatever_the_versions_setting_says() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.agents.providers.push(p);
@@ -659,9 +659,9 @@ fn offered_tools(body: &str) -> Vec<String> {
 
 #[test]
 fn in_developer_mode_the_agent_tab_sends_only_reading_tools_and_design_gives_them_back() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.agents.providers.push(p);
@@ -672,7 +672,7 @@ fn in_developer_mode_the_agent_tab_sends_only_reading_tools_and_design_gives_the
     crate::chat::send_in_place(&mut app, &ctx, "Give me the React code for the selection".into());
     let body = received.recv_timeout(Duration::from_secs(10)).expect("the request reached the model");
     let tools = offered_tools(&body);
-    assert!(tools.iter().any(|t| t == figcraft_agent::readonly::READ_TOOL), "{tools:?}");
+    assert!(tools.iter().any(|t| t == bellcraft_agent::readonly::READ_TOOL), "{tools:?}");
     for editing in ["run_command", "batch", "create_node", "set_properties", "undo", "export", "save_file"] {
         assert!(!tools.iter().any(|t| t == editing), "{editing} is not offered in Developer Mode: {tools:?}");
     }
@@ -688,9 +688,9 @@ fn in_developer_mode_the_agent_tab_sends_only_reading_tools_and_design_gives_the
 
 #[test]
 fn try_again_on_a_developer_mode_request_still_reads_only_from_design() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.agents.providers.push(p);
@@ -728,7 +728,7 @@ fn try_again_on_a_developer_mode_request_still_reads_only_from_design() {
     // The chat read back in a new run of the app (nothing of the sent request kept but the chat).
     app.chat.running = false;
     let saved = serde_json::to_string(&app.chat.entries).expect("saved");
-    let mut reopened = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut reopened = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     reopened.chat.agents.providers = app.chat.agents.providers.clone();
     reopened.chat.entries = serde_json::from_str(&saved).expect("read back");
     crate::chat::retry(&mut reopened, &ctx, failed);
@@ -738,18 +738,18 @@ fn try_again_on_a_developer_mode_request_still_reads_only_from_design() {
 
 #[test]
 fn a_developer_mode_request_at_the_saved_history_cutoff_is_retried_read_only() {
-    let dir = std::env::temp_dir().join(format!("figcraft-chat-cutoff-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-chat-cutoff-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     let ctx = egui::Context::default();
     let app_with_history = || {
-        let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+        let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
         app.chat.agents.providers.push(p.clone());
         app.chat.chats_dir = Some(dir.clone());
-        app.chat.doc_key = Some(crate::chat::slug("/work/handoff.figcraft"));
+        app.chat.doc_key = Some(crate::chat::slug("/work/handoff.bellcraft"));
         app
     };
     let ask = "What is this?";
@@ -783,9 +783,9 @@ fn a_developer_mode_request_at_the_saved_history_cutoff_is_retried_read_only() {
 
 #[test]
 fn a_request_queued_in_developer_mode_still_reads_only_when_it_goes_from_design() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     app.chat.ensure_loaded(None);
@@ -826,13 +826,13 @@ fn a_request_queued_in_developer_mode_still_reads_only_when_it_goes_from_design(
 
 #[test]
 fn a_turn_sent_from_a_separate_window_works_in_that_window_and_its_mode_whichever_has_focus() {
-    let mut s = figcraft_engine::Session::empty();
+    let mut s = bellcraft_engine::Session::empty();
     for n in ["A", "B"] {
         s.execute("file.new", &json!({"name": n})).expect("a file");
     }
     let mut app = crate::FigApp::new(s, Box::new(crate::NoServices));
     let (base, received) = stand_in(json!({"data": []})).expect("stand-in");
-    let mut p = figcraft_agent::Provider::new("Stand-in", figcraft_agent::ApiKind::OpenAiCompletions, &base);
+    let mut p = bellcraft_agent::Provider::new("Stand-in", bellcraft_agent::ApiKind::OpenAiCompletions, &base);
     p.model = "m".into();
     p.api_key = "k".into();
     // The settings are read (none here) before the connection is added, as the panel would.
@@ -904,9 +904,9 @@ impl crate::Services for Folder {
 
 /// Two frames with export settings in the file in front, and the folder exports go to (empty).
 fn two_assets(tag: &str) -> Option<(crate::FigApp, std::path::PathBuf, Vec<u64>)> {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let mut ids = Vec::new();
     for name in ["Logo", "Badge"] {
         let id = node(&mut s, json!({"type": "frame", "name": name, "width": 32, "height": 32}))?;
@@ -920,9 +920,9 @@ fn two_assets(tag: &str) -> Option<(crate::FigApp, std::path::PathBuf, Vec<u64>)
 /// a turn: the card's index.
 fn offer(app: &mut crate::FigApp, ids: &[u64]) -> Option<usize> {
     let listed = app.session.execute("inspect.assets", &json!({"ids": ids})).ok()?;
-    let assets: Vec<figcraft_agent::readonly::OfferedAsset> = serde_json::from_value(listed["assets"].clone()).ok()?;
+    let assets: Vec<bellcraft_agent::readonly::OfferedAsset> = serde_json::from_value(listed["assets"].clone()).ok()?;
     app.chat.begin_turn(&app.session);
-    app.chat.apply(figcraft_agent::ChatEvent::ExportOffer(figcraft_agent::readonly::Offer { assets, roots: ids.to_vec() }));
+    app.chat.apply(bellcraft_agent::ChatEvent::ExportOffer(bellcraft_agent::readonly::Offer { assets, roots: ids.to_vec() }));
     // As the frame that shows it does.
     crate::chat::bind_offers(app);
     app.chat.entries.iter().rposition(|e| matches!(e, Entry::Exports { .. }))
@@ -963,7 +963,7 @@ fn an_offer_exports_nothing_from_another_file_with_the_same_layer_ids() {
         let id = node(&mut app.session, json!({"type": "frame", "name": name, "width": 32, "height": 32})).expect("a frame");
         app.session.execute("export.add", &json!({"ids": [id]})).expect("an export setting");
     }
-    assert!(ids.iter().all(|id| app.session.doc().is_ok_and(|d| d.contains(figcraft_doc::NodeId(*id)))), "the ids overlap");
+    assert!(ids.iter().all(|id| app.session.doc().is_ok_and(|d| d.contains(bellcraft_doc::NodeId(*id)))), "the ids overlap");
 
     crate::chat::export_offered(&mut app, i);
     app.poll_dialog(&egui::Context::default());
@@ -999,9 +999,9 @@ fn an_asset_added_after_the_offer_is_shown_before_anything_is_exported() {
 
 #[test]
 fn an_offer_made_on_a_frame_without_export_settings_refreshes_when_another_child_gains_one() {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-parent-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-parent-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let frame = node(&mut s, json!({"type": "frame", "name": "Card", "width": 100, "height": 100})).expect("a frame");
     let mut children = Vec::new();
     for name in ["Logo", "Badge"] {
@@ -1027,10 +1027,10 @@ fn an_offer_made_on_a_frame_without_export_settings_refreshes_when_another_child
 
 #[test]
 fn a_layer_remade_under_the_offered_id_needs_a_fresh_confirmation() {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-remade-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-remade-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a folder");
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(Folder(dir.clone())));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(Folder(dir.clone())));
     let make = |app: &mut crate::FigApp| {
         let id = node(&mut app.session, json!({"type": "frame", "name": "Logo", "width": 32, "height": 32}))?;
         app.session.execute("export.add", &json!({"ids": [id]})).ok()?;
@@ -1132,7 +1132,7 @@ fn a_card_whose_layers_are_gone_offers_no_export() {
 
 #[test]
 fn an_answer_is_not_undone_or_redone_from_developer_mode() {
-    let mut app = crate::FigApp::new(figcraft_engine::Session::new(), Box::new(crate::NoServices));
+    let mut app = crate::FigApp::new(bellcraft_engine::Session::new(), Box::new(crate::NoServices));
     app.chat.begin_turn(&app.session);
     agent_node(&mut app.chat, &mut app.session, json!({"type": "rectangle", "width": 20, "height": 20})).expect("created");
     app.chat.apply(ChatEvent::Done { stopped: false });
@@ -1154,13 +1154,13 @@ fn an_answer_is_not_undone_or_redone_from_developer_mode() {
 
 #[test]
 fn a_window_capture_is_pinned_to_the_turns_file() {
-    let mut s = figcraft_engine::Session::empty();
+    let mut s = bellcraft_engine::Session::empty();
     for n in ["A", "B"] {
         s.execute("file.new", &json!({"name": n})).expect("a file");
     }
     let mut u = crate::layers_drag_tests::Ui::new(s);
     u.app.session.active = 0;
-    let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+    let (bridge, remote) = bellcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
     u.app.chat.bridge = Some(bridge);
     u.app.chat.begin_turn(&u.app.session);
     let a = u.app.chat.document.expect("the turn's file");
@@ -1202,10 +1202,10 @@ fn card_rows(app: &crate::FigApp, i: usize) -> Vec<String> {
 
 #[test]
 fn one_offered_file_shows_the_name_its_save_dialog_suggests_and_waits_for_a_change_made_while_it_is_open() {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-one-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-one-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a folder");
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let id = node(&mut s, json!({"type": "frame", "name": "Icons/Search", "width": 24, "height": 24})).expect("a frame");
     s.execute("export.add", &json!({"ids": [id]})).expect("an export setting");
     let mut app = crate::FigApp::new(s, Box::new(Folder(dir.clone())));
@@ -1230,9 +1230,9 @@ fn one_offered_file_shows_the_name_its_save_dialog_suggests_and_waits_for_a_chan
 
 #[test]
 fn a_refreshed_offer_listed_out_of_order_keeps_its_files_and_their_repeat_numbers() {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-order-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-order-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let mut ids = Vec::new();
     for _ in 0..2 {
         // Two layers whose files share a name: one of them is numbered.
@@ -1262,9 +1262,9 @@ fn a_refreshed_offer_listed_out_of_order_keeps_its_files_and_their_repeat_number
 
 #[test]
 fn an_older_layer_nested_in_an_offered_frame_keeps_the_refreshed_file_names() {
-    let dir = std::env::temp_dir().join(format!("figcraft-agent-offer-nested-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-agent-offer-nested-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     // A layer made before the frame it ends up in, named like the offered assets.
     let older = node(&mut s, json!({"type": "frame", "name": "Logo", "width": 8, "height": 8})).expect("a layer");
     let mut offered = Vec::new();
@@ -1349,7 +1349,7 @@ fn a_list_read_back_from_history_is_not_exported_from_a_file_of_the_same_name() 
     // Another unsaved file of the same name, with layers of the same ids and export settings.
     app.session.execute("file.new", &json!({"name": name})).expect("a new file");
     same_layers(&mut app).expect("layers in the new file");
-    assert!(ids.iter().all(|id| app.session.doc().is_ok_and(|d| d.contains(figcraft_doc::NodeId(*id)))), "the ids overlap");
+    assert!(ids.iter().all(|id| app.session.doc().is_ok_and(|d| d.contains(bellcraft_doc::NodeId(*id)))), "the ids overlap");
 
     // The conversation as it is saved and read back.
     let saved = serde_json::to_string(&app.chat.entries).expect("saved");
@@ -1370,7 +1370,7 @@ fn a_list_read_back_from_history_is_not_exported_from_a_file_of_the_same_name() 
 fn the_window_refuses_an_edit_for_a_developer_mode_turn_whatever_the_agent_tab_shows() {
     // `developer_mode` / `turn` / whether the edit reaches the control queue.
     for (developer_mode, turn, runs) in [(true, false, false), (false, true, false), (false, false, true)] {
-        let (bridge, remote) = figcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
+        let (bridge, remote) = bellcraft_agent::bridge::pair("Test Agent", Arc::new(|| {}));
         let mut chat = Chat::default();
         chat.bridge = Some(bridge);
         chat.running = true;
@@ -1401,6 +1401,6 @@ fn the_window_refuses_an_edit_for_a_developer_mode_turn_whatever_the_agent_tab_s
 fn inspect_code_is_kept_whole_in_the_conversation() {
     let mut chat = Chat::default();
     let code = "export function Card() {}\n".repeat(5_000);
-    chat.apply(figcraft_agent::ChatEvent::Code { language: "react".into(), code: code.clone() });
+    chat.apply(bellcraft_agent::ChatEvent::Code { language: "react".into(), code: code.clone() });
     assert!(matches!(chat.entries.last(), Some(Entry::Code { code: c, .. }) if *c == code), "the block holds the code as Inspect made it");
 }

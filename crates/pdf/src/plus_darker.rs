@@ -11,9 +11,9 @@
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use figcraft_color::{BlendMode, Paint};
-use figcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind};
-use figcraft_render::{Pixmap, View, backdrop};
+use bellcraft_color::{BlendMode, Paint};
+use bellcraft_doc::{Document, EffectKind, Node, NodeId, NodeKind};
+use bellcraft_render::{Pixmap, View, backdrop};
 use krilla::surface::Surface;
 
 use crate::draw::{Exporter, MAX_DEPTH};
@@ -80,11 +80,11 @@ pub(crate) fn own_layer(doc: &Document, n: &Node) -> bool {
         return false;
     }
     let shadows_only = effects().all(|e| matches!(&e.kind, EffectKind::DropShadow(s) if s.blend == BlendMode::Normal || s.color.a <= 0.0));
-    if shadows_only && figcraft_render::shadow::outline_caster(doc, n).is_some() {
+    if shadows_only && bellcraft_render::shadow::outline_caster(doc, n).is_some() {
         return false;
     }
     let shadows = effects().all(|e| matches!(e.kind, EffectKind::DropShadow(_) | EffectKind::InnerShadow(_)));
-    let inner_from_pixels = figcraft_render::shadow::inner_from_pixels(doc, n) && effects().any(|e| matches!(e.kind, EffectKind::InnerShadow(_)));
+    let inner_from_pixels = bellcraft_render::shadow::inner_from_pixels(doc, n) && effects().any(|e| matches!(e.kind, EffectKind::InnerShadow(_)));
     let blending_inside = || {
         paints_blend(n)
             || doc.subtree(n.id).iter().skip(1).filter_map(|c| doc.node(*c)).any(|c| match c.blend {
@@ -114,7 +114,7 @@ impl Exporter<'_> {
     /// The hyperlinks of the text in layer `id` (at `xf`, `depth` deep), drawn as an image: noted
     /// as its vectors would note them (not inside a soft mask, where nothing is clickable; a mask
     /// layer's own text only when the mask is shown).
-    pub(crate) fn plus_darker_links(&mut self, id: NodeId, xf: figcraft_geom::Affine, depth: usize) {
+    pub(crate) fn plus_darker_links(&mut self, id: NodeId, xf: bellcraft_geom::Affine, depth: usize) {
         let doc = self.doc;
         let Some(n) = doc.node(id) else { return };
         if self.masking > 0 || depth > MAX_DEPTH {
@@ -149,7 +149,7 @@ impl Exporter<'_> {
     pub(crate) fn plus_darker_renders(&self, id: NodeId) -> Option<(Pixmap, Pixmap, View)> {
         let bled = self.bleed_root.and_then(|(r, b)| with_bleed(self.doc, r, b));
         let doc = bled.as_ref().unwrap_or(self.doc);
-        let view = self.raster_view(figcraft_render::raster_bounds(doc, id)?)?;
+        let view = self.raster_view(bellcraft_render::raster_bounds(doc, id)?)?;
         let roots = self.scopes.last().map_or_else(|| self.page_ids.clone(), Scope::layers);
         // In a scope, a background blur or glass reads what lies under the scope through every
         // scope it is in, as on the canvas (not in soft masks or pattern tiles, which the PDF draws
@@ -196,7 +196,7 @@ impl Exporter<'_> {
             let render = |scene: &Document| {
                 let mut pix = Pixmap::new(around.width.clamp(1, 16_384), around.height.clamp(1, 16_384))?;
                 // The scope's layers count their depth from the page, as the export's own walk does.
-                figcraft_render::at_layer_depth(0, || figcraft_render::render_nodes_into(scene, &roots, &around, &mut pix));
+                bellcraft_render::at_layer_depth(0, || bellcraft_render::render_nodes_into(scene, &roots, &around, &mut pix));
                 pix.clone_rect(area)
             };
             let under = render(&scene)?;
@@ -221,7 +221,7 @@ impl Exporter<'_> {
         backdrop::hide_above(&mut page, first, &self.page_ids);
         keep_under(doc, &mut page, first, &self.page_ids);
         let mut below = Pixmap::new(around.width.clamp(1, 16_384), around.height.clamp(1, 16_384))?;
-        figcraft_render::at_layer_depth(0, || figcraft_render::render_nodes_into(&page, &self.page_ids, around, &mut below));
+        bellcraft_render::at_layer_depth(0, || bellcraft_render::render_nodes_into(&page, &self.page_ids, around, &mut below));
         let mut out: Vec<Level> = Vec::new();
         for (j, scope) in self.scopes.iter().enumerate() {
             let (opacity, blend, clip) = scope.onto(doc, around)?;
@@ -361,12 +361,12 @@ fn within<R>(levels: &[Level], below: Option<&backdrop::Under<'_>>, f: &dyn Fn(O
 /// draws an isolated layer's content.
 fn draw_roots(scene: &Document, roots: &[NodeId], view: &View, under: Option<&backdrop::Under<'_>>) -> Option<Pixmap> {
     let mut pix = Pixmap::new(view.width.clamp(1, 16_384), view.height.clamp(1, 16_384))?;
-    let bounds = figcraft_render::draw::Bounds::default();
-    let ctx = figcraft_render::draw::Ctx {
+    let bounds = bellcraft_render::draw::Bounds::default();
+    let ctx = bellcraft_render::draw::Ctx {
         doc: scene,
         scale: view.scale,
         outline_mode: false,
-        outline: figcraft_render::Outline::default(),
+        outline: bellcraft_render::Outline::default(),
         outlined: &[],
         skip: &[],
         lod: false,
@@ -374,17 +374,17 @@ fn draw_roots(scene: &Document, roots: &[NodeId], view: &View, under: Option<&ba
         magnified_image_pixels: false,
         under,
         time: 0.0,
-        live: figcraft_render::Live::default(),
+        live: bellcraft_render::Live::default(),
         casting: false,
         masking: false,
         dark_sections: false,
         bounds: &bounds,
     };
     // Counting depth from the page, as the export's own walk does.
-    figcraft_render::at_layer_depth(0, || {
+    bellcraft_render::at_layer_depth(0, || {
         for r in roots {
-            let parent = scene.node(*r).and_then(|n| n.parent).map_or(figcraft_geom::Affine::IDENTITY, |p| scene.world_transform(p));
-            figcraft_render::draw::draw_node(&ctx, &mut pix, *r, view.transform() * parent, figcraft_render::layer_depth());
+            let parent = scene.node(*r).and_then(|n| n.parent).map_or(bellcraft_geom::Affine::IDENTITY, |p| scene.world_transform(p));
+            bellcraft_render::draw::draw_node(&ctx, &mut pix, *r, view.transform() * parent, bellcraft_render::layer_depth());
         }
     });
     Some(pix)
@@ -416,7 +416,7 @@ fn keep_under(doc: &Document, scene: &mut Document, id: NodeId, roots: &[NodeId]
 /// fills reach out to the bleed (their paints keep the frame's box) and it clips to the bleed,
 /// not its box (`Exporter::raster_view` ends at the bleed). `None` when `root` isn't a frame.
 fn with_bleed(doc: &Document, root: NodeId, b: f64) -> Option<Document> {
-    use figcraft_geom::kurbo::Shape;
+    use bellcraft_geom::kurbo::Shape;
     let n = doc.node(root).filter(|n| n.kind.is_frame_like())?;
     let mut d = doc.clone();
     // Its children go into a pass-through group, in the order they are drawn, so their order
@@ -452,19 +452,19 @@ fn with_bleed(doc: &Document, root: NodeId, b: f64) -> Option<Document> {
         let parent = d.node(id)?.parent;
         // The layer just made keeps its own token; the rest is rebuilt from `n` below.
         let guid = d.node(id)?.guid;
-        *d.node_mut(id)? = figcraft_doc::Node {
+        *d.node_mut(id)? = bellcraft_doc::Node {
             id,
             guid,
             parent,
             children: Vec::new(),
             kind,
-            transform: figcraft_geom::Affine::translate((-grow, -grow)),
+            transform: bellcraft_geom::Affine::translate((-grow, -grow)),
             width: n.width + 2.0 * grow,
             height: n.height + 2.0 * grow,
             fills: if fills { n.fills.clone() } else { Vec::new() },
             strokes: if fills { Vec::new() } else { n.strokes.clone() },
             // The bleed is square-cornered, as the PDF draws it.
-            corners: if fills { figcraft_doc::Corners::default() } else { n.corners },
+            corners: if fills { bellcraft_doc::Corners::default() } else { n.corners },
             effects: Vec::new(),
             opacity: 1.0,
             blend: BlendMode::Normal,
@@ -477,10 +477,10 @@ fn with_bleed(doc: &Document, root: NodeId, b: f64) -> Option<Document> {
     };
     // A vector network over the bleed, its paints over the frame's box (`width` × `height`).
     let (w, h) = (n.width + 2.0 * b, n.height + 2.0 * b);
-    let mut network = figcraft_doc::VectorNetwork::from_path(&figcraft_geom::Rect::new(0.0, 0.0, w, h).to_path(0.1));
+    let mut network = bellcraft_doc::VectorNetwork::from_path(&bellcraft_geom::Rect::new(0.0, 0.0, w, h).to_path(0.1));
     for r in &mut network.regions {
         r.paint_space =
-            Some(figcraft_doc::RegionPaintSpace { width: n.width, height: n.height, transform: figcraft_geom::Affine::translate((b, b)) });
+            Some(bellcraft_doc::RegionPaintSpace { width: n.width, height: n.height, transform: bellcraft_geom::Affine::translate((b, b)) });
     }
     part(Some(0), NodeKind::Vector { network: network.into() }, true, b)?;
     if n.has_visible_stroke() {
@@ -521,13 +521,13 @@ fn mask_coverage(doc: &Document, mask: NodeId, view: &View) -> Option<Pixmap> {
     let white = cov.create(parent, NodeKind::Rectangle, "", 0.0, 0.0, w, h).ok()?;
     let to_parent = cov.world_transform(parent).inverse();
     let n = cov.node_mut(white)?;
-    n.transform = to_parent * figcraft_geom::Affine::translate(view.origin);
-    n.fills = vec![Paint::solid(figcraft_color::Color::WHITE)];
+    n.transform = to_parent * bellcraft_geom::Affine::translate(view.origin);
+    n.fills = vec![Paint::solid(bellcraft_color::Color::WHITE)];
     n.strokes.clear();
     n.effects.clear();
     let group = gather(&mut cov, &[mask, white])?;
     let mut pix = Pixmap::new(view.width.clamp(1, 16_384), view.height.clamp(1, 16_384))?;
-    figcraft_render::at_layer_depth(0, || figcraft_render::render_nodes_into(&cov, &[group], view, &mut pix));
+    bellcraft_render::at_layer_depth(0, || bellcraft_render::render_nodes_into(&cov, &[group], view, &mut pix));
     Some(pix)
 }
 

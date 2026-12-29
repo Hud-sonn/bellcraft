@@ -3,8 +3,8 @@
 //! outlines go when Shift is released.
 
 use egui::{Event, Modifiers, Pos2, Rect, Shape};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -54,7 +54,7 @@ fn label_in(shapes: &[Shape], label: &str, area: Rect) -> Pos2 {
 /// The set the command selects; the preview must outline exactly these.
 fn matches(u: &Ui) -> Vec<NodeId> {
     let ds = u.app.session.ds().unwrap();
-    figcraft_engine::cmd::edit::matching_layers(&ds.doc, ds.page, &ds.selection)
+    bellcraft_engine::cmd::edit::matching_layers(&ds.doc, ds.page, &ds.selection)
 }
 
 #[test]
@@ -154,5 +154,5 @@ fn q_on_a_layer_in_a_variant_selects_its_matches_and_stays_the_stickys_key_on_bo
     u.app.run("file.newBoard", json!({}));
     u.frame(vec![]);
     press_q(&mut u);
-    assert_eq!(u.app.session.tool.tool, figcraft_engine::ToolId::Sticky, "on a board Q is still the sticky tool");
+    assert_eq!(u.app.session.tool.tool, bellcraft_engine::ToolId::Sticky, "on a board Q is still the sticky tool");
 }

@@ -4,8 +4,8 @@ use std::io::Write;
 
 use base64::Engine;
 use egui::{Event, PointerButton, pos2};
-use figcraft_doc::proto::{Direction, Transition};
-use figcraft_engine::Session;
+use bellcraft_doc::proto::{Direction, Transition};
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::present_tests::Ui;

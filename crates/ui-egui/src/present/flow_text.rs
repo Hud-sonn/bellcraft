@@ -4,8 +4,8 @@
 //! as written, as every description did before it could be formatted.
 
 use egui::{Color32, FontId, RichText, TextWrapMode, Ui};
-use figcraft_doc::proto::Flow;
-use figcraft_doc::{MdBlock, MdInline, MdStyle, md_blocks, md_inline};
+use bellcraft_doc::proto::Flow;
+use bellcraft_doc::{MdBlock, MdInline, MdStyle, md_blocks, md_inline};
 
 use crate::theme::{Tokens, regular, semibold};
 
@@ -52,9 +52,9 @@ fn lines(src: &str) -> Vec<Line> {
 }
 
 /// Whether a description's link opens: only a secure web address that a document's links may open
-/// ([`figcraft_engine::doc_urls::openable`]: it names a host, no control characters) does.
+/// ([`bellcraft_engine::doc_urls::openable`]: it names a host, no control characters) does.
 fn https(url: &str) -> bool {
-    url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://")) && figcraft_engine::doc_urls::openable(url)
+    url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://")) && bellcraft_engine::doc_urls::openable(url)
 }
 
 /// `inline` cut where its styles start and end.
@@ -162,7 +162,7 @@ mod tests {
     use super::*;
 
     fn flow(description: &str, formatted: bool) -> Flow {
-        Flow { name: "Flow 1".into(), start: figcraft_doc::NodeId(1), description: description.into(), formatted }
+        Flow { name: "Flow 1".into(), start: bellcraft_doc::NodeId(1), description: description.into(), formatted }
     }
 
     #[test]
@@ -197,7 +197,7 @@ mod tests {
             "[x](file:///etc/passwd)",
             "[x](https://)",
             "[x](https:///guide)",
-            "[x](figcraft://node/1:2)",
+            "[x](bellcraft://node/1:2)",
         ] {
             let ls = lines(src);
             assert!(runs(&ls[0].inline).iter().all(|r| r.link.is_none()), "{src}");

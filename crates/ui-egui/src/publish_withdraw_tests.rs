@@ -1,7 +1,7 @@
 //! The publish form tells the publish what an unchecked asset the last version offered is: one to
 //! stop offering, which the publish refuses to infer from `include` alone.
 
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 fn click_text(u: &mut crate::layers_drag_tests::Ui, text: &str) {
@@ -69,7 +69,7 @@ fn each_file_keeps_its_own_publish_choices() {
     click_first(&mut u, "Two", |p| p.y);
     assert_eq!(u.app.session.docs[u.app.session.active].doc.name, "Two", "the tab switched files");
     let manifest = |u: &crate::layers_drag_tests::Ui, i: usize| u.app.session.docs[i].doc.published.as_ref().map(|p| p.manifest.clone());
-    let offered = |m: &figcraft_doc::LibraryManifest, name: &str| m.components.iter().any(|c| c.name == name && c.published);
+    let offered = |m: &bellcraft_doc::LibraryManifest, name: &str| m.components.iter().any(|c| c.name == name && c.published);
 
     click_text(&mut u, "Publish");
     let two = manifest(&u, 1).expect("the second file published");

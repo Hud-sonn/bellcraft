@@ -1,7 +1,7 @@
 //! The agent while the window is in Developer Mode: it reads the design, gives code and compares
 //! versions, and never changes the file.
 //!
-//! The model is handed a tool set with nothing in it that edits ([`tool_definitions`]): FigCraft's
+//! The model is handed a tool set with nothing in it that edits ([`tool_definitions`]): BellCraft's
 //! reading tools, [`READ_TOOL`] (a `run_command` limited to [`READ_COMMANDS`]) and [`OFFER_TOOL`],
 //! which lists assets for the person to export with one click instead of writing them. A call to
 //! anything else is refused ([`refusal`]), so a model that remembers an editing tool from earlier in
@@ -10,14 +10,14 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use figcraft_mcp::{Backend, ToolResult};
+use bellcraft_mcp::{Backend, ToolResult};
 
 /// Runs one of [`READ_COMMANDS`].
 pub const READ_TOOL: &str = "read_command";
 /// Offers the person an export of assets, written only when they click Export.
 pub const OFFER_TOOL: &str = "offer_export";
 
-/// FigCraft's tools that only read the file (beside [`READ_TOOL`], [`OFFER_TOOL`] and the skills).
+/// BellCraft's tools that only read the file (beside [`READ_TOOL`], [`OFFER_TOOL`] and the skills).
 const READ_TOOLS: &[&str] = &["inspect_document", "get_node", "design_documents", "design_context", "component_mappings", "screenshot"];
 
 /// The commands [`READ_TOOL`] runs: inspection, code, the handoff comparisons and the asset list.
@@ -101,7 +101,7 @@ pub struct OfferedAsset {
     pub exports: Vec<String>,
 }
 
-/// Developer Mode's tool set, as craft-agent takes it: FigCraft's reading tools, then
+/// Developer Mode's tool set, as craft-agent takes it: BellCraft's reading tools, then
 /// [`READ_TOOL`] and [`OFFER_TOOL`], with what the model is told.
 pub fn set() -> craft_agent::ReadOnly {
     craft_agent::ReadOnly::new(READ_TOOLS.iter().copied(), NOTE, LEFT_NOTE).with_extra(vec![read_definition(), offer_definition()])
@@ -121,7 +121,7 @@ fn read_definition() -> Value {
     json!({
         "name": READ_TOOL,
         "title": "Read with a command",
-        "description": "Run one of FigCraft's reading commands with JSON params: code for a layer (inspect.code {id, language}), a component's code (inspect.componentCode), its properties, the assets to hand over (inspect.assets), what changed (dev.compare {id, version?}, version.compare {from, to?}), the saved versions (version.list), comments, variables and styles. Returns the command's result. Nothing here changes the file.",
+        "description": "Run one of BellCraft's reading commands with JSON params: code for a layer (inspect.code {id, language}), a component's code (inspect.componentCode), its properties, the assets to hand over (inspect.assets), what changed (dev.compare {id, version?}, version.compare {from, to?}), the saved versions (version.list), comments, variables and styles. Returns the command's result. Nothing here changes the file.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -174,14 +174,14 @@ fn command(args: &Value) -> Result<&str, String> {
 /// Run a [`READ_TOOL`] call.
 pub fn read(b: &mut dyn Backend, args: &Value) -> ToolResult {
     match command(args) {
-        Ok(c) => figcraft_mcp::call_tool(b, "run_command", &json!({"command": c, "params": args.get("params").cloned().unwrap_or(Value::Null)})),
+        Ok(c) => bellcraft_mcp::call_tool(b, "run_command", &json!({"command": c, "params": args.get("params").cloned().unwrap_or(Value::Null)})),
         Err(e) => ToolResult::error(e),
     }
 }
 
 /// An offer the panel shows: the assets, and the layers they were found in and under (the ids the
 /// agent passed, or the selection then), which the panel lists them from again before writing.
-/// It reaches the panel as the call's card of FigCraft's own (`Shown::App`), as JSON.
+/// It reaches the panel as the call's card of BellCraft's own (`Shown::App`), as JSON.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Offer {
     pub assets: Vec<OfferedAsset>,
@@ -201,7 +201,7 @@ fn offer_roots(b: &mut dyn Backend, args: &Value) -> Result<Vec<u64>, String> {
     };
     let id = |v: &Value| match v {
         Value::Number(n) => n.as_u64(),
-        Value::String(s) => s.parse::<figcraft_doc::NodeId>().ok().map(|n| n.0),
+        Value::String(s) => s.parse::<bellcraft_doc::NodeId>().ok().map(|n| n.0),
         _ => None,
     };
     ids.as_array().map_or(Some(Vec::new()), |a| a.iter().map(id).collect()).ok_or_else(|| "`ids` must be an array of layer ids".into())
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn the_read_only_set_holds_no_tool_that_edits() {
-        let tools = tool_definitions(&figcraft_mcp::tool_definitions());
+        let tools = tool_definitions(&bellcraft_mcp::tool_definitions());
         let names: Vec<&str> = tools.iter().filter_map(|t| t.get("name").and_then(Value::as_str)).collect();
         for t in &tools {
             let name = t.get("name").and_then(Value::as_str).unwrap_or("");
@@ -255,7 +255,7 @@ mod tests {
     }
 
     /// The window, as far as an offer reads it: commands run on `0`, and its selection.
-    struct Window(figcraft_engine::Session);
+    struct Window(bellcraft_engine::Session);
 
     impl Backend for Window {
         fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
@@ -275,7 +275,7 @@ mod tests {
 
     #[test]
     fn an_offer_keeps_the_layers_it_looked_in_not_only_the_assets_it_found() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let frame = s.execute("node.create", &json!({"type": "frame", "name": "Card", "width": 100, "height": 100})).expect("a frame")["id"]
             .as_u64()
             .expect("its id");
@@ -334,7 +334,7 @@ mod tests {
         }
         // Every one of them exists and keeps no undo step: none of them edits.
         for c in READ_COMMANDS {
-            let spec = figcraft_engine::cmd::find_command(c);
+            let spec = bellcraft_engine::cmd::find_command(c);
             assert!(spec.is_some_and(|s| !s.history), "{c} is a reading command");
         }
     }

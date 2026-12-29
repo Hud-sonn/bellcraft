@@ -3,7 +3,7 @@
 //! values. Fixtures are synthetic, written by hand from the published schema.
 
 use super::*;
-use figcraft_doc::{FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS};
+use bellcraft_doc::{FIGMA_MAIN_KEY, FIGMA_MAIN_PROPS};
 use serde_json::json;
 
 fn at(x: f64, y: f64) -> Value {
@@ -89,7 +89,7 @@ fn only_numeric_layer_ids_under_their_own_keyed_instance_are_kept() {
         json!({}),
     );
     let (doc, _) = import(&v, &no_images).unwrap();
-    let local = |name| named(&doc, name).plugin_data.get(figcraft_doc::FIGMA_LIBRARY_LAYER).map(String::as_str);
+    let local = |name| named(&doc, name).plugin_data.get(bellcraft_doc::FIGMA_LIBRARY_LAYER).map(String::as_str);
     assert_eq!(local("Icon"), Some("2:2"));
     assert_eq!(local("Shape"), Some("1:3"));
     for name in ["Wrong owner", "Invalid", "Too long", "Outside"] {

@@ -2,7 +2,7 @@
 //! own when steps of other pages came after it, and never move to another page;
 //! `scope: "file"` keeps the file's history, which goes to the step's page.
 
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -173,7 +173,7 @@ fn place(s: &mut Session, data: &str) -> NodeId {
 /// The images a document's layers use are all in its image store.
 fn images_whole(s: &Session) -> bool {
     let doc = s.doc().unwrap();
-    figcraft_doc::used_images(doc).iter().all(|k| doc.images.contains_key(k))
+    bellcraft_doc::used_images(doc).iter().all(|k| doc.images.contains_key(k))
 }
 
 /// Placing an image adds it to the file's store as well as a layer to the page: it is still
@@ -378,7 +378,7 @@ fn live_undo_reaches_an_older_step_while_a_newer_one_elsewhere_stays() {
     assert_eq!(ex(room.s(0), "edit.undo", json!({}))["undone"], true, "One's older step");
     room.settle();
     room.check();
-    let names = |d: &figcraft_doc::Document| (d.node(a).unwrap().name.clone(), d.node(b).unwrap().name.clone());
+    let names = |d: &bellcraft_doc::Document| (d.node(a).unwrap().name.clone(), d.node(b).unwrap().name.clone());
     let want = ("Rectangle".to_string(), "B edited".to_string());
     assert_eq!(names(room.server.document()), want, "the newer edit on Two stays on the server");
     assert_eq!(names(room.s(1).doc().unwrap()), want, "and for the other person");
@@ -690,7 +690,7 @@ fn live_a_page_s_timeline_is_undone_only_on_that_page() {
     assert_ne!(room.server.document().timelines.get(&one).copied(), set, "undone on its page, for everyone");
 }
 
-fn md_link_style(s: &Session, d: NodeId, url: &str) -> figcraft_doc::TextStyle {
+fn md_link_style(s: &Session, d: NodeId, url: &str) -> bellcraft_doc::TextStyle {
     let doc = s.doc().unwrap();
     doc.node(d)
         .unwrap()
@@ -706,8 +706,8 @@ fn md_link_style(s: &Session, d: NodeId, url: &str) -> figcraft_doc::TextStyle {
 /// its link look (and later snapshots rewritten in the stack do too).
 #[test]
 fn page_scoped_undo_and_redo_refresh_cross_page_markdown_links() {
-    use figcraft_color::Paint;
-    use figcraft_doc::{MD_BROKEN, MD_LINK, TextDecoration};
+    use bellcraft_color::Paint;
+    use bellcraft_doc::{MD_BROKEN, MD_LINK, TextDecoration};
 
     // 1. Direct out-of-order undo (target disappears) and redo (target returns), plus a later
     //    step on page Two so rewritten stack snapshots are also exercised.

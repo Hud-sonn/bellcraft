@@ -15,13 +15,13 @@
 //!   to the main's default content.
 
 use egui::{Id, Sense, Ui, vec2};
-use figcraft_doc::{Document, Node, NodeId, NodeKind, PropDef, SlotSettings, VariableType};
-use figcraft_engine::cmd::component::{can_add_variant, can_combine_variants};
-use figcraft_engine::components::{
+use bellcraft_doc::{Document, Node, NodeId, NodeKind, PropDef, SlotSettings, VariableType};
+use bellcraft_engine::cmd::component::{can_add_variant, can_combine_variants};
+use bellcraft_engine::components::{
     PROP_BINDING, default_variant, inside_instance, instance_prop_list, malformed_variants, owning_component, owning_instance, prop_list, slot_def,
     slot_edited, slots_of, variant_conflicts, variant_name, variant_options, variant_props, variant_set, variants_with,
 };
-use figcraft_engine::library;
+use bellcraft_engine::library;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -109,7 +109,7 @@ fn description_ui(app: &mut FigApp, ui: &mut Ui, id: NodeId, description: &str, 
 /// comes from the file (or a library), so it opens only when it passes the same check that
 /// setting one does.
 pub(crate) fn open_docs(app: &mut FigApp, url: &str) {
-    if let Ok(url) = figcraft_engine::doc_urls::check_docs_url(url) {
+    if let Ok(url) = bellcraft_engine::doc_urls::check_docs_url(url) {
         app.services.open_url(&url);
     }
 }
@@ -137,7 +137,7 @@ pub(crate) fn docs_link(app: &mut FigApp, ui: &mut Ui, url: &str) {
 
 /// Read-only documentation for the instance panel and Inspect.
 pub(crate) fn localized_component_docs(doc: &Document, id: NodeId) -> (String, String) {
-    use figcraft_engine::components::{NoteSource, component_docs_with_labels};
+    use bellcraft_engine::components::{NoteSource, component_docs_with_labels};
     component_docs_with_labels(doc, id, |source, name, note| {
         let args: &[(&str, &dyn std::fmt::Display)] = &[("name", &name), ("note", &note)];
         match source {
@@ -148,7 +148,7 @@ pub(crate) fn localized_component_docs(doc: &Document, id: NodeId) -> (String, S
 }
 
 /// A component's description and documentation link (from
-/// [`figcraft_engine::components::component_docs`]), read-only.
+/// [`bellcraft_engine::components::component_docs`]), read-only.
 pub(crate) fn docs_ui(app: &mut FigApp, ui: &mut Ui, description: &str, url: &str) {
     if !description.is_empty() {
         let t = Tokens::get(ui.ctx());
@@ -1049,7 +1049,7 @@ fn slot_name_row(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
 /// Overridden property groups of a layer inside an instance, each with a reset button.
 fn overrides_ui(app: &mut FigApp, ui: &mut Ui, n: &Node) {
     let t = Tokens::get(ui.ctx());
-    let groups: Vec<String> = n.overrides.iter().filter(|g| figcraft_engine::components::OVERRIDE_GROUPS.contains(&g.as_str())).cloned().collect();
+    let groups: Vec<String> = n.overrides.iter().filter(|g| bellcraft_engine::components::OVERRIDE_GROUPS.contains(&g.as_str())).cloned().collect();
     if groups.is_empty() {
         return;
     }
@@ -1154,7 +1154,7 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
         let w = (ui.available_width() - 32.0).max(80.0);
         let resp = widgets::dropdown(ui, &comp_name, w, Some(Icon::Instance)).on_hover_text(tr("Swap instance"));
         let main = set.unwrap_or(*component);
-        let source = figcraft_engine::library::library_source(doc, main);
+        let source = bellcraft_engine::library::library_source(doc, main);
         let groups = || swap_groups(app, doc, &comps);
         let current = |target| match target {
             SwapTarget::Local(c) => c == main,
@@ -1197,7 +1197,7 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
     instance_props(app, ui, doc, &[n.id], &comps);
     // Exposed nested instances: their properties, under their names.
     if !nested {
-        for c in figcraft_engine::components::exposed_copies(doc, id) {
+        for c in bellcraft_engine::components::exposed_copies(doc, id) {
             let Some(cn) = doc.node(c) else { continue };
             row(ui, 28.0, |ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
@@ -1211,7 +1211,7 @@ fn instance_ui(app: &mut FigApp, ui: &mut Ui, doc: &Document, n: &Node) {
 
 /// An instance placed inside a main component (not inside another instance).
 fn nested_in_main(doc: &Document, id: NodeId) -> bool {
-    !inside_instance(doc, id) && figcraft_engine::components::owning_component(doc, id).is_some_and(|c| c != id)
+    !inside_instance(doc, id) && bellcraft_engine::components::owning_component(doc, id).is_some_and(|c| c != id)
 }
 
 /// The Instance section for a selection of two or more instances: the properties they share. A
@@ -1259,7 +1259,7 @@ fn own_props(doc: &Document, id: NodeId) -> Option<(Vec<SharedVariantProp>, Vec<
     let others = instance_prop_list(doc, *component)
         .into_iter()
         .map(|(name, def)| {
-            let value = props.get(&name).cloned().unwrap_or_else(|| figcraft_engine::components::prop_default_value(&def));
+            let value = props.get(&name).cloned().unwrap_or_else(|| bellcraft_engine::components::prop_default_value(&def));
             SharedProp { name, def, value: Some(value) }
         })
         .collect();
@@ -1354,7 +1354,7 @@ fn instance_props(app: &mut FigApp, ui: &mut Ui, doc: &Document, ids: &[NodeId],
                     });
                 }
                 PropDef::InstanceSwap { preferred, .. } => {
-                    let cur = value.as_ref().and_then(figcraft_engine::params::id_of);
+                    let cur = value.as_ref().and_then(bellcraft_engine::params::id_of);
                     if let Some(c) = swap_dropdown(ui, doc, cur, value.is_none(), &preferred, comps, w, &k).1 {
                         app.run("instance.setProperties", json!({"ids": ids, "properties": {k.clone(): c.0}}));
                     }
@@ -1633,7 +1633,7 @@ fn swap_to_unused_library_component() {
     use crate::component_swap_default_tests::{centre, click, id, tree};
     use crate::component_swap_search_tests::{key, shown, typed};
     use crate::layers_drag_tests::Ui;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
 
     fn card(s: &mut Session, name: &str) -> NodeId {
         let frame = id(s.execute("frame.create", &json!({"name": name, "x": 0, "y": 0, "width": 120, "height": 40})).unwrap());
@@ -1641,8 +1641,8 @@ fn swap_to_unused_library_component() {
         id(s.execute("component.create", &json!({"ids": [frame]})).unwrap())
     }
 
-    let path = std::env::temp_dir().join(format!("figcraft-swap-{}-{:?}.figcraft", std::process::id(), std::thread::current().id()));
-    let file = path.with_extension("consumer.figcraft");
+    let path = std::env::temp_dir().join(format!("bellcraft-swap-{}-{:?}.bellcraft", std::process::id(), std::thread::current().id()));
+    let file = path.with_extension("consumer.bellcraft");
     let mut kit = Session::new();
     let remote = card(&mut kit, "Library card");
     let library = kit.execute("library.publish", &json!({})).unwrap();
@@ -1675,14 +1675,14 @@ fn swap_to_unused_library_component() {
     };
     let s = &mut u.app.session;
     let main = check(s);
-    assert_eq!(figcraft_engine::library::library_source(s.doc().unwrap(), main), Some((library["id"].as_str().unwrap(), remote)));
+    assert_eq!(bellcraft_engine::library::library_source(s.doc().unwrap(), main), Some((library["id"].as_str().unwrap(), remote)));
     s.execute("file.saveAs", &json!({"path": file})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(check(s), local);
     assert!(!s.doc().unwrap().contains(main));
     let mut reopened = Session::new();
     reopened.execute("file.open", &json!({"path": file})).unwrap();
-    assert_eq!(figcraft_engine::library::library_source(reopened.doc().unwrap(), check(&reopened)), Some((library["id"].as_str().unwrap(), remote)));
+    assert_eq!(bellcraft_engine::library::library_source(reopened.doc().unwrap(), check(&reopened)), Some((library["id"].as_str().unwrap(), remote)));
     let _ = std::fs::remove_file(file);
     let _ = std::fs::remove_file(path);
 }

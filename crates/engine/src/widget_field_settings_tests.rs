@@ -13,7 +13,7 @@ use crate::widget_input_tests::manifest;
 use crate::widgets::{click_on, field_value, set_text_on};
 use crate::widgets_tests::{W, err, state};
 use crate::{Session, textedit};
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::{Document, NodeId};
 
 const ID: &str = "org.test.form";
 const PLACEHOLDER: &str = "Type here";
@@ -109,8 +109,8 @@ fn a_placeholder_shows_while_a_field_is_empty_and_is_never_its_value() {
     // A redraw with an empty field shows the placeholder, and a saved file keeps it as it is.
     ex(&mut s, "widget.click", json!({"id": w, "target": "inc"}));
     assert_eq!(label(&s, w), shows_placeholder());
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (back, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (back, _) = bellcraft_format::load_bytes(&bytes).unwrap();
     assert_eq!(field_in(&back, w, 0), shows_placeholder());
 }
 
@@ -193,7 +193,7 @@ fn field_settings_need_api_14() {
     let (mut s, w) = session();
     let first = node(&s, w).children[0];
     for junk in ["not json", r#"{"maxLength": 0}"#, r#"{"placeholder": "a\nb", "singleLine": true}"#] {
-        s.ds_mut().unwrap().doc_mut().get_mut(first).unwrap().plugin_data.insert("figcraft.widget.field.options".into(), junk.into());
+        s.ds_mut().unwrap().doc_mut().get_mut(first).unwrap().plugin_data.insert("bellcraft.widget.field.options".into(), junk.into());
         assert!(!crate::widgets::field_options(s.doc().unwrap(), first).is_set(), "{junk}");
     }
     let r = ex(&mut s, "widget.setText", json!({"id": w, "field": "label", "value": "no limit\nnow"}));
@@ -208,10 +208,10 @@ fn layers_of_one_field_keep_the_strictest_settings() {
     let (first, second) = (node(&s, w).children[0], node(&s, w).children[1]);
     {
         let doc = s.ds_mut().unwrap().doc_mut();
-        doc.get_mut(first).unwrap().plugin_data.remove("figcraft.widget.field.options");
+        doc.get_mut(first).unwrap().plugin_data.remove("bellcraft.widget.field.options");
         let n = doc.get_mut(second).unwrap();
-        n.plugin_data.insert("figcraft.widget.field".into(), "label".into());
-        n.plugin_data.insert("figcraft.widget.field.options".into(), r#"{"maxLength": 3, "singleLine": true}"#.into());
+        n.plugin_data.insert("bellcraft.widget.field".into(), "label".into());
+        n.plugin_data.insert("bellcraft.widget.field.options".into(), r#"{"maxLength": 3, "singleLine": true}"#.into());
     }
     assert!(err(&mut s, "widget.setText", json!({"id": w, "field": "label", "value": "abcd"})).contains("longer than 3"));
     assert_eq!(ex(&mut s, "widget.setText", json!({"id": w, "field": "label", "value": "a\nb"}))["state"]["label"], "a b");

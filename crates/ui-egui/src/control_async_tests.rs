@@ -5,8 +5,8 @@ use std::sync::Arc;
 use std::sync::mpsc::channel;
 
 use base64::Engine as _;
-use figcraft_engine::Session;
-use figcraft_engine::file_access::Roots;
+use bellcraft_engine::Session;
+use bellcraft_engine::file_access::Roots;
 use serde_json::{Value, json};
 
 use crate::control::ControlRequest;
@@ -63,9 +63,9 @@ fn a_render_without_ids_draws_the_selection_as_file_export_does() {
 
 #[test]
 fn save_chosen_again_while_writing_saves_the_tab_it_was_chosen_in() {
-    let dir = std::env::temp_dir().join(format!("figcraft-save-again-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-save-again-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (a, b) = (dir.join("a.figcraft"), dir.join("b.figcraft"));
+    let (a, b) = (dir.join("a.bellcraft"), dir.join("b.bellcraft"));
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": a.to_string_lossy()})).unwrap();
     s.execute("file.new", &json!({})).unwrap();
@@ -92,9 +92,9 @@ fn save_chosen_again_while_writing_saves_the_tab_it_was_chosen_in() {
 /// on says so once, and saving going on again is said too (#3925).
 #[test]
 fn an_auto_save_held_back_by_an_edit_in_progress_says_so() {
-    let dir = std::env::temp_dir().join(format!("figcraft-auto-save-blocked-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-auto-save-blocked-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("doc.figcraft");
+    let file = dir.join("doc.bellcraft");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
     s.execute("pref.autoSave", &json!({"on": true})).unwrap();
@@ -157,9 +157,9 @@ fn an_auto_save_held_back_by_an_edit_in_progress_says_so() {
 /// the save waiting nor hides that an edit in progress holds it back (#3925).
 #[test]
 fn reads_polled_faster_than_the_auto_save_pause_hold_neither_the_save_nor_its_warning() {
-    let dir = std::env::temp_dir().join(format!("figcraft-auto-save-polled-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-auto-save-polled-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("doc.figcraft");
+    let file = dir.join("doc.bellcraft");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
     s.execute("pref.autoSave", &json!({"on": true})).unwrap();
@@ -197,9 +197,9 @@ fn reads_polled_faster_than_the_auto_save_pause_hold_neither_the_save_nor_its_wa
 
 #[test]
 fn an_auto_save_waits_for_an_agents_save_instead_of_racing_it() {
-    let dir = std::env::temp_dir().join(format!("figcraft-auto-save-race-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-auto-save-race-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("doc.figcraft");
+    let file = dir.join("doc.bellcraft");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
     s.execute("pref.autoSave", &json!({"on": true})).unwrap();
@@ -231,11 +231,11 @@ fn an_auto_save_waits_for_an_agents_save_instead_of_racing_it() {
 
 #[test]
 fn save_chosen_again_by_a_confined_request_keeps_its_roots() {
-    let dir = std::env::temp_dir().join(format!("figcraft-save-again-roots-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-save-again-roots-{}", std::process::id()));
     let (inside, outside) = (dir.join("inside"), dir.join("outside"));
     std::fs::create_dir_all(&inside).unwrap();
     std::fs::create_dir_all(&outside).unwrap();
-    let file = outside.join("doc.figcraft");
+    let file = outside.join("doc.bellcraft");
     let mut s = Session::new();
     s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
     let mut app = FigApp::new(s, Box::new(NoServices));
@@ -245,7 +245,7 @@ fn save_chosen_again_by_a_confined_request_keeps_its_roots() {
     app.session.execute("shape.rectangle", &json!({"x": 50, "width": 10, "height": 10})).unwrap();
     let inside_path = inside.display().to_string();
     let roots = Arc::new(Roots::new(std::slice::from_ref(&inside_path), std::slice::from_ref(&inside_path)).unwrap());
-    figcraft_engine::file_access::confined(Some(&roots), || app.save_in_background());
+    bellcraft_engine::file_access::confined(Some(&roots), || app.save_in_background());
     crate::control_async::finish_saves(&mut app);
     assert!(app.session.ds().unwrap().is_dirty(), "the confined Save didn't write outside its roots");
     let _ = std::fs::remove_dir_all(&dir);

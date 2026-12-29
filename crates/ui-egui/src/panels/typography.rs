@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_doc::{
+use bellcraft_doc::{
     DecorationLength, Document, LeadingTrim, LetterSpacing, LineHeight, ListStyle, NodeId, NodeKind, TextAlignH, TextAlignV, TextAutoResize,
     TextCase, TextData, TextDecoration, TextDirection, TextStyle, VariableType, WordBreak, trim_num,
 };
@@ -151,7 +151,7 @@ struct CaretRange {
 /// Resolve a caret once for the inspector pass. During a drag the run can merge with
 /// its neighbour, so keep its original bounds through the release frame.
 pub(crate) fn formatting_range(app: &FigApp, ui: &Ui) -> Option<(NodeId, usize, usize)> {
-    use figcraft_engine::textedit;
+    use bellcraft_engine::textedit;
     let selected @ (_, a, b) = textedit::selected_range(&app.session)?;
     if a != b {
         return Some(selected);
@@ -208,7 +208,7 @@ fn path_row(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId], ids: 
         ids.iter().map(|i| doc.node(*i).and_then(|n| n.kind.text()).and_then(|t| t.path.as_ref()).map(|p| (p.start(), p.flip))).collect();
     let Some(paths) = paths else {
         let other = sel.iter().find(|i| !ids.contains(i)).and_then(|i| doc.node(*i));
-        if ids.len() == 1 && sel.len() == 2 && other.is_some_and(|n| figcraft_doc::geometry::stroke_geometry(n).is_some()) {
+        if ids.len() == 1 && sel.len() == 2 && other.is_some_and(|n| bellcraft_doc::geometry::stroke_geometry(n).is_some()) {
             row(ui, 32.0, |ui| {
                 if widgets::button(ui, tr("Put text on path"), false, true).clicked() {
                     app.run("text.onPath", json!({ "ids": sel }));
@@ -290,8 +290,8 @@ pub(crate) fn field_row<R>(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui, f
 #[cfg(test)]
 mod variable_tests {
     use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
-    use figcraft_doc::{TextPosition, WrapStyle};
-    use figcraft_engine::Session;
+    use bellcraft_doc::{TextPosition, WrapStyle};
+    use bellcraft_engine::Session;
 
     use super::*;
     use crate::NoServices;
@@ -396,16 +396,16 @@ mod variable_tests {
         }
         let mixed = p.frame(vec![]);
         assert!(shows(&mixed, "Mixed") && shows(&mixed, "150%"), "{mixed:?}");
-        figcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(1), false).unwrap();
+        bellcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(1), false).unwrap();
         for (caret, name, size) in [(1, "Heading large", "64"), (4, "Heading small", "32")] {
-            figcraft_engine::textedit::set_caret(&mut p.app.session, caret, false).unwrap();
+            bellcraft_engine::textedit::set_caret(&mut p.app.session, caret, false).unwrap();
             let shown = p.frame(vec![]);
             for value in [name, size, "150%"] {
                 assert!(shows(&shown, value), "{shown:?}");
             }
         }
         let t = p.app.session.doc().unwrap().node(p.text).unwrap().kind.text().unwrap();
-        let laid = figcraft_text::layout(t, None, None);
+        let laid = bellcraft_text::layout(t, None, None);
         if !laid.glyphs.is_empty() {
             assert_eq!(laid.lines.len(), 1);
             assert!(laid.glyphs.iter().any(|g| g.size == 64.0) && laid.glyphs.iter().any(|g| g.size == 32.0));
@@ -446,13 +446,13 @@ mod variable_tests {
         assert!(shows(&texts, "Heading font") && shows(&texts, "Heading weight"), "the chips are drawn in place of the dropdowns");
         assert!(!shows(&texts, "Inter"), "the family dropdown is not drawn");
         // While characters are selected in the text, the dropdowns show the values, with no Apply variable.
-        figcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(1), false).unwrap();
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 3, true).unwrap();
+        bellcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(1), false).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 3, true).unwrap();
         let texts = p.frame(vec![]);
         let texts = p.click(at(&texts, "Inter"));
         assert!(!shows(&texts, "Apply variable"), "a selected range takes a font, not a variable");
         p.frame(vec![Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }]);
-        figcraft_engine::textedit::end(&mut p.app.session).unwrap();
+        bellcraft_engine::textedit::end(&mut p.app.session).unwrap();
         p.frame(vec![]);
         for field in ["fontFamily", "fontStyle"] {
             let rect = p.ctx.read_response(Id::unique(("bound_chip", field, &ids[..])).with("bound")).expect("the chip").rect;
@@ -500,7 +500,7 @@ mod variable_tests {
         // #1827: with the caret in one paragraph the control shows and sets that paragraph's style.
         let mut p = settings_panel();
         assert_eq!(wrap_on(&p), ["Auto"], "the layer's style when not editing");
-        figcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(5), false).unwrap();
+        bellcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(5), false).unwrap();
         p.frame(vec![]);
         assert_eq!(wrap_on(&p), ["Auto"]);
         let at = node_center(&p, WRAP[1]);
@@ -509,7 +509,7 @@ mod variable_tests {
         assert_eq!((td(&p).para_wrap_style(0), td(&p).para_wrap_style(1)), (WrapStyle::Auto, WrapStyle::Balance), "only the caret's paragraph");
         assert_eq!(td(&p).wrap_style, WrapStyle::Auto);
         assert_eq!(wrap_on(&p), ["Balance"], "the control shows the paragraph's value");
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 1, false).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 1, false).unwrap();
         p.frame(vec![]);
         assert_eq!(wrap_on(&p), ["Auto"], "another paragraph shows its own");
         assert!(p.app.ui.last_error.is_none(), "{:?}", p.app.ui.last_error);
@@ -518,14 +518,14 @@ mod variable_tests {
     #[test]
     fn wrap_style_control_has_nothing_active_for_mixed_paragraphs() {
         let mut p = settings_panel();
-        figcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(5), false).unwrap();
+        bellcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(5), false).unwrap();
         p.frame(vec![]);
         let at = node_center(&p, WRAP[2]);
         p.click(at);
         assert_eq!(wrap_on(&p), ["Pretty"]);
         // A selection across both paragraphs, which differ: none is on.
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 1, false).unwrap();
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 6, true).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 1, false).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 6, true).unwrap();
         p.frame(vec![]);
         assert!(wrap_on(&p).is_empty(), "{:?}", wrap_on(&p));
         // Choosing one sets both paragraphs.
@@ -563,15 +563,15 @@ mod variable_tests {
             assert_eq!(on(&p), [label]);
         }
         // While editing, the selected chars ("two") and nothing else.
-        figcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(4), false).unwrap();
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 7, true).unwrap();
+        bellcraft_engine::textedit::begin(&mut p.app.session, p.text, Some(4), false).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 7, true).unwrap();
         p.frame(vec![]);
         let at = node_center(&p, "Superscript");
         p.click(at);
         assert_eq!(positions(&p), [(0, 4, TextPosition::None), (4, 7, TextPosition::Superscript)]);
         assert_eq!(on(&p), ["Superscript"], "the control shows the selected chars' position");
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 0, false).unwrap();
-        figcraft_engine::textedit::set_caret(&mut p.app.session, 7, true).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 0, false).unwrap();
+        bellcraft_engine::textedit::set_caret(&mut p.app.session, 7, true).unwrap();
         p.frame(vec![]);
         assert!(on(&p).is_empty(), "chars that differ: {:?}", on(&p));
         assert!(p.app.ui.last_error.is_none(), "{:?}", p.app.ui.last_error);
@@ -597,12 +597,12 @@ mod feature_tests {
     /// selected layer, whatever range is selected, and follow a font change.
     #[test]
     fn offered_features_come_from_every_run_of_the_layers() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let id = |v: Value| NodeId(v["id"].as_u64().unwrap());
         let mixed = id(s.execute("text.create", &json!({"text": "Hello world", "props": {"fontFamily": "Face A"}})).unwrap());
         s.execute("text.style", &json!({"id": mixed.0, "start": 0, "end": 5, "fontFamily": "Face B"})).unwrap();
         let other = id(s.execute("text.create", &json!({"text": "Other", "props": {"fontFamily": "Face C"}})).unwrap());
-        let families = |s: &figcraft_engine::Session, ids: &[NodeId]| layer_fonts(s.doc().unwrap(), ids).into_iter().map(|f| f.0).collect::<Vec<_>>();
+        let families = |s: &bellcraft_engine::Session, ids: &[NodeId]| layer_fonts(s.doc().unwrap(), ids).into_iter().map(|f| f.0).collect::<Vec<_>>();
         assert_eq!(families(&s, &[mixed]), ["Face A", "Face B"]);
         assert_eq!(families(&s, &[mixed, other]), ["Face A", "Face B", "Face C"]);
         s.execute("node.set", &json!({"ids": [other.0], "props": {"fontFamily": "Face D"}})).unwrap();

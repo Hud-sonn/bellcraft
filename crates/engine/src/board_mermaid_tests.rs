@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use figcraft_doc::{BoardItem, BoardShape, Connector, End, NodeId, NodeKind, Side};
+use bellcraft_doc::{BoardItem, BoardShape, Connector, End, NodeId, NodeKind, Side};
 use serde_json::{Value, json};
 
 use crate::board_mermaid::{Direction, Layout, Line, Place, layout, parse, place_chart};
@@ -20,7 +20,7 @@ fn shape(s: &Session, id: NodeId) -> BoardShape {
     }
 }
 
-fn centre(s: &Session, id: NodeId) -> figcraft_geom::Point {
+fn centre(s: &Session, id: NodeId) -> bellcraft_geom::Point {
     s.doc().unwrap().world_bounds(id).unwrap().center()
 }
 
@@ -137,15 +137,15 @@ fn an_end_marker_straight_after_the_dashes_is_the_links_and_a_spaced_id_is_a_nod
     assert!(parse("graph TD\nA ---xB").unwrap_err().contains("crossed"));
 }
 
-fn bounds(s: &Session, id: NodeId) -> figcraft_geom::Rect {
+fn bounds(s: &Session, id: NodeId) -> bellcraft_geom::Rect {
     s.doc().unwrap().world_bounds(id).unwrap()
 }
 
-fn label_bounds(s: &Session, c: NodeId) -> figcraft_geom::Rect {
+fn label_bounds(s: &Session, c: NodeId) -> bellcraft_geom::Rect {
     bounds(s, crate::board::label_of(s.doc().unwrap(), c).unwrap())
 }
 
-fn apart(a: figcraft_geom::Rect, b: figcraft_geom::Rect) -> bool {
+fn apart(a: bellcraft_geom::Rect, b: bellcraft_geom::Rect) -> bool {
     a.intersect(b).area() <= 0.0
 }
 
@@ -250,7 +250,7 @@ fn links_between_the_same_shapes_keep_their_labels_apart_past_a_shape_in_the_way
 }
 
 /// Whether the line through `pts` passes through the inside of `r`.
-fn crosses(pts: &[figcraft_geom::Point], r: figcraft_geom::Rect) -> bool {
+fn crosses(pts: &[bellcraft_geom::Point], r: bellcraft_geom::Rect) -> bool {
     let inside = r.inset(-1.0);
     pts.windows(2).any(|w| {
         // Sampled along the run: routes here are made of short straight runs.
@@ -294,13 +294,13 @@ fn a_skipping_links_channel_fits_a_label_drawn_with_fonts() {
         let label = (420.0, 60.0);
         let labels: Vec<_> = chart.edges.iter().map(|e| e.label.as_ref().map(|_| label)).collect();
         let Layout { boxes, through, .. } = layout(&chart, &labels);
-        let rect = |(x, y, w, h): Place| figcraft_geom::Rect::new(x, y, x + w, y + h);
+        let rect = |(x, y, w, h): Place| bellcraft_geom::Rect::new(x, y, x + w, y + h);
         let by = |id: &str| rect(boxes[chart.nodes.iter().position(|n| n.id == id).unwrap()]);
         let c = through.last().copied().flatten().expect("a channel");
         let (a, z) = (by("A"), by("C"));
         // Straight from A's facing side to C's along line `c`, the label in the middle.
         let middle = if dir == "LR" { ((a.x1 + z.x0) / 2.0, c) } else { (c, (a.y1 + z.y0) / 2.0) };
-        let l = figcraft_geom::Rect::new(middle.0 - label.0 / 2.0, middle.1 - label.1 / 2.0, middle.0 + label.0 / 2.0, middle.1 + label.1 / 2.0);
+        let l = bellcraft_geom::Rect::new(middle.0 - label.0 / 2.0, middle.1 - label.1 / 2.0, middle.0 + label.0 / 2.0, middle.1 + label.1 / 2.0);
         for id in ["A", "B", "C", "D", "X", "Y"] {
             assert!(apart(l, by(id)), "{dir}: the label clears {id}: {l:?} {:?}", by(id));
         }

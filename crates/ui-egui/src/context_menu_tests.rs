@@ -1,11 +1,11 @@
 //! The right-click menu on a layer: the copy commands sit in a Copy as submenu under Paste to
-//! replace; "Copy link to selection" puts `figcraft://node/<id>` on the clipboard and says so, and
+//! replace; "Copy link to selection" puts `bellcraft://node/<id>` on the clipboard and says so, and
 //! with nothing selected the command copies nothing.
 
 use std::sync::{Arc, Mutex};
 
 use egui::Pos2;
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -50,14 +50,14 @@ fn the_context_menu_groups_the_copy_commands_under_copy_as() {
     let at = text_center(&shapes, "Copy link to selection");
     u.button(at, true);
     u.button(at, false);
-    assert_eq!(*copied.lock().unwrap(), vec![format!("figcraft://node/{}", f.0)], "the link to the frame");
+    assert_eq!(*copied.lock().unwrap(), vec![format!("bellcraft://node/{}", f.0)], "the link to the frame");
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
     assert!(u.app.ui.context_menu.is_none(), "the menu closes");
 }
 
 /// Right-click the frame `f`, open Copy as and find `item`: where it is and whether it says it is
 /// disabled (in the AccessKit tree).
-fn copy_as_item(u: &mut Ui, f: figcraft_doc::NodeId, item: &str) -> (Pos2, bool) {
+fn copy_as_item(u: &mut Ui, f: bellcraft_doc::NodeId, item: &str) -> (Pos2, bool) {
     // A menu left open by the last call closes first, so this one starts with its submenu shut.
     u.app.ui.context_menu = None;
     u.frame(vec![]);
@@ -74,7 +74,7 @@ fn copy_as_item(u: &mut Ui, f: figcraft_doc::NodeId, item: &str) -> (Pos2, bool)
 }
 
 /// Right-click the frame `f`, open Copy as and click `item`.
-fn click_copy_as(u: &mut Ui, f: figcraft_doc::NodeId, item: &str) {
+fn click_copy_as(u: &mut Ui, f: bellcraft_doc::NodeId, item: &str) {
     let (at, _) = copy_as_item(u, f, item);
     u.button(at, true);
     u.button(at, false);
@@ -111,7 +111,7 @@ fn copy_as_swiftui_and_compose_copy_the_frames_code_and_wait_for_a_selection() {
 
 #[test]
 fn restoring_the_thumbnail_from_the_cover_frames_canvas_menu() {
-    use figcraft_engine::cmd::file::{file_bytes, load_bytes, thumbnail};
+    use bellcraft_engine::cmd::file::{file_bytes, load_bytes, thumbnail};
 
     let mut s = Session::new();
     s.execute("frame.create", &json!({"width": 200, "height": 50})).unwrap();
@@ -146,8 +146,8 @@ fn restoring_the_thumbnail_from_the_cover_frames_canvas_menu() {
     assert_eq!(thumbnail(u.app.session.doc().unwrap()).unwrap(), chosen);
     restore(&mut u);
     let bytes = file_bytes(u.app.session.ds().unwrap()).unwrap();
-    assert_eq!(figcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(&bytes)).unwrap(), first_page);
-    let (reopened, _) = load_bytes(&bytes, "cover.figcraft").unwrap();
+    assert_eq!(bellcraft_format::thumbnail::thumbnail_png(std::io::Cursor::new(&bytes)).unwrap(), first_page);
+    let (reopened, _) = load_bytes(&bytes, "cover.bellcraft").unwrap();
     assert_eq!(reopened.get(cover).unwrap().name, "Cover");
 }
 
@@ -169,7 +169,7 @@ fn the_context_menu_offers_go_to_main_for_an_instance() {
 }
 
 /// A component named `name` from a new frame at (`x`, `y`) in `parent` (the page when none).
-fn component(s: &mut Session, name: &str, x: i32, y: i32, parent: Option<figcraft_doc::NodeId>) -> figcraft_doc::NodeId {
+fn component(s: &mut Session, name: &str, x: i32, y: i32, parent: Option<bellcraft_doc::NodeId>) -> bellcraft_doc::NodeId {
     let mut p = json!({"x": x, "y": y, "width": 24, "height": 24, "name": name});
     if let Some(parent) = parent {
         p["parent"] = json!(parent);
@@ -180,7 +180,7 @@ fn component(s: &mut Session, name: &str, x: i32, y: i32, parent: Option<figcraf
 
 /// Right-click `inst`, open its Swap instance submenu and return the menu rows' names and where
 /// they are (from the AccessKit tree), right of where the menu opened (not the Layers panel).
-fn swap_rows(u: &mut Ui, inst: figcraft_doc::NodeId) -> Vec<(String, Pos2)> {
+fn swap_rows(u: &mut Ui, inst: bellcraft_doc::NodeId) -> Vec<(String, Pos2)> {
     use crate::component_swap_default_tests::{centre, click, tree};
     u.app.ui.context_menu = None;
     u.frame(vec![]);
@@ -221,7 +221,7 @@ fn an_instances_context_menu_swaps_to_a_component_in_its_mains_frame() {
     let steps = u.app.session.ds().unwrap().history.undo.len();
     crate::component_swap_default_tests::click(&mut u, row("Check").expect("the other icon in the frame is offered"));
     let main = |u: &Ui| match u.app.session.doc().unwrap().node(inst).unwrap().kind {
-        figcraft_doc::NodeKind::Instance { component, .. } => Some(component),
+        bellcraft_doc::NodeKind::Instance { component, .. } => Some(component),
         _ => None,
     };
     assert_eq!(main(&u), Some(check), "the instance swaps to it");
@@ -254,7 +254,7 @@ fn an_instances_context_menu_leaves_out_mains_that_would_contain_themselves() {
     let steps = u.app.session.ds().unwrap().history.undo.len();
     crate::component_swap_default_tests::click(&mut u, row("Star").expect("another icon in the frame is offered"));
     let main = match u.app.session.doc().unwrap().node(nested).unwrap().kind {
-        figcraft_doc::NodeKind::Instance { component, .. } => Some(component),
+        bellcraft_doc::NodeKind::Instance { component, .. } => Some(component),
         _ => None,
     };
     assert_eq!(main, Some(star), "the instance swaps to it");
@@ -275,7 +275,7 @@ fn inspect_refuses_a_canvas_menu_swap() {
     crate::component_swap_default_tests::click(&mut u, *at);
     assert!(u.app.ui.context_menu.is_none());
     assert!(
-        matches!(u.app.session.doc().unwrap().node(inst).unwrap().kind, figcraft_doc::NodeKind::Instance { component, .. } if component == arrow)
+        matches!(u.app.session.doc().unwrap().node(inst).unwrap().kind, bellcraft_doc::NodeKind::Instance { component, .. } if component == arrow)
     );
     assert_eq!(u.app.session.ds().unwrap().history.undo.len(), steps);
 }
@@ -386,7 +386,7 @@ fn cmd_l_with_nothing_selected_copies_the_pages_link() {
     u.frame(vec![]);
     cmd_l(&mut u);
     assert_ne!(page, frame);
-    assert_eq!(*copied.lock().unwrap(), [format!("figcraft://node/{}", page.0)]);
+    assert_eq!(*copied.lock().unwrap(), [format!("bellcraft://node/{}", page.0)]);
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
 }
 
@@ -408,7 +408,7 @@ fn copying_a_link_on_a_frame_inside_a_selected_section_links_that_frame() {
         crate::canvas::open_context_menu(&mut u.app, at, false);
         crate::menus::invoke(&mut u.app, "edit.copyLink");
         let last = copied.lock().unwrap().last().cloned();
-        assert_eq!(last, Some(format!("figcraft://node/{}", frame.0)), "the frame at x={x}");
+        assert_eq!(last, Some(format!("bellcraft://node/{}", frame.0)), "the frame at x={x}");
     }
 }
 
@@ -430,12 +430,12 @@ fn copying_a_link_from_a_frames_name_label_links_that_frame() {
     crate::canvas::open_context_menu(&mut u.app, at, false);
     assert_eq!(u.app.session.selection(), vec![a], "the label's frame is selected");
     crate::menus::invoke(&mut u.app, "edit.copyLink");
-    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("figcraft://node/{}", a.0)));
+    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("bellcraft://node/{}", a.0)));
 }
 
 /// Two overlapping rectangles, the upper one locked; the menu opens on the overlap with nothing
 /// selected. Returns the app's UI and the ids (lower, locked).
-fn overlap_ui() -> (Ui, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn overlap_ui() -> (Ui, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let mut s = Session::new();
     let lower = id(&s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 80, "height": 80, "name": "Lower"})).unwrap());
     let upper = id(&s.execute("shape.rectangle", &json!({"x": 120, "y": 120, "width": 80, "height": 80, "name": "Upper"})).unwrap());
@@ -542,7 +542,7 @@ fn cmd_l_copies_the_link_of_the_selected_frame() {
     u.app.services = Box::new(Copied(copied.clone()));
     u.frame(vec![]);
     cmd_l(&mut u);
-    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("figcraft://node/{}", frame.0)));
+    assert_eq!(copied.lock().unwrap().last().cloned(), Some(format!("bellcraft://node/{}", frame.0)));
 }
 
 #[test]
@@ -565,6 +565,6 @@ fn the_inspect_header_copies_the_selected_layers_link() {
     click(&mut u, centre(&button));
     // The selected layer's link, not its parent's; the same text every agent id parameter takes.
     assert_eq!(*copied.lock().unwrap(), vec![rect.link()]);
-    assert_eq!(rect.link().parse::<figcraft_doc::NodeId>(), Ok(rect));
+    assert_eq!(rect.link().parse::<bellcraft_doc::NodeId>(), Ok(rect));
     assert_eq!(u.app.ui.toast.as_ref().map(|t| t.0.as_str()), Some("Link copied"));
 }

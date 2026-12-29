@@ -2,7 +2,7 @@ use super::{Align2, CornerRadius, Icon, Id, Rect, Sense, Tokens, Ui, icons, pos2
 
 // ---- Font picker ----
 
-const RECENT_KEY: &str = "figcraft_recent_fonts";
+const RECENT_KEY: &str = "bellcraft_recent_fonts";
 
 const ROW: f32 = 26.0;
 
@@ -133,7 +133,7 @@ fn downloadable(ui: &Ui, q: &str, installed: usize) -> Vec<String> {
     {
         return found;
     }
-    let found = figcraft_engine::fonts::downloadable(q);
+    let found = bellcraft_engine::fonts::downloadable(q);
     ui.data_mut(|d| d.insert_temp(id, (key, found.clone())));
     found
 }
@@ -153,7 +153,7 @@ pub(crate) fn font_picker(
     anchor: &egui::Response,
     current: Option<&str>,
     width: f32,
-    doc: Option<&figcraft_doc::Document>,
+    doc: Option<&bellcraft_doc::Document>,
     before_search: impl FnOnce(&mut Ui) -> bool,
 ) -> Option<FontPick> {
     picker(ui, anchor, current, width, before_search, true, doc)
@@ -174,7 +174,7 @@ fn picker(
     width: f32,
     before_search: impl FnOnce(&mut Ui) -> bool,
     store: bool,
-    doc: Option<&figcraft_doc::Document>,
+    doc: Option<&bellcraft_doc::Document>,
 ) -> Option<FontPick> {
     let t = Tokens::get(ui.ctx());
     let just_opened = anchor.clicked();
@@ -189,7 +189,7 @@ fn picker(
         // Worked out as the menu opens: hovering a family previews it in the document, which
         // would change this list under the pointer.
         if store {
-            let in_file = doc.map(figcraft_engine::fonts::families).unwrap_or_default();
+            let in_file = doc.map(bellcraft_engine::fonts::families).unwrap_or_default();
             ui.data_mut(|d| d.insert_temp(in_file_id, in_file));
         }
     }
@@ -237,21 +237,21 @@ fn picker(
                             d.remove::<(String, usize)>(hi_id);
                         });
                     }
-                    if filter == Filter::Variable && figcraft_text::has_unread_browser_fonts() {
+                    if filter == Filter::Variable && bellcraft_text::has_unread_browser_fonts() {
                         // Not shown as non-variable without saying so.
                         widgets::label(ui, tr("Fonts from this computer show here once text uses them"), t.text_tertiary);
                     }
                 }
                 let ql = q.trim().to_lowercase();
-                let all = figcraft_text::family_names();
+                let all = bellcraft_text::family_names();
                 let listed = match filter {
                     Filter::All => None,
                     Filter::InFile => Some(
                         ui.data(|d| d.get_temp::<Vec<String>>(in_file_id))
-                            .unwrap_or_else(|| doc.map(figcraft_engine::fonts::families).unwrap_or_default()),
+                            .unwrap_or_else(|| doc.map(bellcraft_engine::fonts::families).unwrap_or_default()),
                     ),
-                    Filter::Variable => Some(figcraft_text::variable_families()),
-                    Filter::Installed => Some(figcraft_text::installed_families()),
+                    Filter::Variable => Some(bellcraft_text::variable_families()),
+                    Filter::Installed => Some(bellcraft_text::installed_families()),
                     Filter::ToDownload => Some(Vec::new()),
                 };
                 let matches: Vec<String> =
@@ -374,7 +374,7 @@ fn picker(
                             let in_store = i >= h.store_from;
                             if in_store {
                                 // Not installed: no preview, and where it downloads from.
-                                let source = figcraft_engine::fonts::source(f).unwrap_or_default();
+                                let source = bellcraft_engine::fonts::source(f).unwrap_or_default();
                                 let dim = if hovered { t.accent_on } else { t.text_tertiary };
                                 ui.painter().text(pos2(rect.max.x - 8.0, rect.center().y), Align2::RIGHT_CENTER, source, regular(10.5), dim);
                             }
@@ -422,7 +422,7 @@ mod tests {
 
     /// A frame with the font menu's field (and the menu, once open): the family picked, and what
     /// was drawn.
-    fn frame(ctx: &egui::Context, doc: &figcraft_doc::Document, events: Vec<egui::Event>) -> (Option<String>, Vec<egui::epaint::ClippedShape>) {
+    fn frame(ctx: &egui::Context, doc: &bellcraft_doc::Document, events: Vec<egui::Event>) -> (Option<String>, Vec<egui::epaint::ClippedShape>) {
         let mut picked = None;
         let mut shown = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
             let resp = ui.interact(FIELD, Id::unique("filter_field"), Sense::click());
@@ -433,7 +433,7 @@ mod tests {
     }
 
     /// Moves to `at` and clicks there (a frame each).
-    fn click(ctx: &egui::Context, doc: &figcraft_doc::Document, at: egui::Pos2) -> (Option<String>, Vec<egui::epaint::ClippedShape>) {
+    fn click(ctx: &egui::Context, doc: &bellcraft_doc::Document, at: egui::Pos2) -> (Option<String>, Vec<egui::epaint::ClippedShape>) {
         let button =
             |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
         frame(ctx, doc, vec![egui::Event::PointerMoved(at)]);
@@ -458,7 +458,7 @@ mod tests {
 
     /// Opens the font menu under the filter `filter` and presses Enter: the family it picks (the
     /// list's first).
-    fn first_listed(filter: Filter, doc: &figcraft_doc::Document) -> Option<String> {
+    fn first_listed(filter: Filter, doc: &bellcraft_doc::Document) -> Option<String> {
         let ctx = egui::Context::default();
         ctx.data_mut(|d| d.insert_temp(Id::unique("font_filter"), filter));
         frame(&ctx, doc, vec![]);
@@ -467,10 +467,10 @@ mod tests {
         frame(&ctx, doc, vec![enter]).0
     }
 
-    fn doc_with_text() -> figcraft_engine::Session {
-        figcraft_text::scan_system_fonts();
-        let mut s = figcraft_engine::Session::new();
-        let made = s.execute("text.create", &serde_json::json!({"text": "Ag", "x": 0, "y": 0, "props": {"fontFamily": "FigCraft Missing Filter"}}));
+    fn doc_with_text() -> bellcraft_engine::Session {
+        bellcraft_text::scan_system_fonts();
+        let mut s = bellcraft_engine::Session::new();
+        let made = s.execute("text.create", &serde_json::json!({"text": "Ag", "x": 0, "y": 0, "props": {"fontFamily": "BellCraft Missing Filter"}}));
         assert!(made.is_ok(), "{made:?}");
         s
     }
@@ -479,10 +479,10 @@ mod tests {
     fn filters_narrow_the_list() {
         let s = doc_with_text();
         let doc = s.doc().unwrap();
-        let in_file = figcraft_engine::fonts::families(doc);
+        let in_file = bellcraft_engine::fonts::families(doc);
         let picked = first_listed(Filter::InFile, doc);
         assert!(picked.as_ref().is_some_and(|f| in_file.contains(f)), "{picked:?} of {in_file:?}");
-        let variable = figcraft_text::variable_families();
+        let variable = bellcraft_text::variable_families();
         let picked = first_listed(Filter::Variable, doc);
         assert_eq!(picked.is_some(), !variable.is_empty());
         assert!(picked.is_none_or(|f| variable.contains(&f)));
@@ -501,7 +501,7 @@ mod tests {
         let item = drawn_at(&shown, tr("In this file")).expect("its menu lists In this file");
         let (_, shown) = click(&ctx, doc, item);
         assert_eq!(ctx.data(|d| d.get_temp::<Filter>(Id::unique("font_filter"))), Some(Filter::InFile));
-        assert!(drawn_at(&shown, "FigCraft Missing Filter").is_some(), "the menu stays open, listing the file's fonts");
+        assert!(drawn_at(&shown, "BellCraft Missing Filter").is_some(), "the menu stays open, listing the file's fonts");
         assert!(drawn_at(&shown, tr("Variable fonts")).is_none(), "the filter's menu closes");
         // A click outside closes the font menu as before.
         let (_, shown) = click(&ctx, doc, pos2(600.0, 500.0));
@@ -518,17 +518,17 @@ mod tests {
     fn a_preview_does_not_change_the_in_this_file_list() {
         let before = doc_with_text();
         let mut previewed = doc_with_text();
-        let id = previewed.doc().unwrap().nodes().find(|n| matches!(n.kind, figcraft_doc::NodeKind::Text(_))).map(|n| n.id).unwrap();
-        if let figcraft_doc::NodeKind::Text(t) = &mut previewed.doc_mut().unwrap().get_mut(id).unwrap().kind {
-            t.style.font_family = "FigCraft Previewed".into();
+        let id = previewed.doc().unwrap().nodes().find(|n| matches!(n.kind, bellcraft_doc::NodeKind::Text(_))).map(|n| n.id).unwrap();
+        if let bellcraft_doc::NodeKind::Text(t) = &mut previewed.doc_mut().unwrap().get_mut(id).unwrap().kind {
+            t.style.font_family = "BellCraft Previewed".into();
         }
         let ctx = egui::Context::default();
         ctx.data_mut(|d| d.insert_temp(Id::unique("font_filter"), Filter::InFile));
         frame(&ctx, before.doc().unwrap(), vec![]);
         click(&ctx, before.doc().unwrap(), FIELD.center());
         let (_, shown) = frame(&ctx, previewed.doc().unwrap(), vec![]);
-        assert!(drawn_at(&shown, "FigCraft Missing Filter").is_some(), "the file's font stays listed");
-        assert!(drawn_at(&shown, "FigCraft Previewed").is_none(), "the previewed font doesn't join the list");
+        assert!(drawn_at(&shown, "BellCraft Missing Filter").is_some(), "the file's font stays listed");
+        assert!(drawn_at(&shown, "BellCraft Previewed").is_none(), "the previewed font doesn't join the list");
     }
 
     /// The filter's menu works from the keyboard: Tab to the dropdown, Enter opens it, Tab to a
@@ -551,10 +551,10 @@ mod tests {
         assert_eq!(ctx.data(|d| d.get_temp::<Filter>(Id::unique("font_filter"))), Some(Filter::InFile));
         assert_eq!(ctx.data(|d| d.get_temp::<bool>(Id::unique(FILTER_OPEN))), Some(false), "the filter's menu closes");
         assert!(drawn_at(&shown, tr("Variable fonts")).is_none());
-        assert!(drawn_at(&shown, "FigCraft Missing Filter").is_some(), "the font menu stays open on the new list");
+        assert!(drawn_at(&shown, "BellCraft Missing Filter").is_some(), "the font menu stays open on the new list");
         // Focus is back in the search field: Down highlights the list's first family, and Enter
         // picks that one.
-        let in_file = figcraft_engine::fonts::families(doc);
+        let in_file = bellcraft_engine::fonts::families(doc);
         frame(&ctx, doc, vec![key(egui::Key::ArrowDown)]);
         let (picked, _) = frame(&ctx, doc, vec![key(egui::Key::Enter)]);
         assert_eq!(picked.as_ref(), in_file.first(), "Enter picks the highlighted family");

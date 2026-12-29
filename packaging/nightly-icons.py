@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Derive the Nightly app icons from the committed stable master, with no image tools needed.
 
-The Nightly uses the same chameleon on a deeper field, so the two icons are told apart at 16 px
-without a badge, crescent or letter. Nothing is upscaled: the 1024 px render (the real padded
-macOS-grid master) is the only input, and every smaller frame is an area average of it, so each
-size is rendered from the full detail.
-
-The background contribution of every pixel is solved from the palette's three colours (ink and
-paper are neutral, the field is saturated), the field colour is moved and the ink, paper, shading
-and alpha are left exactly as they are.
+The Nightly uses the same portrait with BellCraft's deep green (#019668) multiplied over it at 35%,
+so the two icons are told apart without a badge, crescent or letter. Nothing is upscaled: the
+1024 px render (the real padded macOS-grid master) is the only input, and every smaller frame is
+an area average of it, so each size is rendered from the full detail. Only the colour channels are
+tinted; alpha is left exactly as it is.
 
     python3 packaging/nightly-icons.py [--check]
 
@@ -23,10 +20,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "assets/app-icon"
-MASTER = ICONS / "figcraft-1024.png"
+MASTER = ICONS / "bellcraft-1024.png"
 
-PALETTE_FIELD = (0x02, 0xda, 0x96)  # FigCraft green, the committed field
-NIGHTLY_FIELD = (0x01, 0x96, 0x68)  # the same field, deeper: one third of the way to black
+NIGHTLY_TINT = (0x01, 0x96, 0x68)  # BellCraft deep green
+NIGHTLY_TINT_STRENGTH = 0.35
 MASTER_SIZE = 1024
 # Windows frames: 32bpp DIBs up to 128 px (what every resource compiler and Explorer accepts) and
 # one PNG frame for 256. macOS: PNG payloads per slot, including the @2x slots iconutil expects.
@@ -102,25 +99,16 @@ def unfilter(filter_type, line, previous, bpp):
         raise ValueError(f"unknown PNG filter type {filter_type}")
 
 
-def deepen(row, width):
-    """One row of the master's RGBA with only the field colour moved."""
-    delta = (NIGHTLY_FIELD[0] - PALETTE_FIELD[0], NIGHTLY_FIELD[1] - PALETTE_FIELD[1], NIGHTLY_FIELD[2] - PALETTE_FIELD[2])
-    between = (PALETTE_FIELD[0] - PALETTE_FIELD[1], PALETTE_FIELD[1] - PALETTE_FIELD[2])
-    denominator = between[0] * between[0] + between[1] * between[1]
+def tint(row, width):
+    """One row of the master's RGBA multiplied by the Nightly green tint; alpha is unchanged."""
+    factors = [1.0 - NIGHTLY_TINT_STRENGTH + NIGHTLY_TINT_STRENGTH * channel / 255.0 for channel in NIGHTLY_TINT]
     out = bytearray(row)
     for x in range(width):
         i = x * 4
-        alpha = row[i + 3]
-        if alpha == 0:
+        if row[i + 3] == 0:
             continue
-        red, green, blue = row[i], row[i + 1], row[i + 2]
-        # ink and paper are neutral, so a pixel's saturation is exactly its field contribution
-        weight = ((red - green) * between[0] + (green - blue) * between[1]) / denominator
-        if weight <= 0:
-            continue
-        weight = min(weight, 1.0)
         for channel in range(3):
-            out[i + channel] = min(255, max(0, round(row[i + channel] + weight * delta[channel])))
+            out[i + channel] = min(255, max(0, round(row[i + channel] * factors[channel])))
     return bytes(out)
 
 
@@ -227,19 +215,19 @@ def build():
     width, height, rows = read_png(MASTER)
     if (width, height) != (MASTER_SIZE, MASTER_SIZE):
         raise ValueError(f"{MASTER} must be {MASTER_SIZE}x{MASTER_SIZE}, not {width}x{height}")
-    deep = [deepen(row, width) for row in rows]
-    rendered = {size: average(deep, width, size) for size in PNG_SIZES}
+    tinted = [tint(row, width) for row in rows]
+    rendered = {size: average(tinted, width, size) for size in PNG_SIZES}
     files = {}
     for size in PNG_SIZES:
         files[file_name(size)] = png_bytes(rendered[size], size)
-    files["figcraft-nightly.ico"] = ico([(size, dib(rendered[size], size)) for size in ICO_DIB_SIZES] + [(size, files[file_name(size)]) for size in ICO_PNG_SIZES])
-    files["figcraft-nightly.icns"] = icns({size: files[file_name(size)] for _, size in ICNS_SLOTS})
+    files["bellcraft-nightly.ico"] = ico([(size, dib(rendered[size], size)) for size in ICO_DIB_SIZES] + [(size, files[file_name(size)]) for size in ICO_PNG_SIZES])
+    files["bellcraft-nightly.icns"] = icns({size: files[file_name(size)] for _, size in ICNS_SLOTS})
     return files
 
 
 def file_name(size):
     """The committed file a frame of `size` px lives in (the 512 one is the plain nightly PNG)."""
-    return "figcraft-nightly.png" if size == 512 else f"figcraft-nightly-{size}.png"
+    return "bellcraft-nightly.png" if size == 512 else f"bellcraft-nightly-{size}.png"
 
 
 def png_bytes(rows, size):

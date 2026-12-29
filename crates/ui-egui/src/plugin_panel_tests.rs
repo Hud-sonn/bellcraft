@@ -4,7 +4,7 @@
 
 use base64::Engine as _;
 use egui::Pos2;
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::colorpicker::PickerTarget;
@@ -52,14 +52,14 @@ fn module_cycling(spec: &Value, command: &str, args: &[&str]) -> Vec<u8> {
     assert!(params.len() <= 800);
     let wat = format!(
         r#"(module
-          (import "figcraft" "call" (func $call (param i32 i32 i32 i32) (result i32)))
-          (import "figcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "set_output" (func $set_output (param i32 i32)))
+          (import "bellcraft" "call" (func $call (param i32 i32 i32 i32) (result i32)))
+          (import "bellcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
+          (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "bellcraft" "set_output" (func $set_output (param i32 i32)))
           (memory (export "memory") 1)
           (data (i32.const 1000) "{}") (data (i32.const 100) "{command}") (data (i32.const 200) "{params}")
           (data (i32.const 49152) "event ")
-          (func (export "figcraft_run") (param $n i32) (result i32)
+          (func (export "bellcraft_run") (param $n i32) (result i32)
             (i32.store (i32.const 0) (i32.add (i32.load (i32.const 0)) (i32.const 1)))
             (if (i32.eq (i32.load (i32.const 0)) (i32.const 1))
               (then (return (call $ui_show (i32.const 1000) (i32.const {})))))
@@ -298,7 +298,7 @@ fn branch_openers_settle(cycles: &[&[usize]]) {
         shown.push(u.app.session.ds().unwrap().uid);
     }
     assert!(tabs.iter().any(|t| shown.contains(t)), "a callback opened a branch: {shown:?}");
-    assert!(figcraft_engine::plugins::pending_panel_events(&u.app.session).is_empty(), "the panels stop switching tabs: {shown:?}");
+    assert!(bellcraft_engine::plugins::pending_panel_events(&u.app.session).is_empty(), "the panels stop switching tabs: {shown:?}");
     let settled = u.app.session.ds().unwrap().uid;
     u.frame(vec![]);
     assert_eq!(u.app.session.ds().unwrap().uid, settled);
@@ -339,7 +339,7 @@ fn a_callback_that_opens_another_windows_tab_keeps_this_windows_tab() {
         u.frame(vec![]);
         assert_eq!(u.app.session.ds().unwrap().uid, main, "the main window keeps its tab");
     }
-    assert!(figcraft_engine::plugins::pending_panel_events(&u.app.session).is_empty(), "the opener does not requeue itself");
+    assert!(bellcraft_engine::plugins::pending_panel_events(&u.app.session).is_empty(), "the opener does not requeue itself");
     assert_eq!(count(&u, first), 0, "the other main-window tab stays untouched");
     assert_eq!(count(&u, branch), 0, "the branch stays untouched");
     assert_eq!(u.app.windows.of(branch), win, "the branch stays in its window");
@@ -358,7 +358,7 @@ fn a_panel_closed_by_an_earlier_callback_in_the_frame_is_not_called() {
     open_plugin(&mut u.app.session, "org.test.deleter", 16, &deleter);
     u.app.run("widget.click", json!({"id": widget, "target": "open"})).unwrap();
     u.app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 10, "height": 10})).unwrap();
-    assert_eq!(figcraft_engine::plugins::pending_panel_events(&u.app.session), ["org.test.deleter", "org.test.widget"]);
+    assert_eq!(bellcraft_engine::plugins::pending_panel_events(&u.app.session), ["org.test.deleter", "org.test.widget"]);
     u.app.ui.toast = None;
     u.frame(vec![]);
     assert!(u.app.session.plugins.panel("org.test.widget").is_none(), "deleting the widget closed its panel");
@@ -384,9 +384,9 @@ fn widget_module() -> Vec<u8> {
     let needle = r#""target":"open""#;
     let wat = format!(
         r#"(module
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "widget_render" (func $render (param i32 i32) (result i32)))
-          (import "figcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
+          (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_render" (func $render (param i32 i32) (result i32)))
+          (import "bellcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
           (memory (export "memory") 4)
           (data (i32.const 1000) "{}") (data (i32.const 3000) "{}") (data (i32.const 5000) "{}")
           (func $has (param $p i32) (param $l i32) (param $n i32) (result i32) (local $i i32) (local $j i32)
@@ -402,7 +402,7 @@ fn widget_module() -> Vec<u8> {
               (local.set $i (i32.add (local.get $i) (i32.const 1)))
               (br $outer)))
             (i32.const 0))
-          (func (export "figcraft_run") (param $n i32) (result i32)
+          (func (export "bellcraft_run") (param $n i32) (result i32)
             (drop (call $reply_read (i32.const {INPUT}) (local.get $n)))
             (if (call $has (i32.const 5000) (i32.const {}) (local.get $n))
               (then (return (call $ui_show (i32.const 3000) (i32.const {})))))
@@ -444,9 +444,9 @@ fn a_widget_s_panel_shows_only_with_the_widget_s_own_file() {
 /// the file an idle detached window shows: the window is woken to deliver it (or to stop showing
 /// the closed panel).
 fn remote_change_in_a_detached_window(widget: bool) {
-    use figcraft_engine::figcraft_collab::message::{ClientMsg, ServerMsg};
-    use figcraft_engine::figcraft_collab::{Client, Limits, Outgoing, Server};
-    use figcraft_engine::live::Event;
+    use bellcraft_engine::bellcraft_collab::message::{ClientMsg, ServerMsg};
+    use bellcraft_engine::bellcraft_collab::{Client, Limits, Outgoing, Server};
+    use bellcraft_engine::live::Event;
 
     let (mut h, rect) = crate::live_tests::Harness::new();
     let id = "org.test.widget";
@@ -513,8 +513,8 @@ fn remote_change_in_a_detached_window(widget: bool) {
 
 #[test]
 fn a_remote_archive_closes_the_branch_panel_before_the_next_frame() {
-    use figcraft_engine::figcraft_collab::message::{BranchEvent, BranchStatus, ServerMsg};
-    use figcraft_engine::live::Event;
+    use bellcraft_engine::bellcraft_collab::message::{BranchEvent, BranchStatus, ServerMsg};
+    use bellcraft_engine::live::Event;
 
     let (mut h, _) = crate::live_tests::Harness::new();
     h.joined();

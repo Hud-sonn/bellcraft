@@ -44,7 +44,7 @@ fn the_first_left_its_port(s: &mut Session, script: &Arc<Mutex<Script>>, first: 
     ex(s, "collab.outside", json!({}));
     news(s, script, first, is_open(1));
     ex(s, "collab.outside", json!({"on": false}));
-    assert!(news(s, script, first, is_kept(1)).contains("Remove the FigCraft entry"));
+    assert!(news(s, script, first, is_kept(1)).contains("Remove the BellCraft entry"));
     assert_eq!(outside(s, first), &Outside::Kept(kept(PORT)));
     ex(s, "doc.switch", json!({"index": 1}));
 }

@@ -1,9 +1,9 @@
 //! Split vector: a vector of separate pieces becomes a layer per piece that draws the same, in one
 //! undo step; a vector of one piece and other layers are refused.
 
-use figcraft_doc::{Document, NodeId, NodeKind};
-use figcraft_engine::{EngineError, Session};
-use figcraft_render::{Options, View, render_view};
+use bellcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_engine::{EngineError, Session};
+use bellcraft_render::{Options, View, render_view};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {

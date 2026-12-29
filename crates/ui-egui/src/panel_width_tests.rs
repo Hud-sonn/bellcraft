@@ -7,7 +7,7 @@
 use std::sync::{Arc, Mutex};
 
 use egui::{Event, Pos2, RawInput, Rect, pos2, vec2};
-use figcraft_engine::{Prefs, Session};
+use bellcraft_engine::{Prefs, Session};
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -342,9 +342,9 @@ fn a_file_moved_to_another_windows_canvas_is_not_fitted_again() {
 /// first drawn, though the canvas sized the file it replaces.
 #[test]
 fn a_recovered_copy_in_a_drawn_tab_is_fitted_when_first_drawn() {
-    let dir = std::env::temp_dir().join(format!("figcraft-ui-recover-fit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-ui-recover-fit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("A.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("A.bellcraft").to_string_lossy().into_owned();
     let (mut u, _) = ui();
     // Big enough that a fit depends on the canvas's size (a fit never zooms past 100%).
     u.app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 6000, "height": 4000}));
@@ -574,12 +574,12 @@ fn the_open_panels_button_is_marked_open_whatever_the_accent() {
 }
 
 /// Five frames side by side at 46% zoom with the interface minimized and nothing selected.
-fn minimized_row() -> (Ui, Vec<figcraft_doc::NodeId>) {
+fn minimized_row() -> (Ui, Vec<bellcraft_doc::NodeId>) {
     let mut s = Session::new();
     let mut ids = Vec::new();
     for k in 0..5 {
         let r = s.execute("frame.create", &json!({"x": k * 470, "y": 0, "width": 400, "height": 600})).unwrap();
-        ids.push(figcraft_engine::params::id_of(&r["id"]).unwrap());
+        ids.push(bellcraft_engine::params::id_of(&r["id"]).unwrap());
     }
     s.execute("select.set", &json!({"ids": []})).unwrap();
     let mut u = Ui::new(s);
@@ -591,7 +591,7 @@ fn minimized_row() -> (Ui, Vec<figcraft_doc::NodeId>) {
     (u, ids)
 }
 
-fn frame_x(u: &Ui, id: figcraft_doc::NodeId) -> f64 {
+fn frame_x(u: &Ui, id: bellcraft_doc::NodeId) -> f64 {
     u.app.session.doc().unwrap().world_bounds(id).unwrap().x0
 }
 

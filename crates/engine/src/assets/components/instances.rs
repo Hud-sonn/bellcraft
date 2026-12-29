@@ -221,9 +221,9 @@ pub(crate) fn copy_group(from: &Node, to: &mut Node, g: &str) {
         "name" => {
             to.name = from.name.clone();
             // Whether the name was given by hand goes with it.
-            match from.plugin_data.get(figcraft_doc::NAMED_BY_HAND_KEY) {
-                Some(v) => to.plugin_data.insert(figcraft_doc::NAMED_BY_HAND_KEY.into(), v.clone()),
-                None => to.plugin_data.remove(figcraft_doc::NAMED_BY_HAND_KEY),
+            match from.plugin_data.get(bellcraft_doc::NAMED_BY_HAND_KEY) {
+                Some(v) => to.plugin_data.insert(bellcraft_doc::NAMED_BY_HAND_KEY.into(), v.clone()),
+                None => to.plugin_data.remove(bellcraft_doc::NAMED_BY_HAND_KEY),
             };
         }
         "corners" => to.corners = from.corners,
@@ -445,8 +445,8 @@ pub(super) fn sync_instance_from(doc: &mut Document, inst: NodeId, before: Optio
         for (i, e, value, owned) in capped {
             let Some(n) = doc.node_mut(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
             match n.effects.get_mut(e).map(|fx| &mut fx.kind) {
-                Some(figcraft_doc::EffectKind::Glass(g)) => g.frost = value,
-                Some(figcraft_doc::EffectKind::Shader(s)) => s.scale = value,
+                Some(bellcraft_doc::EffectKind::Glass(g)) => g.frost = value,
+                Some(bellcraft_doc::EffectKind::Shader(s)) => s.scale = value,
                 _ => {}
             }
         }
@@ -512,11 +512,11 @@ fn capped_frost(doc: &Document, inst: NodeId, k: f64) -> Vec<(NodeId, usize, f64
         let Some(n) = doc.node(i).filter(|n| owned || n.overrides.contains("effects")) else { continue };
         for (e, fx) in n.effects.iter().enumerate() {
             match &fx.kind {
-                figcraft_doc::EffectKind::Glass(g) if g.sanitized().frost * k > figcraft_doc::Glass::MAX_FROST * (1.0 + 1e-9) => {
+                bellcraft_doc::EffectKind::Glass(g) if g.sanitized().frost * k > bellcraft_doc::Glass::MAX_FROST * (1.0 + 1e-9) => {
                     out.push((i, e, g.frost, owned));
                 }
-                figcraft_doc::EffectKind::Shader(s) => {
-                    let (lo, hi) = figcraft_doc::Shader::SCALE_RANGE;
+                bellcraft_doc::EffectKind::Shader(s) => {
+                    let (lo, hi) = bellcraft_doc::Shader::SCALE_RANGE;
                     let v = s.sanitized().scale * k;
                     if v < lo * (1.0 - 1e-9) || v > hi * (1.0 + 1e-9) {
                         out.push((i, e, s.scale, owned));

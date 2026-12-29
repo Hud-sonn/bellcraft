@@ -2,7 +2,7 @@
 //! the reader leaves out what passes its limits, so a file kept in place of an older one is checked
 //! first. The sizes come from the archive's directory: nothing is unpacked.
 
-use figcraft_doc::ImageData;
+use bellcraft_doc::ImageData;
 
 use crate::{IMAGE_BUDGET, ImageBudget, MAX_BRANCHES, MAX_MEMBER, MAX_UNPACKED, MAX_VERSION_BYTES, MAX_VERSION_INDEX, MAX_VERSIONS, document_limit};
 

@@ -3,8 +3,8 @@
 //! deeper fill than the white of the ones beside them.
 
 use egui::{Color32, Id, Shape};
-use figcraft_doc::{BlurType, Effect, NodeId};
-use figcraft_engine::Session;
+use bellcraft_doc::{BlurType, Effect, NodeId};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

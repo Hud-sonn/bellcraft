@@ -22,7 +22,7 @@ fn read_ui_scale<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<
     Ok(Value::deserialize(d)?.as_f64().and_then(clamp_ui_scale).unwrap_or(1.0))
 }
 
-/// The interface's built-in accent: FigCraft's green.
+/// The interface's built-in accent: BellCraft's green.
 pub const DEFAULT_ACCENT: &str = "#02DA96";
 
 /// The accent colours Preferences offers, by name (`pref.accentColor` takes the names too). Green
@@ -49,7 +49,7 @@ fn parse_rgb(color: &str) -> Option<String> {
     if !matches!(color.strip_prefix('#').unwrap_or(color).len(), 3 | 6) {
         return None;
     }
-    figcraft_color::Color::from_hex(color).map(|c| c.to_css_hex())
+    bellcraft_color::Color::from_hex(color).map(|c| c.to_css_hex())
 }
 
 pub(crate) fn parse_tool_foreground(color: &str) -> Option<String> {
@@ -150,7 +150,7 @@ pub struct Prefs {
     /// (`pref.followSpotlight`, on by default). Off: your view stays and the spotlight's banner
     /// offers to follow.
     pub follow_spotlight: bool,
-    /// `figcraft://` invite links open this app (`collab.registerLinks`); `None`: on for installed
+    /// `bellcraft://` invite links open this app (`collab.registerLinks`); `None`: on for installed
     /// builds, off for development builds.
     pub invite_links: Option<bool>,
     /// Installed plugins (Plugins menu), in menu order.
@@ -268,13 +268,13 @@ pub struct Prefs {
     pub shortcuts: BTreeMap<String, Vec<String>>,
     /// What agents in the open window may do (`pref.agents`, the Agents page of Preferences): Allow
     /// Agent Control, the port they connect on, the folders they open from and save to, and what
-    /// `figcraft-cli mcp` does while FigCraft is closed. `figcraft-cli` reads the same key from the
+    /// `bellcraft-cli mcp` does while BellCraft is closed. `bellcraft-cli` reads the same key from the
     /// saved preferences.
     #[serde(skip_serializing_if = "is_default_agents", deserialize_with = "read_agents")]
     pub agents: AgentSettings,
     /// The collaboration servers agents in the open window may reach (`pref.agents`
     /// `allowedServers`, the AI agents page of Preferences), as `--automation-allow-server` gives
-    /// them to `figcraft-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
+    /// them to `bellcraft-cli mcp`: `ws://` or `wss://` addresses, never with a key. Empty: agents
     /// reach no server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub agent_servers: Vec<String>,
@@ -428,30 +428,30 @@ pub struct DefaultProps {
 #[derive(Clone, Debug, Default)]
 pub struct Clipboard {
     /// Copied subtrees: (root, nodes) in z-order.
-    pub nodes: Vec<(NodeId, Vec<figcraft_doc::Node>)>,
-    pub images: std::collections::BTreeMap<String, figcraft_doc::ImageData>,
+    pub nodes: Vec<(NodeId, Vec<bellcraft_doc::Node>)>,
+    pub images: std::collections::BTreeMap<String, bellcraft_doc::ImageData>,
     /// Copied properties (Copy properties / Paste properties).
     pub props: Option<Value>,
     /// The file the copied properties came from: their style and variable ids name its styles and
     /// variables, and in another file the same ids can name unrelated ones.
     pub props_source_doc: u64,
     /// A copied fill or stroke row (`fill.copy`, `stroke.copy`): whether it's a fill, and the paint.
-    pub paint: Option<(bool, figcraft_color::Paint)>,
+    pub paint: Option<(bool, bellcraft_color::Paint)>,
     /// The stroke settings (`weight`, alignment, sides…) copied with a stroke's paint.
-    pub stroke: Option<figcraft_doc::StrokeProps>,
+    pub stroke: Option<bellcraft_doc::StrokeProps>,
     /// The image data the copied paint names, carried so a paste into another file has it.
-    pub paint_images: std::collections::BTreeMap<String, figcraft_doc::ImageData>,
+    pub paint_images: std::collections::BTreeMap<String, bellcraft_doc::ImageData>,
     /// The file the copied paint came from: a pattern's node id only means anything there.
     pub paint_source_doc: u64,
     /// A copied effect row (`effect.copy`).
-    pub effect: Option<figcraft_doc::Effect>,
+    pub effect: Option<bellcraft_doc::Effect>,
     /// The page-space bounds of the copied selection.
-    pub bounds: Option<figcraft_geom::Rect>,
+    pub bounds: Option<bellcraft_geom::Rect>,
     pub source_doc: u64,
     /// Copied component/set roots, excluding cuts and originals discarded by undo (ids are reused).
     pub copied_components: std::collections::BTreeSet<NodeId>,
     /// Published identities of mains on the clipboard from the current cut.
-    pub moved_components: Vec<figcraft_doc::MovedComponent>,
+    pub moved_components: Vec<bellcraft_doc::MovedComponent>,
     /// While the cut is undone, only redoing that history step can reactivate its origins.
     pub(crate) undone_cut: Option<Arc<crate::Footprint>>,
     /// Monotonic generation of the copied layers (contents, images, bounds and source). A UI

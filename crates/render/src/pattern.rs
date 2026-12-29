@@ -4,9 +4,9 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use figcraft_color::{PatternCell, PatternPaint};
-use figcraft_doc::{Document, NodeId};
-use figcraft_geom::Affine;
+use bellcraft_color::{PatternCell, PatternPaint};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_geom::Affine;
 use tiny_skia::{FilterQuality, Pixmap, SpreadMode, Transform};
 
 use crate::draw::{Bounds, Ctx, draw_node};
@@ -16,7 +16,7 @@ use crate::paint::Prepared;
 const MAX_CELL_PX: f64 = 2048.0;
 /// How deep patterns nest (a source filled with a pattern); deeper ones, and a source filled
 /// with its own pattern, draw nothing.
-pub const MAX_DEPTH: u32 = figcraft_doc::MAX_PATTERN_DEPTH;
+pub const MAX_DEPTH: u32 = bellcraft_doc::MAX_PATTERN_DEPTH;
 
 thread_local! {
     static DEPTH: Cell<u32> = const { Cell::new(0) };

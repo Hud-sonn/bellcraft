@@ -174,8 +174,8 @@ mod tests {
         let id = d.create(page, NodeKind::Rectangle, "Card", 10.0, 20.0, 100.0, 50.0).unwrap();
         let n = d.node_mut(id).unwrap();
         let pos = n.motion.ensure_track(AnimProperty::Position);
-        pos.set_key(0, AnimValue::Vec2(figcraft_geom::Vec2::new(10.0, 20.0)), Some(Ease::bezier(0.07, 0.97, 0.58, 1.0)));
-        pos.set_key(1500, AnimValue::Vec2(figcraft_geom::Vec2::new(300.0, 20.0)), None);
+        pos.set_key(0, AnimValue::Vec2(bellcraft_geom::Vec2::new(10.0, 20.0)), Some(Ease::bezier(0.07, 0.97, 0.58, 1.0)));
+        pos.set_key(1500, AnimValue::Vec2(bellcraft_geom::Vec2::new(300.0, 20.0)), None);
         n.motion.clips = vec![Clip::new(ClipKind::Opacity, ClipMode::In)];
         d.timelines.insert(page, TimelineSettings { duration_ms: 4000, fps: 30, looping: true });
         (d, page, id)
@@ -213,18 +213,18 @@ mod tests {
     fn gradient_tracks_survive_a_save_and_load() {
         let (mut d, _, id) = animated();
         let n = d.node_mut(id).unwrap();
-        n.fills = vec![figcraft_color::Paint {
-            kind: figcraft_color::PaintKind::Gradient(figcraft_color::Gradient::default_for(
-                figcraft_color::GradientKind::Radial,
-                figcraft_color::Color::new(0.2, 0.4, 0.8, 1.0),
+        n.fills = vec![bellcraft_color::Paint {
+            kind: bellcraft_color::PaintKind::Gradient(bellcraft_color::Gradient::default_for(
+                bellcraft_color::GradientKind::Radial,
+                bellcraft_color::Color::new(0.2, 0.4, 0.8, 1.0),
             )),
-            ..figcraft_color::Paint::solid(figcraft_color::Color::BLACK)
+            ..bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)
         }];
-        let red = figcraft_color::Color::new(1.0, 0.0, 0.0, 0.25);
+        let red = bellcraft_color::Color::new(1.0, 0.0, 0.0, 0.25);
         n.motion.ensure_track(AnimProperty::GradientStopColor(1)).set_key(250, AnimValue::Color(red), Some(Ease::spring(0.5)));
         n.motion.ensure_track(AnimProperty::GradientStopPosition(0)).set_key(500, AnimValue::Scalar(0.3), None);
         for (i, p) in [AnimProperty::GradientStart, AnimProperty::GradientEnd, AnimProperty::GradientWidth].into_iter().enumerate() {
-            n.motion.ensure_track(p).set_key(100 * i as u32, AnimValue::Vec2(figcraft_geom::Vec2::new(0.1, 0.9)), None);
+            n.motion.ensure_track(p).set_key(100 * i as u32, AnimValue::Vec2(bellcraft_geom::Vec2::new(0.1, 0.9)), None);
         }
         let json = serde_json::to_string(&d).unwrap();
         let back: Document = serde_json::from_str(&json).unwrap();

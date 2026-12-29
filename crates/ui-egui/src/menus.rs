@@ -2,8 +2,8 @@
 //! Actions palette (⌘K / ⌘/).
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::catalog::{MENU, SEP};
-use figcraft_engine::cmd::file::{clipboard_selection_name, copy_svg};
+use bellcraft_engine::catalog::{MENU, SEP};
+use bellcraft_engine::cmd::file::{clipboard_selection_name, copy_svg};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -65,9 +65,9 @@ pub const ASKED_IN_UI: &[&str] = &["motion.fromStates", "vector.generate", "boar
 
 /// Dev Mode (the Inspect tab) refuses command `id` from the menus, shortcuts, clipboard, the
 /// Pages list, the layers panel, files dropped on the canvas and the Assets panel: it edits the
-/// design ([`figcraft_engine::devinspect::dev_mode_allows`]). Says so when it does.
+/// design ([`bellcraft_engine::devinspect::dev_mode_allows`]). Says so when it does.
 pub fn dev_mode_refuses(app: &mut FigApp, id: &str) -> bool {
-    let refused = app.ui.right_tab == crate::RightTab::Inspect && !figcraft_engine::devinspect::dev_mode_allows(id);
+    let refused = app.ui.right_tab == crate::RightTab::Inspect && !bellcraft_engine::devinspect::dev_mode_allows(id);
     if refused {
         app.toast(tr("Developer Mode only inspects: switch to Design (Shift+D) to edit"));
     }
@@ -82,21 +82,21 @@ pub fn record_recent(app: &mut FigApp, key: &str) {
     }
     r.retain(|k| k != key);
     r.insert(0, key.to_string());
-    r.truncate(figcraft_engine::MAX_RECENT_ACTIONS);
+    r.truncate(bellcraft_engine::MAX_RECENT_ACTIONS);
 }
 
-/// Put `id`'s link ([`figcraft_doc::NodeId::link`]) on the clipboard and say so. It goes through the
+/// Put `id`'s link ([`bellcraft_doc::NodeId::link`]) on the clipboard and say so. It goes through the
 /// control-channel fence (`clipboard_set_text`): a synthetic gesture never replaces the user's
 /// clipboard.
-pub(crate) fn copy_link(app: &mut FigApp, id: figcraft_doc::NodeId) {
+pub(crate) fn copy_link(app: &mut FigApp, id: bellcraft_doc::NodeId) {
     app.clipboard_set_text(&id.link());
     app.toast(tr("Link copied"));
 }
 
-/// Put open file `uid`'s link ([`figcraft_engine::Session::file_link`]), which an agent's call
+/// Put open file `uid`'s link ([`bellcraft_engine::Session::file_link`]), which an agent's call
 /// takes as its `document`, on the clipboard and say so (File ▸ Copy file ID, a file tab's menu).
 pub(crate) fn copy_file_id(app: &mut FigApp, uid: u64) {
-    app.clipboard_set_text(&figcraft_engine::Session::file_link(uid));
+    app.clipboard_set_text(&bellcraft_engine::Session::file_link(uid));
     app.toast(tr("File ID copied"));
 }
 
@@ -165,7 +165,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "file.exportMarkdown" => {
             let sel = app.session.selection();
             let doc = app.session.doc().ok();
-            if matches!((doc, &sel[..]), (Some(d), [i]) if figcraft_engine::markdown_doc::document_of(d, *i).is_some()) {
+            if matches!((doc, &sel[..]), (Some(d), [i]) if bellcraft_engine::markdown_doc::document_of(d, *i).is_some()) {
                 export_page_file(app, id, "md", json!({}));
             } else {
                 app.toast(tr("Select a document to export it as Markdown"));
@@ -173,7 +173,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         }
         // The first selected layer's code, as Developer Mode shows it in that language.
         "edit.copyAsCss" | "edit.copyAsSwiftUi" | "edit.copyAsCompose" => {
-            use figcraft_engine::codegen::CodeLang;
+            use bellcraft_engine::codegen::CodeLang;
             let (lang, done) = match id {
                 "edit.copyAsSwiftUi" => (CodeLang::SwiftUi, tr("Copied as SwiftUI")),
                 "edit.copyAsCompose" => (CodeLang::Compose, tr("Copied as Compose")),
@@ -181,7 +181,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
             };
             let ids = app.session.selection();
             if let (Some(first), Ok(doc)) = (ids.first(), app.session.doc()) {
-                let code = figcraft_engine::codegen::code_for(doc, *first, lang);
+                let code = bellcraft_engine::codegen::code_for(doc, *first, lang);
                 app.clipboard_set_text(&code);
                 app.toast(done);
             }
@@ -199,11 +199,11 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "edit.copyAsPng" => {
             let ids = app.session.selection();
             if let Some((mut pix, profile)) =
-                app.session.doc().ok().and_then(|d| Some((figcraft_engine::cmd::file::copy_png(d, &ids)?, d.color_profile)))
+                app.session.doc().ok().and_then(|d| Some((bellcraft_engine::cmd::file::copy_png(d, &ids)?, d.color_profile)))
             {
                 // Clipboard images are read as sRGB.
-                figcraft_render::to_srgb(&mut pix, profile);
-                let rgba = figcraft_render::to_rgba8(&pix);
+                bellcraft_render::to_srgb(&mut pix, profile);
+                let rgba = bellcraft_render::to_rgba8(&pix);
                 app.clipboard_set_png(pix.width(), pix.height(), &rgba);
                 app.toast(tr("Copied as PNG"));
             }
@@ -298,18 +298,18 @@ pub fn invoke(app: &mut FigApp, id: &str) {
                 .ok()
                 .and_then(|d| d.vector_edit.as_ref())
                 .is_some_and(|ve| ve.parts().iter().any(|p| !p.vertices.is_empty() || !p.segments.is_empty()));
-            let rich = doc.filter(|_| !partial).and_then(|d| figcraft_engine::textedit::layers_rich_text(d, &ids));
+            let rich = doc.filter(|_| !partial).and_then(|d| bellcraft_engine::textedit::layers_rich_text(d, &ids));
             let plain = doc.filter(|_| !partial).and_then(|d| text_layers_text(d, &ids));
             let name = doc.map_or("Selection", |d| clipboard_selection_name(d, &ids)).to_owned();
             let svg = doc.filter(|_| !partial && plain.is_none()).and_then(|d| copy_svg(d, &ids));
             let native_cut_only = id == "edit.cut" && !app.control_synthetic && !partial && !ids.is_empty() && plain.is_none() && svg.is_none();
             let ran = app.run(id, json!({}));
             if native_cut_only && ran.is_some() {
-                app.toast(tr("Cut to FigCraft’s clipboard. This selection could not be exported as SVG."));
+                app.toast(tr("Cut to BellCraft’s clipboard. This selection could not be exported as SVG."));
             }
             // A partial copy put temporary layers on the engine clipboard; mirror their SVG.
             let refused = partial && ran.is_none();
-            let svg = if partial { ran.and_then(|_| figcraft_engine::cmd::edit::clipboard_svg(&app.session)) } else { svg };
+            let svg = if partial { ran.and_then(|_| bellcraft_engine::cmd::edit::clipboard_svg(&app.session)) } else { svg };
             // Mirror to the system clipboard (text or SVG, else a marker) and remember it, so a
             // later paste knows whether the clipboard still holds our layers. Control-channel
             // gestures keep the engine's copy but never replace the user's clipboard; `run` then
@@ -319,7 +319,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
                     app.clipboard_set_svg(&svg, &name);
                     svg
                 } else {
-                    let text = plain.unwrap_or_else(|| format!("figcraft://clipboard/{}", ids.len()));
+                    let text = plain.unwrap_or_else(|| format!("bellcraft://clipboard/{}", ids.len()));
                     app.clipboard_set_text(&text);
                     text
                 };
@@ -343,12 +343,12 @@ pub fn invoke(app: &mut FigApp, id: &str) {
 /// A dialog asks first ([`crate::dialogs::MenuInput::GifExport`]) whether the GIF repeats, which
 /// frame, when more than one visible frame is animated, and a lower rate, when the timeline is
 /// faster than a GIF plays.
-pub(crate) fn export_motion_gif(app: &mut FigApp, page: Option<figcraft_doc::NodeId>) {
+pub(crate) fn export_motion_gif(app: &mut FigApp, page: Option<bellcraft_doc::NodeId>) {
     let Some(page) = page.or_else(|| app.session.page().ok()) else { return };
     let Ok(ds) = app.session.ds() else { return };
     let timeline = ds.doc.timelines.get(&page).copied().unwrap_or_default().sanitized();
     let (doc, fps, looping) = (ds.uid, timeline.fps, timeline.looping);
-    let frames = figcraft_engine::cmd::animation::gif_frames(&ds.doc, page);
+    let frames = bellcraft_engine::cmd::animation::gif_frames(&ds.doc, page);
     if frames.is_empty() {
         // Nothing to choose: the command says why it can't export.
         export_motion_gif_at(app, doc, page, None, None, looping);
@@ -366,8 +366,8 @@ pub(crate) fn export_motion_gif(app: &mut FigApp, page: Option<figcraft_doc::Nod
 pub(crate) fn export_motion_gif_at(
     app: &mut FigApp,
     doc: u64,
-    page: figcraft_doc::NodeId,
-    node: Option<figcraft_doc::NodeId>,
+    page: bellcraft_doc::NodeId,
+    node: Option<bellcraft_doc::NodeId>,
     fps: Option<u32>,
     looping: bool,
 ) {
@@ -397,7 +397,7 @@ pub(crate) fn export_motion_gif_at(
 
 /// A GIF export a browser download takes, made a step a frame so the editor keeps answering.
 pub struct GifDownload {
-    run: figcraft_engine::cmd::animation::GifRun,
+    run: bellcraft_engine::cmd::animation::GifRun,
     /// The download's file name, and the last progress shown.
     name: String,
     shown: u32,
@@ -409,7 +409,7 @@ fn start_gif_download(app: &mut FigApp, name: String, params: &serde_json::Value
         app.toast(tr("A GIF is already being exported"));
         return;
     }
-    match figcraft_engine::cmd::animation::GifJob::prepare(&app.session, params) {
+    match bellcraft_engine::cmd::animation::GifJob::prepare(&app.session, params) {
         Ok(job) => {
             app.ui.gif_export = Some(GifDownload { run: job.start(), name, shown: 0 });
             app.toast(tr("Exporting GIF…"));
@@ -454,14 +454,14 @@ pub(crate) fn poll_gif_export(app: &mut FigApp) {
 /// The page's Motion timeline in `format`: JSON at once, a video (`mp4`, `webm`) after a dialog
 /// asks its quality and frame rate ([`crate::dialogs::MenuInput::VideoExport`], the timeline's to start with).
 /// A video of `node` (a top-level frame) shows that frame alone, at its own size.
-pub(crate) fn export_motion(app: &mut FigApp, format: &'static str, node: Option<figcraft_doc::NodeId>) {
+pub(crate) fn export_motion(app: &mut FigApp, format: &'static str, node: Option<bellcraft_doc::NodeId>) {
     #[cfg(not(target_arch = "wasm32"))]
     if format != "json" {
         let Ok(page) = app.session.page() else { return };
         let Ok(ds) = app.session.ds() else { return };
         let fps = ds.doc.timelines.get(&page).copied().unwrap_or_default().sanitized().fps;
         app.ui.menu_input =
-            Some(crate::dialogs::MenuInput::VideoExport { doc: ds.uid, page, format, fps, quality: figcraft_format::video::DEFAULT_QUALITY, node });
+            Some(crate::dialogs::MenuInput::VideoExport { doc: ds.uid, page, format, fps, quality: bellcraft_format::video::DEFAULT_QUALITY, node });
         return;
     }
     // The browser version exports no video, so there is no frame to scope.
@@ -479,11 +479,11 @@ pub(crate) fn export_motion(app: &mut FigApp, format: &'static str, node: Option
 pub(crate) fn export_video_at(
     app: &mut FigApp,
     doc: u64,
-    page: figcraft_doc::NodeId,
+    page: bellcraft_doc::NodeId,
     format: &'static str,
     fps: u32,
     quality: u8,
-    node: Option<figcraft_doc::NodeId>,
+    node: Option<bellcraft_doc::NodeId>,
 ) {
     let Ok(forward) = app.session.bring_forward(&json!(doc)) else {
         app.toast(tr("The file to export was closed"));
@@ -499,7 +499,7 @@ pub(crate) fn export_video_at(
         params["nodeBox"] = json!(true);
     }
     // A layer's name may hold `/` or other characters a file name can't.
-    let name = figcraft_engine::cmd::file::safe_file_name(&name);
+    let name = bellcraft_engine::cmd::file::safe_file_name(&name);
     save_motion_export(app, doc, &format!("{name}.{format}"), format, params);
     app.session.put_back(forward);
 }
@@ -550,7 +550,7 @@ pub(crate) fn export_page_file(app: &mut FigApp, id: &str, ext: &str, params: Va
 /// Whether a menu id is available (registered in the engine or handled by the UI).
 pub fn available(id: &str) -> bool {
     !id.is_empty()
-        && (figcraft_engine::find_command(id).is_some() || UI_COMMANDS.contains(&id))
+        && (bellcraft_engine::find_command(id).is_some() || UI_COMMANDS.contains(&id))
         && (PLUGINS_RUN || !is_plugin_command(id))
         && !platform_hides(id)
 }
@@ -618,7 +618,7 @@ fn menu_level(app: &mut FigApp, ui: &mut Ui, prefix: &str) -> bool {
             }
             // One window in the browser.
             let enabled = available(m.id) && !hosted_refuses(app, m.id) && !(m.id == "window.new" && ui.ctx().embed_viewports());
-            let checked = figcraft_engine::cmd::view::checked(&app.session, m.id).unwrap_or(false);
+            let checked = bellcraft_engine::cmd::view::checked(&app.session, m.id).unwrap_or(false);
             let (hit, highlighted) =
                 item_row(ui, &i18n::menu_item(m.id, m.label), crate::shortcuts::shortcut(m.id).unwrap_or(""), enabled, checked, &t);
             if hit && enabled {
@@ -819,7 +819,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     let secs: Vec<bool> = ids
                         .iter()
                         .filter_map(|i| doc.node(*i))
-                        .filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Section { .. }))
+                        .filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Section { .. }))
                         .map(|n| n.hides_contents())
                         .collect();
                     (!secs.is_empty()).then(|| if secs.iter().all(|h| *h) { tr("Show section contents") } else { tr("Hide section contents") })
@@ -827,14 +827,14 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 // Frames on the page (or in a section) convert to sections, and sections to frames.
                 let convert = app.session.doc().ok().and_then(|doc| {
                     let nodes: Vec<_> = ids.iter().filter_map(|i| doc.node(*i)).collect();
-                    let on_board = |n: &figcraft_doc::Node| {
-                        n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, figcraft_doc::NodeKind::Section { .. }))
+                    let on_board = |n: &bellcraft_doc::Node| {
+                        n.parent.and_then(|p| doc.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, bellcraft_doc::NodeKind::Section { .. }))
                     };
                     if nodes.is_empty() {
                         None
-                    } else if nodes.iter().all(|n| matches!(n.kind, figcraft_doc::NodeKind::Section { .. })) {
+                    } else if nodes.iter().all(|n| matches!(n.kind, bellcraft_doc::NodeKind::Section { .. })) {
                         Some((tr("Convert to frame"), "object.convertToFrame"))
-                    } else if nodes.iter().all(|n| matches!(n.kind, figcraft_doc::NodeKind::Frame) && on_board(n)) {
+                    } else if nodes.iter().all(|n| matches!(n.kind, bellcraft_doc::NodeKind::Frame) && on_board(n)) {
                         Some((tr("Convert to section"), "object.convertToSection"))
                     } else {
                         None
@@ -846,13 +846,13 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     .session
                     .doc()
                     .ok()
-                    .filter(|doc| figcraft_engine::cmd::component::can_combine_variants(doc, &app.session.selection()))
+                    .filter(|doc| bellcraft_engine::cmd::component::can_combine_variants(doc, &app.session.selection()))
                     .map(|_| i18n::command("component.combineVariants", "Combine as variants"));
                 // Layers with an image fill can be vectorized, and one of them cropped (judged on the
                 // selection, as above).
                 let sel = app.session.selection();
                 let images = app.session.doc().ok().is_some_and(|doc| {
-                    !sel.is_empty() && sel.iter().all(|id| doc.node(*id).and_then(figcraft_engine::cmd::image::top_image_fill).is_some())
+                    !sel.is_empty() && sel.iter().all(|id| doc.node(*id).and_then(bellcraft_engine::cmd::image::top_image_fill).is_some())
                 });
                 let crop = images && sel.len() == 1;
                 // Instances of one main offer the components related to it to swap to.
@@ -865,7 +865,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                         let main = shared_main(doc, &ids)?;
                         Some(crate::selection_cache::cached(ui.ctx(), "canvas_swap_choices", doc, &ids, &[], || {
                             let mut related = related_components(doc, main, &crate::component_panel::local_components(app, ui, doc));
-                            let mut allowed = figcraft_engine::components::swap_cycle_filter(doc, &ids);
+                            let mut allowed = bellcraft_engine::components::swap_cycle_filter(doc, &ids);
                             related.retain(|(c, _)| allowed(*c));
                             std::sync::Arc::new(related)
                         }))
@@ -922,7 +922,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 };
                 let restore;
                 if let [id] = ids.as_slice()
-                    && app.session.doc().is_ok_and(|doc| figcraft_engine::cmd::file::is_chosen_cover(doc, *id))
+                    && app.session.doc().is_ok_and(|doc| bellcraft_engine::cmd::file::is_chosen_cover(doc, *id))
                 {
                     restore = i18n::command("object.restoreThumbnail", "Restore default thumbnail");
                     entries.insert(0, (&restore, "object.restoreThumbnail"));
@@ -939,7 +939,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 }
                 // Board objects can be kept as your own template.
                 if has_sel
-                    && app.session.doc().is_ok_and(figcraft_engine::board::is_board)
+                    && app.session.doc().is_ok_and(bellcraft_engine::board::is_board)
                     && let Some(at) = entries.iter().position(|e| e.1 == "object.wrapInSection")
                 {
                     entries.insert(at + 1, (tr("Save as template…"), "board.saveTemplate"));
@@ -954,6 +954,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                         entries.insert(at + 1, (tr("Edit in PhotoCraft"), "image.editInPhotoCraft"));
                     }
                     entries.insert(at + 1, (tr("Vectorize"), "image.vectorize"));
+                    entries.insert(at + 1, (tr("Remove background"), "image.cutout"));
                     if crop {
                         entries.insert(at + 1, (tr("Crop image"), "image.crop"));
                     }
@@ -964,7 +965,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     .session
                     .doc()
                     .ok()
-                    .is_some_and(|doc| ids.iter().all(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Instance { .. }))))
+                    .is_some_and(|doc| ids.iter().all(|i| doc.node(*i).is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::Instance { .. }))))
                     && let Some(at) = entries.iter().position(|e| e.1 == "component.create")
                 {
                     entries[at] = (tr("Go to main component"), "component.goToMain");
@@ -973,7 +974,7 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                     }
                 }
                 // A component or component set has nothing to create (#892).
-                if app.session.doc().ok().is_some_and(|doc| !figcraft_engine::cmd::component::can_create(doc, &ids)) {
+                if app.session.doc().ok().is_some_and(|doc| !bellcraft_engine::cmd::component::can_create(doc, &ids)) {
                     entries.retain(|e| e.1 != "component.create");
                 }
                 // A right-clicked ruler guide (selected, with no layers) can be removed.
@@ -1071,10 +1072,10 @@ const SWAP_RELATED: &str = "Swap related";
 
 /// The main component the instances `ids` share (a variant's is its set, as in the swap menus), if
 /// they are all instances of one main that is in the file.
-fn shared_main(doc: &figcraft_doc::Document, ids: &[figcraft_doc::NodeId]) -> Option<figcraft_doc::NodeId> {
-    let main_of = |i: &figcraft_doc::NodeId| match doc.node(*i).map(|n| &n.kind) {
-        Some(figcraft_doc::NodeKind::Instance { component, .. }) => {
-            Some(figcraft_engine::components::variant_set(doc, *component).unwrap_or(*component))
+fn shared_main(doc: &bellcraft_doc::Document, ids: &[bellcraft_doc::NodeId]) -> Option<bellcraft_doc::NodeId> {
+    let main_of = |i: &bellcraft_doc::NodeId| match doc.node(*i).map(|n| &n.kind) {
+        Some(bellcraft_doc::NodeKind::Instance { component, .. }) => {
+            Some(bellcraft_engine::components::variant_set(doc, *component).unwrap_or(*component))
         }
         _ => None,
     };
@@ -1087,11 +1088,11 @@ fn shared_main(doc: &figcraft_doc::Document, ids: &[figcraft_doc::NodeId]) -> Op
 /// has none), or named under the same slash folders ("Icons/…"), each segment trimmed as in the
 /// Assets panel.
 fn related_components(
-    doc: &figcraft_doc::Document,
-    main: figcraft_doc::NodeId,
-    comps: &[(figcraft_doc::NodeId, String)],
-) -> Vec<(figcraft_doc::NodeId, String)> {
-    let frame = |id| doc.ancestors(id).into_iter().find(|a| doc.node(*a).is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Frame)));
+    doc: &bellcraft_doc::Document,
+    main: bellcraft_doc::NodeId,
+    comps: &[(bellcraft_doc::NodeId, String)],
+) -> Vec<(bellcraft_doc::NodeId, String)> {
+    let frame = |id| doc.ancestors(id).into_iter().find(|a| doc.node(*a).is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::Frame)));
     fn folders(name: &str) -> Vec<&str> {
         let mut parts: Vec<&str> = name.split('/').map(str::trim).filter(|p| !p.is_empty()).collect();
         parts.pop();

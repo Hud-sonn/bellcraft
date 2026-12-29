@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use figcraft_doc::geom::CornerStyle;
+use bellcraft_doc::geom::CornerStyle;
 
 use super::menu::{blend_menu, context_popup, menu_check, menu_item, menu_popup, preview_blend, row, row_context_menu, row_target};
 use super::stroke::settings_toggle;
@@ -312,7 +312,7 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
     row(ui, 32.0, |ui| {
         let w = ui.available_width() - if paint.is_some() { 56.0 } else { 28.0 };
         // A widget's plugin owns its field until editing ends.
-        let off = if figcraft_engine::textedit::is_widget_field(&app.session) {
+        let off = if bellcraft_engine::textedit::is_widget_field(&app.session) {
             Some(tr("Not available in a widget's field"))
         } else if no_fill {
             Some(tr("The selected characters have no fill"))
@@ -332,7 +332,7 @@ fn range_fill(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, start: 
                             text_r.shrink2(vec2(0.0, 4.0)),
                             regular(11.0),
                             tr("Hex"),
-                        ) && let Some(nc) = figcraft_color::Color::from_hex_or_name(&h)
+                        ) && let Some(nc) = bellcraft_color::Color::from_hex_or_name(&h)
                         {
                             // Only the colour changes, as `fill.set {color}` does: the paint keeps its
                             // opacity, blend, visibility and export setting, and the list its others.
@@ -436,7 +436,7 @@ fn merged<T: PartialEq>(parts: impl Iterator<Item = (usize, usize, T)>) -> Vec<(
 /// Apply a percentage to each span's first paint. All spans and live scrub frames share an undo
 /// step, separate from the typing on either side of the edit.
 fn set_range_opacity(app: &mut FigApp, ctx: &egui::Context, range: (NodeId, usize, usize), edit: Edit) {
-    use figcraft_engine::textedit;
+    use bellcraft_engine::textedit;
     const LABEL: &str = "Opacity";
     let (id, start, end) = range;
     if textedit::is_widget_field(&app.session) {
@@ -531,7 +531,7 @@ fn finish_range_opacity(app: &mut FigApp, (id, start, end): (NodeId, usize, usiz
             .is_some_and(|it| it.selection == ds.selection && own_parts(&it.doc, id, start, end) == own_parts(&ds.doc, id, start, end))
     });
     let _ = if unchanged { app.session.cancel_interaction() } else { app.session.commit_interaction() };
-    let _ = figcraft_engine::textedit::resume(&mut app.session);
+    let _ = bellcraft_engine::textedit::resume(&mut app.session);
 }
 
 /// Draw a selected-text range fill, or the fill/stroke paint rows with add, style, reorder,
@@ -551,13 +551,13 @@ pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeI
     let ids = sel.to_vec();
     // Regions selected in vector edit mode, in one edited layer or several: their own fills
     // (#1875); the fill commands edit those too.
-    let region_list = if fills { figcraft_engine::vectoredit::selected_regions_fills(&app.session, sel) } else { None };
+    let region_list = if fills { bellcraft_engine::vectoredit::selected_regions_fills(&app.session, sel) } else { None };
     // The fill style, a variable bound to the layer's fill and the image crop are the layer's:
     // they stay off a region's rows.
     let region = region_list.is_some();
     // Else a text's fills are what its characters show: one list they share, or mixed (#1856).
     let list = region_list.unwrap_or_else(|| {
-        common(doc, sel, |n| if fills { figcraft_engine::cmd::lists::character_fills(n) } else { Some(n.strokes.clone()) }).flatten()
+        common(doc, sel, |n| if fills { bellcraft_engine::cmd::lists::character_fills(n) } else { Some(n.strokes.clone()) }).flatten()
     });
     let title = if fills { tr("Fill") } else { tr("Stroke") };
     let empty = list.as_ref().is_none_or(|l| l.is_empty());
@@ -714,7 +714,7 @@ pub(crate) fn paints(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeI
             && crate::selection_cache::every(doc, sel, |n| n.kind.has_independent_corners())
         {
             let col = widgets::col_width(ui.available_width());
-            let fields = ["T", "R", "B", "L"].into_iter().zip(figcraft_engine::cmd::props::STROKE_SIDES);
+            let fields = ["T", "R", "B", "L"].into_iter().zip(bellcraft_engine::cmd::props::STROKE_SIDES);
             for first in [0, 2] {
                 row(ui, 32.0, |ui| {
                     for (k, (label, field)) in fields.clone().enumerate().skip(first).take(2) {
@@ -838,23 +838,23 @@ fn paint_row(
     let highlight = crate::property_rows::fill(app, kind, i, t.selected_row);
     // Motion mode: the first solid paint shows its colour at the playhead and edits write a
     // keyframe there (`AnimProperty::FillColor` / `StrokeColor`).
-    let prop = if fills { figcraft_doc::anim::motion::AnimProperty::FillColor } else { figcraft_doc::anim::motion::AnimProperty::StrokeColor };
+    let prop = if fills { bellcraft_doc::anim::motion::AnimProperty::FillColor } else { bellcraft_doc::anim::motion::AnimProperty::StrokeColor };
     let node = keyframe.and_then(|layer| app.session.doc().ok().and_then(|d| d.node(layer).cloned()));
     let shown = node
         .as_ref()
         .filter(|_| animated)
-        .and_then(|n| figcraft_doc::anim::motion::value_at(n, prop, app.ui.motion.playhead_ms))
+        .and_then(|n| bellcraft_doc::anim::motion::value_at(n, prop, app.ui.motion.playhead_ms))
         .and_then(|v| v.color());
     // A tracked colour is edited by the diamond's field: the picker would write the static paint,
     // which the animation overrides.
     // The first gradient fill is animated by the Motion inspector's Gradient rows: its swatch
     // shows the gradient at the playhead, and once any of it is keyed the picker stays closed too.
-    let gradient = node.as_ref().filter(|n| fills && figcraft_doc::anim::motion::first_gradient(&n.fills) == Some(i));
+    let gradient = node.as_ref().filter(|n| fills && bellcraft_doc::anim::motion::first_gradient(&n.fills) == Some(i));
     let tracked = node.as_ref().is_some_and(|n| animated && n.motion.track(prop).is_some())
         || gradient.is_some_and(|n| n.motion.tracks.iter().any(|t| t.property.is_gradient()));
     let shown_gradient = gradient.filter(|_| tracked).and_then(|n| {
         let mut out = n.clone();
-        figcraft_doc::anim::motion::evaluate_node(n, app.ui.motion.playhead_ms).apply_to(n, &mut out);
+        bellcraft_doc::anim::motion::evaluate_node(n, app.ui.motion.playhead_ms).apply_to(n, &mut out);
         out.fills.get(i).map(|g| g.kind.clone())
     });
     // The swatch and the hex field show the evaluated colour, keeping the paint's own opacity,
@@ -870,7 +870,7 @@ fn paint_row(
             let r = child.max_rect();
             // The variable bound to this paint's colour (its key on the layers: `fill` or `fills/<i>/color`).
             let bound = app.session.doc().ok().filter(|_| source == PaintSource::Layer).and_then(|d| {
-                let key = ids.first().and_then(|id| d.node(*id)).and_then(|n| figcraft_engine::cmd::lists::paint_binding_key(n, fills, i))?;
+                let key = ids.first().and_then(|id| d.node(*id)).and_then(|n| bellcraft_engine::cmd::lists::paint_binding_key(n, fills, i))?;
                 Some((key.to_string(), crate::variable_ui::bound_name(d, &ids, key)?))
             });
             match &display.kind {
@@ -909,12 +909,12 @@ fn paint_row(
                     let hex = shown.unwrap_or(*color).to_hex();
                     if let Some(h) =
                         widgets::text_field_inline(child, Id::unique(("hex", fills, i)), &hex, text_r.shrink2(vec2(0.0, 4.0)), regular(11.0))
-                        && let Some(c) = figcraft_color::Color::from_hex_or_name(&h)
+                        && let Some(c) = bellcraft_color::Color::from_hex_or_name(&h)
                     {
                         // Motion mode keys the colour at the playhead instead of writing the static paint.
                         match keyframe.filter(|_| animated) {
                             Some(layer) => {
-                                crate::motion::inspector::commit_anim_value(app, layer, prop, figcraft_doc::anim::motion::AnimValue::Color(c))
+                                crate::motion::inspector::commit_anim_value(app, layer, prop, bellcraft_doc::anim::motion::AnimValue::Color(c))
                             }
                             None => {
                                 app.run(cmd, json!({"ids": ids, "index": i, "color": c.to_css_hex()}));

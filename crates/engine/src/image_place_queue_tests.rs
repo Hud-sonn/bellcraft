@@ -3,7 +3,7 @@
 //! proportions.
 
 use base64::Engine as _;
-use figcraft_color::PaintKind;
+use bellcraft_color::PaintKind;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -120,7 +120,7 @@ fn files_with_a_design_file_or_an_svg_among_them_change_nothing() {
     let pages = s.doc().unwrap().pages.len();
     let before = layers(&s);
     let other = base64::engine::general_purpose::STANDARD.encode(b"<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>");
-    for name in ["other.figcraft", "icon.svg"] {
+    for name in ["other.bellcraft", "icon.svg"] {
         let files = json!([{"data": png(), "name": "p.png"}, {"data": other, "name": name}]);
         assert!(s.execute("file.import", &json!({"files": files})).is_err(), "{name}");
         assert_eq!((s.doc().unwrap().pages.len(), layers(&s)), (pages, before), "{name}: nothing came in");

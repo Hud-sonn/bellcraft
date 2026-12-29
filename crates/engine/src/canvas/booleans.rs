@@ -9,7 +9,7 @@
 //! - **Live results.** Moving, resizing or editing the points of an operand changes the document
 //!   on every pointer move, so the group's result is redrawn during the drag (one undo step per
 //!   gesture); a dragged operand stays in its group. The renderer caches every prefix of the group's fold, so only the operands from the
-//!   edited one up are recombined ([`figcraft_render::boolean`]). While an operand is selected or
+//!   edited one up are recombined ([`bellcraft_render::boolean`]). While an operand is selected or
 //!   edited, the canvas outlines every operand of its group ([`outlined_operands`]).
 //! - **Per-operand operations.** Each operand above the bottom one combines with the result of the
 //!   operands below it by its own operation (`Node::bool_op`), or by the group's. Choosing an
@@ -20,8 +20,8 @@
 //!   selected layer (each layer of a plain group) a boolean group of its own with the topmost one
 //!   (a copy of it for all but one), in that layer's place and painted like it ([`apply_each`]).
 
-use figcraft_doc::{BoolOp, Constraints, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
-use figcraft_geom::{Affine, BezPath};
+use bellcraft_doc::{BoolOp, Constraints, Document, HConstraint, Node, NodeId, NodeKind, VConstraint};
+use bellcraft_geom::{Affine, BezPath};
 use serde_json::{Value, json};
 
 use crate::cmd::edit::{roots, z_sorted};
@@ -70,7 +70,7 @@ pub fn shown_op(doc: &Document, ids: &[NodeId]) -> Option<BoolOp> {
     ops.all(|o| o == Some(first)).then_some(first)
 }
 
-/// Boolean group results for hit testing ([`figcraft_doc::geometry::BoolResult`]): none for a
+/// Boolean group results for hit testing ([`bellcraft_doc::geometry::BoolResult`]): none for a
 /// group that is selected or holds a selected layer, whose operands are hit instead. Also hands
 /// hit testing the renderer's vector mask outlines ([`mask_outline`]), so a click goes through a
 /// mask where the canvas shows what it masks.
@@ -80,21 +80,21 @@ pub fn result_outline<'a>(doc: &'a Document, selection: &'a [NodeId]) -> impl Fn
         if selection.iter().any(|s| doc.is_ancestor(id, *s)) {
             return None;
         }
-        figcraft_render::node_outline(doc, n).map(|(p, _)| p)
+        bellcraft_render::node_outline(doc, n).map(|(p, _)| p)
     }
 }
 
 /// Hand hit testing the renderer's vector mask outlines ([`mask_outline`]). A session does as it
 /// starts, so every pick, hover and tool tests a mask as the canvas draws it from the first.
 pub(crate) fn register_mask_outline() {
-    figcraft_doc::geometry::set_mask_outline(mask_outline);
+    bellcraft_doc::geometry::set_mask_outline(mask_outline);
 }
 
 /// The outline vector mask `n` masks with as the renderer draws it (its repeats' copies, glyphs and
 /// shapes that cancel included), and whether it fills even-odd.
 fn mask_outline(doc: &Document, n: &Node) -> Option<(BezPath, bool)> {
-    let (path, rule) = figcraft_render::subtree_outline(doc, n, 0)?;
-    Some((path, matches!(rule, figcraft_render::FillRule::EvenOdd)))
+    let (path, rule) = bellcraft_render::subtree_outline(doc, n, 0)?;
+    Some((path, matches!(rule, bellcraft_render::FillRule::EvenOdd)))
 }
 
 /// The operands to outline on the canvas while layers inside a boolean group are selected or
@@ -253,7 +253,7 @@ fn layers_to_cut(doc: &Document, id: NodeId, out: &mut Vec<NodeId>) {
 fn frame_cutter(doc: &mut Document, g: NodeId, item: NodeId, tool: NodeId) -> Result<()> {
     // The layer's slot in the layout, and what the group would fit to without the frame.
     let (Some(layer), Some(cutter)) = (doc.node(item), doc.node(tool)) else { return Ok(()) };
-    let item_box = figcraft_geom::transform_rect_bbox(layer.transform, layer.local_rect());
+    let item_box = bellcraft_geom::transform_rect_bbox(layer.transform, layer.local_rect());
     let fit = layer.fit_box(layer.transform).union(cutter.fit_box(cutter.transform));
     // An ellipse's box is worked out from its centre, so it can miss the rect's by rounding.
     if [fit.x0 - item_box.x0, fit.y0 - item_box.y0, fit.x1 - item_box.x1, fit.y1 - item_box.y1].iter().all(|d| d.abs() < 1e-6) {

@@ -1,7 +1,7 @@
 //! Text layers and their shared text styles on import: which of the style, the layer's own
 //! values and an instance's overrides win, on messages built in code.
 
-use figcraft_doc::{Document, LetterSpacing, StyleKind, TextCase, TextDecoration};
+use bellcraft_doc::{Document, LetterSpacing, StyleKind, TextCase, TextDecoration};
 use serde_json::Value;
 
 use super::kiwi::Kv;
@@ -256,7 +256,7 @@ fn mixed_heading_ranges_keep_their_text_styles_sizes_line_heights_and_fills() {
         .spans()
         .into_iter()
         .map(|(a, b, s)| {
-            assert_eq!(s.line_height, figcraft_doc::LineHeight::Percent(150.0));
+            assert_eq!(s.line_height, bellcraft_doc::LineHeight::Percent(150.0));
             let name = &doc.style(s.style_id.as_deref().unwrap()).unwrap().name;
             let color = s.fills.as_ref().unwrap()[0].solid_color().unwrap().to_hex();
             (a, b, s.font_size, name.as_str(), color)

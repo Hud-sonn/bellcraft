@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_doc::{Document, ExportFormat, NodeId, NodeKind};
+use bellcraft_doc::{Document, ExportFormat, NodeId, NodeKind};
 use serde_json::{Map, Value, json};
 
 use crate::cmd::CommandSpec;

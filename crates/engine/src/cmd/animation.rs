@@ -1,7 +1,7 @@
 //! Animation commands: keyframes, clips, a layer's motion, and a page's timeline settings and
 //! audio tracks.
 //!
-//! The playback itself lives in `figcraft_doc::anim`; these commands are the one way the editor, the
+//! The playback itself lives in `bellcraft_doc::anim`; these commands are the one way the editor, the
 //! control channel and MCP change a document's animation, so an edit is an undo step, a read-only
 //! document refuses it, and every change is normalized the same way.
 //!
@@ -12,7 +12,7 @@
 use super::CommandSpec;
 use crate::params::{boolean, get, num, opt_id, parse, req_id, req_num, req_string, req_targets, string};
 use crate::{EngineError, Result, Session, bad, spec};
-use figcraft_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
+use bellcraft_doc::anim::motion::{self, AnimProperty, Clip, ClipKind, ClipMode, Ease, NodeMotion};
 use serde_json::{Value, json};
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
@@ -108,7 +108,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
 }
 
 /// The page a `motion.audio*` command names, or the current one; refused when it isn't a page.
-fn audio_page(cmd: &str, s: &Session, p: &Value) -> Result<figcraft_doc::NodeId> {
+fn audio_page(cmd: &str, s: &Session, p: &Value) -> Result<bellcraft_doc::NodeId> {
     let page = match opt_id(cmd, p, "page")? {
         Some(page) => page,
         None => s.page()?,
@@ -134,13 +134,13 @@ fn ms_param(p: &Value, key: &str) -> Option<u32> {
 fn audio_add(s: &mut Session, p: &Value) -> Result<Value> {
     let page = audio_page("motion.audio", s, p)?;
     let bytes = super::create::image_bytes("motion.audio", p)?;
-    let length = figcraft_format::audio::length_ms(&bytes).map_err(|e| bad("motion.audio", e))?;
+    let length = bellcraft_format::audio::length_ms(&bytes).map_err(|e| bad("motion.audio", e))?;
     let name = string(p, "name")
         .or_else(|| string(p, "path").and_then(|path| std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned())))
         .unwrap_or_else(|| "Audio".into());
-    let source = figcraft_format::image_hash(&bytes);
+    let source = bellcraft_format::image_hash(&bytes);
     let doc = s.doc_mut()?;
-    doc.images.entry(source.clone()).or_insert_with(|| figcraft_doc::ImageData::new(std::sync::Arc::new(bytes), 0, 0));
+    doc.images.entry(source.clone()).or_insert_with(|| bellcraft_doc::ImageData::new(std::sync::Arc::new(bytes), 0, 0));
     let tracks = audio_mut(doc, page)?;
     let mut track = motion::AudioTrack::new(motion::next_audio_id(tracks), name, source, length);
     track.start_ms = ms_param(p, "start").unwrap_or(0);
@@ -168,7 +168,7 @@ fn keep_within_longest_timeline(track: &mut motion::AudioTrack) {
 }
 
 /// Lengthens the page's timeline to `end_ms` when shorter, so a whole track shows and plays.
-fn fit_timeline(doc: &mut figcraft_doc::Document, page: figcraft_doc::NodeId, end_ms: u32) {
+fn fit_timeline(doc: &mut bellcraft_doc::Document, page: bellcraft_doc::NodeId, end_ms: u32) {
     let mut settings = doc.timelines.get(&page).copied().unwrap_or_default();
     if end_ms > settings.duration_ms {
         settings.duration_ms = end_ms;
@@ -211,7 +211,7 @@ fn audio_delete(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(i) = tracks.iter().position(|a| a.id == id) else { return Ok(json!({"removed": false})) };
     let source = tracks.remove(i).source;
     // The file stays while another track (or a fill) still uses it; undo brings both back.
-    if !figcraft_doc::used_images(doc).contains(&source) {
+    if !bellcraft_doc::used_images(doc).contains(&source) {
         doc.images.remove(&source);
     }
     doc.mark_dirty([page]);
@@ -241,7 +241,7 @@ const STATE_PROPERTIES: [AnimProperty; 12] = [
 
 /// `to`'s value of `prop`, in the unit `from`'s track takes: a line height or letter spacing set in
 /// px on one layer and in % on the other still compares and keys as one length.
-fn state_value(from: &figcraft_doc::Node, to: &figcraft_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
+fn state_value(from: &bellcraft_doc::Node, to: &bellcraft_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
     if !matches!(prop, AnimProperty::LineHeight | AnimProperty::LetterSpacing) {
         return motion::base_value(to, prop);
     }
@@ -276,7 +276,7 @@ fn from_states(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(CMD, "`from` and `to` must be two different frames"));
     }
     let page = doc.page_of(from).ok_or(EngineError::NoNode(from))?;
-    let pairs = figcraft_doc::proto::match_layers(doc, from, doc, to);
+    let pairs = bellcraft_doc::proto::match_layers(doc, from, doc, to);
     let matched: std::collections::HashSet<_> = pairs.iter().map(|(f, _)| *f).collect();
     let unmatched: Vec<u64> = doc.subtree(from).into_iter().skip(1).filter(|id| !matched.contains(id)).map(|id| id.0).collect();
     // Every key is worked out before anything is written.
@@ -367,18 +367,18 @@ fn mode_of(name: &str) -> Option<ClipMode> {
 }
 
 /// The page's audio tracks, or an error naming the page that isn't there.
-fn audio_mut(doc: &mut figcraft_doc::Document, page: figcraft_doc::NodeId) -> Result<&mut Vec<motion::AudioTrack>> {
+fn audio_mut(doc: &mut bellcraft_doc::Document, page: bellcraft_doc::NodeId) -> Result<&mut Vec<motion::AudioTrack>> {
     doc.node_mut(page).and_then(motion::audio_of_mut).ok_or(EngineError::NoNode(page))
 }
 
 /// The layer's motion, or an error naming the layer that isn't there.
-fn motion_mut(doc: &mut figcraft_doc::Document, node: figcraft_doc::NodeId) -> Result<&mut NodeMotion> {
+fn motion_mut(doc: &mut bellcraft_doc::Document, node: bellcraft_doc::NodeId) -> Result<&mut NodeMotion> {
     doc.node_mut(node).map(|n| &mut n.motion).ok_or(EngineError::NoNode(node))
 }
 
 /// A value only the text layout knows: an Auto line height, which the layer's font sets, in the
 /// unit the line height's keys take.
-pub fn layout_value(node: &figcraft_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
+pub fn layout_value(node: &bellcraft_doc::Node, prop: AnimProperty) -> Option<motion::AnimValue> {
     (prop == AnimProperty::LineHeight).then(|| motion::text_base_value(node, prop, &LaidOutText)).flatten().map(motion::AnimValue::Scalar)
 }
 
@@ -387,26 +387,26 @@ pub fn layout_value(node: &figcraft_doc::Node, prop: AnimProperty) -> Option<mot
 pub struct LaidOutText;
 
 impl motion::TextMeasure for LaidOutText {
-    fn size(&self, node: &figcraft_doc::Node) -> Option<(f64, f64)> {
-        figcraft_text::auto_size(node)
+    fn size(&self, node: &bellcraft_doc::Node) -> Option<(f64, f64)> {
+        bellcraft_text::auto_size(node)
     }
 
     /// One line of `style` laid out with an Auto line height.
-    fn auto_line_height(&self, style: &figcraft_doc::TextStyle) -> Option<f64> {
-        let mut line = figcraft_doc::TextData::new("X");
-        line.style = figcraft_doc::TextStyle { line_height: figcraft_doc::LineHeight::Auto, ..style.clone() };
-        line.auto_resize = figcraft_doc::TextAutoResize::WidthAndHeight;
-        let px = figcraft_text::layout_cached(&line, None, None).lines.first()?.height;
+    fn auto_line_height(&self, style: &bellcraft_doc::TextStyle) -> Option<f64> {
+        let mut line = bellcraft_doc::TextData::new("X");
+        line.style = bellcraft_doc::TextStyle { line_height: bellcraft_doc::LineHeight::Auto, ..style.clone() };
+        line.auto_resize = bellcraft_doc::TextAutoResize::WidthAndHeight;
+        let px = bellcraft_text::layout_cached(&line, None, None).lines.first()?.height;
         (px.is_finite() && px > 0.0).then_some(px)
     }
 }
 
 /// The line height an Auto line height lays a text layer out with, in % of its font size: the
 /// value, in the unit, a line height track made on it takes.
-pub fn auto_line_height_percent(node: &figcraft_doc::Node) -> Option<f64> {
+pub fn auto_line_height_percent(node: &bellcraft_doc::Node) -> Option<f64> {
     use motion::TextMeasure;
     let style = &node.kind.text()?.style;
-    if style.line_height != figcraft_doc::LineHeight::Auto || style.font_size.is_nan() || style.font_size <= 0.0 {
+    if style.line_height != bellcraft_doc::LineHeight::Auto || style.font_size.is_nan() || style.font_size <= 0.0 {
         return None;
     }
     LaidOutText.auto_line_height(style).map(|px| px / style.font_size * 100.0)
@@ -414,7 +414,7 @@ pub fn auto_line_height_percent(node: &figcraft_doc::Node) -> Option<f64> {
 
 /// Whether `node` has what `prop` animates: a gradient property needs the first gradient fill
 /// (and the stop); the other properties keep their earlier rules.
-fn can_take(node: &figcraft_doc::Node, prop: AnimProperty) -> bool {
+fn can_take(node: &bellcraft_doc::Node, prop: AnimProperty) -> bool {
     !prop.is_gradient() || motion::base_value(node, prop).is_some()
 }
 
@@ -780,9 +780,9 @@ fn gif_schedule(duration_ms: u32, rate: u32) -> Vec<(f64, u32)> {
 /// on another thread (the window runs its exports and its control channel's there) and answer what
 /// the command would have.
 pub struct GifJob {
-    doc: std::sync::Arc<figcraft_doc::Document>,
-    page: figcraft_doc::NodeId,
-    node: figcraft_doc::NodeId,
+    doc: std::sync::Arc<bellcraft_doc::Document>,
+    page: bellcraft_doc::NodeId,
+    node: bellcraft_doc::NodeId,
     scale: f64,
     looping: bool,
     /// The GIF's frame rate, and each frame's time and length ([`gif_schedule`]).
@@ -822,7 +822,7 @@ impl GifJob {
                 refused("no visible top-level frame on the page holds its animation: pass the animated layer to export as `node`".into())
             })?,
         };
-        let scale = num(p, "scale").unwrap_or(1.0).clamp(0.01, figcraft_doc::ExportSize::MAX_SCALE);
+        let scale = num(p, "scale").unwrap_or(1.0).clamp(0.01, bellcraft_doc::ExportSize::MAX_SCALE);
         let timeline = doc.timelines.get(&page).copied().unwrap_or_default().sanitized();
         // Whether the GIF repeats: chosen for this file alone, else as the timeline plays.
         let looping = match get(p, "loop") {
@@ -926,12 +926,12 @@ impl GifJob {
 /// The visible top-level frames of `page` (not in a hidden section) that hold animation that plays
 /// and shows, in reading order: the frames a GIF export of the page shows, the first of them unless
 /// one is named. Tracks and clips switched off, and animation on hidden layers, don't count.
-pub fn gif_frames(doc: &figcraft_doc::Document, page: figcraft_doc::NodeId) -> Vec<figcraft_doc::NodeId> {
+pub fn gif_frames(doc: &bellcraft_doc::Document, page: bellcraft_doc::NodeId) -> Vec<bellcraft_doc::NodeId> {
     // A layer shows when it and every layer and section it sits in do.
-    let shows = |n: figcraft_doc::NodeId| {
+    let shows = |n: bellcraft_doc::NodeId| {
         std::iter::once(n).chain(doc.ancestors(n).into_iter().take_while(|&a| a != page)).all(|n| doc.node(n).is_some_and(|n| n.visible))
     };
-    let plays = |n: figcraft_doc::NodeId| {
+    let plays = |n: bellcraft_doc::NodeId| {
         doc.node(n).is_some_and(|n| n.motion.tracks.iter().any(|t| t.visible && !t.is_empty()) || n.motion.clips.iter().any(|c| c.visible))
     };
     doc.top_frames(page)
@@ -960,10 +960,10 @@ impl std::io::Write for GifSink {
 struct GifEncoding {
     encoder: image::codecs::gif::GifEncoder<GifSink>,
     bytes: std::rc::Rc<std::cell::RefCell<Vec<u8>>>,
-    area: figcraft_geom::Rect,
+    area: bellcraft_geom::Rect,
     size: (f64, f64),
-    drawn: Vec<figcraft_doc::NodeId>,
-    backdrop: Vec<figcraft_doc::NodeId>,
+    drawn: Vec<bellcraft_doc::NodeId>,
+    backdrop: Vec<bellcraft_doc::NodeId>,
 }
 
 /// A GIF export under way: each [`GifRun::step`] measures one frame (the area holds every frame's,
@@ -971,7 +971,7 @@ struct GifEncoding {
 pub struct GifRun {
     job: GifJob,
     measured: usize,
-    area: Option<figcraft_geom::Rect>,
+    area: Option<bellcraft_geom::Rect>,
     encoding: Option<GifEncoding>,
     drawn: usize,
     translucent: bool,
@@ -1000,7 +1000,7 @@ impl GifRun {
         let pose = |t: f64| motion::evaluate_measured(doc, job.page, t, &LaidOutText);
         let frames = job.schedule.len();
         let ids = [job.node];
-        let setting = figcraft_doc::ExportSetting::default();
+        let setting = bellcraft_doc::ExportSetting::default();
         if let Some(&(t, _)) = job.schedule.get(self.measured) {
             if let Some(a) = super::file::export_area(&pose(t).for_export(), &ids, &setting) {
                 self.area = Some(self.area.map_or(a, |b| b.union(a)));
@@ -1011,13 +1011,13 @@ impl GifRun {
         let gif_err = |e: image::ImageError| EngineError::Other(format!("GIF: {e}"));
         if self.encoding.is_none() {
             let area = self.area.ok_or_else(|| refused("nothing to export".into()))?;
-            let (w, h) = figcraft_render::area_pixels(area, job.scale);
+            let (w, h) = bellcraft_render::area_pixels(area, job.scale);
             // The renderer's side limit, which is also under GIF's 65,535 px.
-            let side = f64::from(figcraft_render::MAX_AREA_SIDE);
+            let side = f64::from(bellcraft_render::MAX_AREA_SIDE);
             if w > side || h > side || w * h * frames as f64 > MAX_EXPORT_PIXELS {
                 return Err(refused(format!(
                     "{frames} frames of {w} x {h} px pass what one GIF export renders ({} px per side, {} megapixels in all): use a smaller scale, a shorter timeline or a lower frame rate",
-                    figcraft_render::MAX_AREA_SIDE,
+                    bellcraft_render::MAX_AREA_SIDE,
                     MAX_EXPORT_PIXELS as u64 >> 20
                 )));
             }
@@ -1033,10 +1033,10 @@ impl GifRun {
         let Some(enc) = self.encoding.as_mut() else { return Ok(None) };
         if let Some(&(t, delay)) = job.schedule.get(self.drawn) {
             let posed = pose(t);
-            let mut pix = figcraft_render::render_area_over(&posed.for_export(), &enc.drawn, &enc.backdrop, enc.area, job.scale)
+            let mut pix = bellcraft_render::render_area_over(&posed.for_export(), &enc.drawn, &enc.backdrop, enc.area, job.scale)
                 .ok_or_else(|| EngineError::Other("render failed".into()))?;
-            doc.color_profile.conversion_to(figcraft_color::ColorProfile::Srgb).apply_pixels(pix.data_mut());
-            let rgba = image::RgbaImage::from_raw(pix.width(), pix.height(), figcraft_render::to_rgba8(&pix))
+            doc.color_profile.conversion_to(bellcraft_color::ColorProfile::Srgb).apply_pixels(pix.data_mut());
+            let rgba = image::RgbaImage::from_raw(pix.width(), pix.height(), bellcraft_render::to_rgba8(&pix))
                 .ok_or_else(|| EngineError::Other("render failed".into()))?;
             self.translucent |= rgba.pixels().any(|px| px.0[3] != 0 && px.0[3] != 255);
             enc.encoder.encode_frame(image::Frame::from_parts(rgba, 0, 0, image::Delay::from_numer_denom_ms(delay * 10, 1))).map_err(gif_err)?;
@@ -1089,7 +1089,7 @@ fn motion_css(s: &mut Session, p: &Value) -> Result<Value> {
         #[cfg(target_arch = "wasm32")]
         return Err(bad(
             CMD,
-            format!("{} export needs the desktop app or figcraft-cli: the browser version has no video encoder", kind.to_ascii_uppercase()),
+            format!("{} export needs the desktop app or bellcraft-cli: the browser version has no video encoder", kind.to_ascii_uppercase()),
         ));
     }
     if !as_json && !format.trim().eq_ignore_ascii_case("css") {
@@ -1173,7 +1173,7 @@ mod tests {
     fn keyframes_clips_and_tracks_edit_through_their_commands() {
         let mut s = Session::new();
         let id = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).expect("rect")["id"].clone();
-        let node = figcraft_doc::NodeId(id.as_u64().expect("id"));
+        let node = bellcraft_doc::NodeId(id.as_u64().expect("id"));
         for t in [0, 500, 1000] {
             s.execute("motion.keyframe", &json!({"ids": [id], "property": "Opacity", "time": t, "value": {"Scalar": 0.5}})).expect("key");
         }
@@ -1210,11 +1210,11 @@ mod tests {
 
     #[test]
     fn text_properties_key_a_text_layer_and_are_refused_elsewhere() {
-        use figcraft_doc::anim::motion::{self, AnimProperty};
+        use bellcraft_doc::anim::motion::{self, AnimProperty};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let text = s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0, "props": {"fontSize": 12}})).expect("text")["id"].clone();
-        let node = figcraft_doc::NodeId(text.as_u64().expect("id"));
+        let node = bellcraft_doc::NodeId(text.as_u64().expect("id"));
         let rect = s.execute("shape.rectangle", &json!({"x": 0, "y": 40, "width": 10, "height": 10})).expect("rect")["id"].clone();
         s.execute("file.saveVersion", &json!({"name": "Before"})).expect("version");
 
@@ -1246,7 +1246,7 @@ mod tests {
         let mut m = motion::NodeMotion::default();
         m.ensure_track(AnimProperty::LineHeight).set_key(0, motion::AnimValue::Scalar(120.0), None);
         assert!(s.execute("motion.replace", &json!({"node": rect, "motion": m})).is_err());
-        let r = figcraft_doc::NodeId(rect.as_u64().expect("id"));
+        let r = bellcraft_doc::NodeId(rect.as_u64().expect("id"));
         assert!(s.doc().expect("doc").node(r).expect("rect").motion.is_empty());
 
         // A read-only document refuses the edit.
@@ -1259,8 +1259,8 @@ mod tests {
     /// inspector's diamonds key them.
     #[test]
     fn every_text_track_plays_through_the_text_layout() {
-        use figcraft_doc::anim::motion::{self, AnimProperty, AnimValue};
-        use figcraft_doc::{LetterSpacing, LineHeight, NodeId, TextAutoResize};
+        use bellcraft_doc::anim::motion::{self, AnimProperty, AnimValue};
+        use bellcraft_doc::{LetterSpacing, LineHeight, NodeId, TextAutoResize};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let words = "Motion lays this text out again at every frame of the timeline";
@@ -1305,15 +1305,15 @@ mod tests {
             assert_eq!(style.letter_spacing, LetterSpacing::Percent(5.0));
         }
         // Each frame's box is the one the layout gives its animated text.
-        let lines = |doc: &figcraft_doc::Document, id: NodeId| {
+        let lines = |doc: &bellcraft_doc::Document, id: NodeId| {
             let n = doc.node(id).expect("node");
-            figcraft_text::layout(n.kind.text().expect("text"), Some(120.0), None).lines.len()
+            bellcraft_text::layout(n.kind.text().expect("text"), Some(120.0), None).lines.len()
         };
         let mut last = (0.0, 0.0, 0.0);
         for out in [&start, &mid, &end] {
             let (h, w) = (out.node(hug).expect("hug"), out.node(wrap).expect("wrap"));
-            assert_eq!(Some((h.width, h.height)), figcraft_text::auto_size(h), "the auto-width box");
-            let wrapped = figcraft_text::layout(w.kind.text().expect("text"), Some(120.0), None).height.max(1.0);
+            assert_eq!(Some((h.width, h.height)), bellcraft_text::auto_size(h), "the auto-width box");
+            let wrapped = bellcraft_text::layout(w.kind.text().expect("text"), Some(120.0), None).height.max(1.0);
             assert_eq!((w.width, w.height), (120.0, wrapped), "the auto-height box keeps its width and wraps in it");
             assert!(h.width >= last.0 && h.height > last.1 && w.height > last.2, "the boxes grow with the text");
             last = (h.width, h.height, w.height);
@@ -1326,30 +1326,30 @@ mod tests {
     }
 
     /// A text layer with a fractional px line height, keyed there; the playhead stays on the key.
-    fn keyed_px_line_height() -> (Session, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+    fn keyed_px_line_height() -> (Session, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let r = s.execute("text.create", &json!({"text": "Two lines\nof text", "x": 0, "y": 0, "props": {"fontSize": 10, "lineHeight": 13.5}}));
-        let text = figcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
+        let text = bellcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 0})).expect("key");
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 1000, "value": {"Scalar": 20.0}})).expect("key");
         (s, page, text)
     }
 
     /// The laid-out lines' height and the box of `text` at the first key.
-    fn laid_out(s: &Session, page: figcraft_doc::NodeId, text: figcraft_doc::NodeId) -> (Vec<f64>, f64) {
-        let out = figcraft_doc::anim::motion::evaluate_measured(s.doc().expect("doc"), page, 0.0, &super::LaidOutText);
+    fn laid_out(s: &Session, page: bellcraft_doc::NodeId, text: bellcraft_doc::NodeId) -> (Vec<f64>, f64) {
+        let out = bellcraft_doc::anim::motion::evaluate_measured(s.doc().expect("doc"), page, 0.0, &super::LaidOutText);
         let n = out.node(text).expect("text");
-        let lines = figcraft_text::layout(n.kind.text().expect("text"), None, None).lines.iter().map(|l| l.height).collect();
+        let lines = bellcraft_text::layout(n.kind.text().expect("text"), None, None).lines.iter().map(|l| l.height).collect();
         (lines, n.height)
     }
 
     #[test]
     fn a_px_line_height_key_lays_out_the_same_whatever_unit_the_layer_takes() {
-        use figcraft_doc::anim::motion::{AnimProperty, TextUnit};
+        use bellcraft_doc::anim::motion::{AnimProperty, TextUnit};
         let (mut s, page, text) = keyed_px_line_height();
         let track = s.doc().expect("doc").node(text).and_then(|n| n.motion.track(AnimProperty::LineHeight)).cloned().expect("track");
-        assert_eq!((track.unit, track.keys[0].value), (TextUnit::Pixels, figcraft_doc::anim::motion::AnimValue::Scalar(13.5)));
+        assert_eq!((track.unit, track.keys[0].value), (TextUnit::Pixels, bellcraft_doc::anim::motion::AnimValue::Scalar(13.5)));
         let keyed = laid_out(&s, page, text);
         assert!(!keyed.0.is_empty() && keyed.0.iter().all(|h| *h == 13.5), "13.5 px lines, the fraction kept: {:?}", keyed.0);
         // The layer goes to a percentage (laid out in whole pixels) and to Auto: the key, at the
@@ -1362,12 +1362,12 @@ mod tests {
 
     #[test]
     fn a_run_with_its_own_line_height_follows_an_auto_layers_animation() {
-        use figcraft_doc::LineHeight;
-        use figcraft_doc::anim::motion::{self, TextMeasure};
+        use bellcraft_doc::LineHeight;
+        use bellcraft_doc::anim::motion::{self, TextMeasure};
         let mut s = Session::new();
         let page = s.page().expect("a page");
         let r = s.execute("text.create", &json!({"text": "Auto and twenty", "x": 0, "y": 0, "props": {"fontSize": 10}}));
-        let text = figcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
+        let text = bellcraft_doc::NodeId(r.expect("text")["id"].as_u64().expect("id"));
         s.execute("text.style", &json!({"id": text.0, "start": 0, "end": 4, "lineHeight": 20})).expect("run");
         // The layer's Auto line height keyed where the font lays it out, then 50% more.
         s.execute("motion.keyframe", &json!({"ids": [text.0], "property": "Line height", "time": 0})).expect("key");
@@ -1400,7 +1400,7 @@ mod tests {
         use base64::Engine as _;
         let mut s = Session::new();
         let page = s.page().expect("a page");
-        let wav = figcraft_format::audio::test_wav(2000, 8000);
+        let wav = bellcraft_format::audio::test_wav(2000, 8000);
         let data = base64::engine::general_purpose::STANDARD.encode(&wav);
         let undo_depth = s.ds().expect("ds").history.undo.len();
         let added = s.execute("motion.audio", &json!({"data": data, "name": "Tune.wav", "start": 250})).expect("add");
@@ -1419,11 +1419,11 @@ mod tests {
         assert!(s.execute("motion.audioUpdate", &json!({"id": 7, "start": 0})).is_err(), "no such track");
 
         // Saved and loaded: the track and its file come back.
-        let bytes = figcraft_format::save_bytes(s.doc().expect("doc"), None).expect("save");
-        let (back, _) = figcraft_format::load_bytes(&bytes).expect("load");
+        let bytes = bellcraft_format::save_bytes(s.doc().expect("doc"), None).expect("save");
+        let (back, _) = bellcraft_format::load_bytes(&bytes).expect("load");
         assert_eq!(
-            figcraft_doc::anim::motion::audio_of(back.node(page).expect("page")),
-            figcraft_doc::anim::motion::audio_of(s.doc().expect("doc").node(page).expect("page"))
+            bellcraft_doc::anim::motion::audio_of(back.node(page).expect("page")),
+            bellcraft_doc::anim::motion::audio_of(s.doc().expect("doc").node(page).expect("page"))
         );
         assert_eq!(back.images.get(&source).and_then(|i| i.bytes()).as_deref(), Some(&wav));
 
@@ -1440,13 +1440,13 @@ mod tests {
         use base64::Engine as _;
         let mut s = Session::new();
         let page = s.page().expect("a page");
-        let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(500, 8000));
+        let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(500, 8000));
         let added = s.execute("motion.audio", &json!({"data": data, "start": 100})).expect("add");
         let source = added["source"].as_str().expect("source").to_string();
         let copy = s.execute("page.duplicate", &json!({"id": page.0})).expect("duplicate")["id"].clone();
-        let copy = figcraft_doc::NodeId(copy.as_u64().expect("id"));
+        let copy = bellcraft_doc::NodeId(copy.as_u64().expect("id"));
         let doc = s.doc().expect("doc");
-        let audio = |p| figcraft_doc::anim::motion::audio_of(doc.node(p).expect("page")).to_vec();
+        let audio = |p| bellcraft_doc::anim::motion::audio_of(doc.node(p).expect("page")).to_vec();
         assert_eq!(audio(copy), audio(page), "the copy has the same tracks");
 
         s.execute("motion.audioDelete", &json!({"id": added["id"], "page": page.0})).expect("delete");
@@ -1474,7 +1474,7 @@ mod tests {
         let page = s.page().expect("a page");
         let duration = |s: &Session| s.doc().expect("doc").timelines.get(&page).copied().unwrap_or_default().duration_ms;
         let before = duration(&s);
-        let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(before + 3000, 8000));
+        let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(before + 3000, 8000));
         let added = s.execute("motion.audio", &json!({"data": data})).expect("add");
         let end = |t: &serde_json::Value| {
             t["start_ms"].as_u64().unwrap_or(0) + t["trim_out_ms"].as_u64().unwrap_or(0) - t["trim_in_ms"].as_u64().unwrap_or(0)
@@ -1485,7 +1485,7 @@ mod tests {
         assert!(u64::from(duration(&s)) >= end(&moved), "a move past the end fits");
 
         let far = s.execute("motion.audioUpdate", &json!({"id": added["id"], "start": u32::MAX})).expect("move far");
-        let max = figcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
+        let max = bellcraft_doc::anim::motion::TimelineSettings::MAX_DURATION_MS;
         assert!(end(&far) <= u64::from(max) && duration(&s) == max, "kept within the longest timeline");
     }
 
@@ -1495,11 +1495,11 @@ mod tests {
         use base64::Engine as _;
         let mut s = Session::new();
         let page = s.page().expect("a page");
-        let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(500, 8000));
+        let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(500, 8000));
         assert_eq!(s.execute("motion.audio", &json!({"data": data})).expect("add")["id"], 0);
         let kept = |s: &Session| {
             let doc = s.doc().expect("doc");
-            (figcraft_doc::anim::motion::audio_of(doc.node(page).expect("page")).to_vec(), doc.images.len())
+            (bellcraft_doc::anim::motion::audio_of(doc.node(page).expect("page")).to_vec(), doc.images.len())
         };
         let before = kept(&s);
         for id in [json!(-1), json!(0.5), json!(1e12), json!(false), json!(true)] {
@@ -1510,9 +1510,9 @@ mod tests {
     }
 
     /// Two frames holding a "Card" that moves, widens and fades, and an "Extra" only the first has.
-    fn two_states() -> (Session, figcraft_doc::NodeId, figcraft_doc::NodeId, figcraft_doc::NodeId, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+    fn two_states() -> (Session, bellcraft_doc::NodeId, bellcraft_doc::NodeId, bellcraft_doc::NodeId, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
         let mut s = Session::new();
-        let mut make = |cmd: &str, p: serde_json::Value| figcraft_doc::NodeId(s.execute(cmd, &p).expect(cmd)["id"].as_u64().expect("id"));
+        let mut make = |cmd: &str, p: serde_json::Value| bellcraft_doc::NodeId(s.execute(cmd, &p).expect(cmd)["id"].as_u64().expect("id"));
         let a = make("frame.create", json!({"x": 0, "y": 0, "width": 400, "height": 300}));
         let b = make("frame.create", json!({"x": 500, "y": 0, "width": 400, "height": 300}));
         let card = make(
@@ -1529,7 +1529,7 @@ mod tests {
 
     #[test]
     fn two_states_key_only_what_differs_and_play_into_the_second() {
-        use figcraft_doc::anim::motion::{self, AnimProperty};
+        use bellcraft_doc::anim::motion::{self, AnimProperty};
         let (mut s, a, b, card, target, extra) = two_states();
         let page = s.page().expect("a page");
         let undo_depth = s.ds().expect("ds").history.undo.len();
@@ -1586,7 +1586,7 @@ mod tests {
         let out = s.execute("motion.fromStates", &json!({"from": a.0, "to": b.0, "time": 500})).expect("after the key");
         assert_eq!(out["keyedLayers"], json!([card.0]));
         let n = s.doc().expect("doc").node(card).expect("card");
-        let opacity = n.motion.track(figcraft_doc::anim::motion::AnimProperty::Opacity).expect("opacity");
+        let opacity = n.motion.track(bellcraft_doc::anim::motion::AnimProperty::Opacity).expect("opacity");
         assert_eq!(opacity.keys.iter().map(|k| k.time_ms).collect::<Vec<_>>(), [150, 500, 800]);
     }
 
@@ -1921,8 +1921,8 @@ mod tests {
 
     #[test]
     fn every_cycle_of_a_repeating_clip_plays_to_its_end() {
-        use figcraft_doc::anim::motion::{Clip, ClipKind, ClipMode, ClipRepeat, Ease, NodeMotion};
-        use figcraft_geom::Vec2;
+        use bellcraft_doc::anim::motion::{Clip, ClipKind, ClipMode, ClipRepeat, Ease, NodeMotion};
+        use bellcraft_geom::Vec2;
         let fade = Clip::new(ClipKind::Opacity, ClipMode::Custom).custom(Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0)).dur(400).ease(Ease::Linear);
         for (repeat, stops) in [(ClipRepeat::Times(2), ["39.9999", "40"]), (ClipRepeat::Infinite, ["79.9999", "80"])] {
             let (mut s, id) = card();
@@ -1965,13 +1965,13 @@ mod tests {
         }
         ease(&mut s, &id, "Rotation", json!({"CustomSpring": {"elasticity": 0.5, "mass": 2.0}}));
         let cid = s.execute("motion.clip", &json!({"ids": [id], "kind": "Position", "time": 100})).expect("clip")["clips"][0]["id"].clone();
-        let node = figcraft_doc::NodeId(id.as_u64().expect("id"));
+        let node = bellcraft_doc::NodeId(id.as_u64().expect("id"));
         let mut c = s.doc().expect("doc").node(node).expect("layer").motion.clips[0].clone();
-        (c.repeat, c.yoyo) = (figcraft_doc::anim::motion::ClipRepeat::Times(3), true);
+        (c.repeat, c.yoyo) = (bellcraft_doc::anim::motion::ClipRepeat::Times(3), true);
         s.execute("motion.clipUpdate", &json!({"node": id, "id": cid, "clip": c})).expect("clip update");
 
         let out = json_of(&mut s, json!({"format": "json"}));
-        assert_eq!(out["format"], "figcraft.motion");
+        assert_eq!(out["format"], "bellcraft.motion");
         assert!(out["version"].as_u64().is_some_and(|v| v >= 1));
         assert_eq!(out["timeline"]["duration_ms"], 1000);
         let layers = out["layers"].as_array().expect("layers");
@@ -2012,7 +2012,7 @@ mod tests {
         key(&mut s, &id, "Opacity", 400, json!({"Scalar": 1.0}));
         s.execute("motion.track", &json!({"node": id, "property": "Opacity", "visible": false})).expect("hide");
         let cid = s.execute("motion.clip", &json!({"ids": [id], "kind": "Scale"})).expect("clip")["clips"][0]["id"].clone();
-        let node = figcraft_doc::NodeId(id.as_u64().expect("id"));
+        let node = bellcraft_doc::NodeId(id.as_u64().expect("id"));
         let mut c = s.doc().expect("doc").node(node).expect("layer").motion.clips[0].clone();
         c.visible = false;
         s.execute("motion.clipUpdate", &json!({"node": id, "id": cid, "clip": c})).expect("hide clip");
@@ -2023,7 +2023,7 @@ mod tests {
         assert_eq!(track["keyframes"].as_array().map(Vec::len), Some(2), "a hidden track keeps its keyframes");
         assert_eq!((&l["clips"][0]["id"], l["clips"][0]["visible"].as_bool()), (&cid, Some(false)));
 
-        let dir = std::env::temp_dir().join(format!("figcraft-motion-json-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-motion-json-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("motion.json");
         let r = s.execute("motion.export", &json!({"format": "JSON", "path": path.to_string_lossy()})).expect("write");
@@ -2090,7 +2090,7 @@ mod tests {
         assert_eq!(first.get_pixel(50, 2), mid.get_pixel(50, 2), "what doesn't move stays");
 
         // Written to a file, it is the same GIF; a timeline that doesn't loop plays once.
-        let path = std::env::temp_dir().join(format!("figcraft-motion-export-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-motion-export-{}.gif", std::process::id()));
         let path = path.to_string_lossy().to_string();
         s.execute("motion.export", &json!({"path": path})).expect("to a file");
         let written = std::fs::read(&path).expect("written");
@@ -2130,7 +2130,7 @@ mod tests {
     fn every_frame_keeps_its_time_and_the_gif_ends_with_the_timeline() {
         for rate in [1, 10, 24, 30, 33, 40, 50] {
             for duration in [1000, 1010, 1100, 333, 2000, 17, 1] {
-                let count = figcraft_doc::anim::motion::TimelineSettings { duration_ms: duration, fps: rate, looping: false }.frame_count();
+                let count = bellcraft_doc::anim::motion::TimelineSettings { duration_ms: duration, fps: rate, looping: false }.frame_count();
                 let schedule = super::gif_schedule(duration, rate);
                 let at = format!("{rate} fps, {duration} ms: {schedule:?}");
                 // Every sample in order at its own time; only a last one too short to show may join the one before.
@@ -2289,7 +2289,7 @@ mod tests {
         s.execute("node.set", &json!({"ids": [hidden], "props": {"visible": false}})).expect("hide");
         let clipped = rect(&mut s);
         let cid = s.execute("motion.clip", &json!({"ids": [clipped], "kind": "Scale"})).expect("clip")["clips"][0]["id"].clone();
-        let node = figcraft_doc::NodeId(clipped.as_u64().expect("id"));
+        let node = bellcraft_doc::NodeId(clipped.as_u64().expect("id"));
         let mut c = s.doc().expect("doc").node(node).expect("layer").motion.clips[0].clone();
         c.visible = false;
         s.execute("motion.clipUpdate", &json!({"node": clipped, "id": cid, "clip": c})).expect("switch the clip off");

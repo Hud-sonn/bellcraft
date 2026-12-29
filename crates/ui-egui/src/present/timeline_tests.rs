@@ -1,8 +1,8 @@
 //! The Motion timeline played in the player: on the display copy, from when the screen shows, at
 //! the timeline's fps, looping or holding its end, and left behind on navigating away.
 
-use figcraft_doc::anim::motion::{AnimProperty, AnimValue, TimelineSettings};
-use figcraft_geom::Vec2 as GVec2;
+use bellcraft_doc::anim::motion::{AnimProperty, AnimValue, TimelineSettings};
+use bellcraft_geom::Vec2 as GVec2;
 
 use super::timeline::timeline_frame;
 use super::*;
@@ -87,7 +87,7 @@ fn every_round_of_a_loop_shows_the_same_frames_from_its_first() {
 
 #[test]
 fn a_detail_drawn_before_the_timelines_frame_is_not_shown() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let frame = id(&s.execute("node.create", &json!({"type": "frame", "width": 1440, "height": 9701})).unwrap());
     let card = id(&s.execute("node.create", &json!({"type": "rectangle", "parent": frame, "x": 0, "y": 100, "width": 300, "height": 200})).unwrap());
     for (time, x) in [(0, 0.0), (1000, 600.0)] {
@@ -103,8 +103,8 @@ fn a_detail_drawn_before_the_timelines_frame_is_not_shown() {
     let ctx = u.ctx.clone();
     let p = u.app.ui.present.as_mut().unwrap();
     assert!(p.detail_asked.is_none(), "no detail is rendered while the timeline plays");
-    let whole = figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0);
-    let view = figcraft_geom::Rect::new(0.0, 0.0, 1440.0, 860.0);
+    let whole = bellcraft_geom::Rect::new(0.0, 0.0, 1440.0, 9701.0);
+    let view = bellcraft_geom::Rect::new(0.0, 0.0, 1440.0, 860.0);
     let now = p.clock;
     let doc = p.display().unwrap();
     p.detail_texture(&ctx, &doc, frame, 2.0, whole, view, false, now);
@@ -212,8 +212,8 @@ fn an_animated_frame_keeps_its_size_within_the_devices_screen() {
 /// Presents a scrolling frame "A" growing from 700 to 1,000 tall over a second, holding a card
 /// that moves from y 600 to 900, on `device` (None: no device), held at its end.
 fn growing(device: Option<&str>) -> (Harness, NodeId, NodeId) {
-    let mut s = figcraft_engine::Session::new();
-    let ex = |s: &mut figcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
+    let mut s = bellcraft_engine::Session::new();
+    let ex = |s: &mut bellcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
     if let Some(device) = device {
         ex(&mut s, "proto.settings", json!({"device": device}));
     }
@@ -248,9 +248,9 @@ fn a_frame_growing_past_the_devices_screen_scrolls_to_its_animated_content() {
 
 /// A scrolling frame "A" (`width` wide) keyed from `from` to `to` over a second (`key`: "Width" or
 /// "Height"), holding "Card" 20 below its top, on `device` (None: no device).
-fn keyed(device: Option<&str>, width: f64, height: f64, key: &str, from: f64, to: f64) -> (figcraft_engine::Session, NodeId, NodeId) {
-    let mut s = figcraft_engine::Session::new();
-    let ex = |s: &mut figcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
+fn keyed(device: Option<&str>, width: f64, height: f64, key: &str, from: f64, to: f64) -> (bellcraft_engine::Session, NodeId, NodeId) {
+    let mut s = bellcraft_engine::Session::new();
+    let ex = |s: &mut bellcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
     if let Some(device) = device {
         ex(&mut s, "proto.settings", json!({"device": device}));
     }
@@ -344,7 +344,7 @@ fn preserve_scroll_at_fit_width_keeps_what_the_destinations_window_scrolls() {
     // No device, fixed layers: the window is each frame's screen. B is 1,400 wide in the file but
     // opens 400 wide, so at fit width its 700 units are taller than the 900 point window.
     let (mut s, b, _) = keyed(None, 1400.0, 700.0, "Width", 400.0, 1400.0);
-    let ex = |s: &mut figcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
+    let ex = |s: &mut bellcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
     let a = id(&ex(&mut s, "frame.create", json!({"x": 2000, "y": 0, "width": 1400, "height": 2000, "name": "Long"})));
     ex(&mut s, "node.set", json!({"id": a, "props": {"overflow": "vertical"}}));
     for parent in [a, b] {
@@ -397,7 +397,7 @@ fn fit_keeps_a_growing_frame_in_the_window() {
 
 #[test]
 fn animated_text_is_laid_out_as_on_the_canvas() {
-    let mut s = figcraft_engine::Session::new();
+    let mut s = bellcraft_engine::Session::new();
     let page = s.page().unwrap();
     let a = id(&s.execute("frame.create", &json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "A"})).unwrap());
     let text = id(&s.execute("text.create", &json!({"text": "Hello", "x": 10, "y": 10, "parent": a, "props": {"fontSize": 12}})).unwrap());
@@ -411,15 +411,15 @@ fn animated_text_is_laid_out_as_on_the_canvas() {
     let start = size(&p.display().unwrap());
     p.clock = 0.5;
     let half = size(&p.display().unwrap());
-    let canvas = figcraft_doc::anim::motion::evaluate_measured(&doc, page, 500.0, &figcraft_engine::cmd::animation::LaidOutText);
+    let canvas = bellcraft_doc::anim::motion::evaluate_measured(&doc, page, 500.0, &bellcraft_engine::cmd::animation::LaidOutText);
     assert_eq!(half, size(&canvas), "the box the canvas shows at 500 ms");
     assert!(half.1 > start.1, "the auto-size box grows with the font: {start:?} → {half:?}");
 }
 
 #[test]
 fn presenting_plays_the_timeline_frame_by_frame() {
-    let mut s = figcraft_engine::Session::new();
-    let ex = |s: &mut figcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
+    let mut s = bellcraft_engine::Session::new();
+    let ex = |s: &mut bellcraft_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
     let a = id(&ex(&mut s, "frame.create", json!({"x": 0, "y": 0, "width": 300, "height": 400, "name": "A"})));
     let card = id(&ex(&mut s, "shape.rectangle", json!({"x": 0, "y": 20, "width": 50, "height": 50, "parent": a})));
     ex(&mut s, "motion.keyframe", json!({"ids": [card], "property": "Opacity", "time": 0, "value": {"Scalar": 1.0}}));

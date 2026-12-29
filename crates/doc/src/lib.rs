@@ -1,4 +1,4 @@
-//! The FigCraft document model.
+//! The BellCraft document model.
 //!
 //! A [`Document`] holds pages; each page is the root of a tree of [`Node`]s (frames, groups, shapes,
 //! text, components, instances…). Nodes are stored by id in a map of `Arc`s, so cloning a document
@@ -57,8 +57,8 @@ pub use colors::*;
 pub use comments::*;
 pub use design_review::{DesignPreset, DesignReview, GRID_MAX, GRID_MIN, MAX_BRAND_COLORS, MAX_DISABLED, MAX_RADII};
 pub use facilitation::*;
-pub use figcraft_color as color;
-pub use figcraft_geom as geom;
+pub use bellcraft_color as color;
+pub use bellcraft_geom as geom;
 pub use font_record::FontRecord;
 pub use handoff::*;
 pub use image_data::{ImageData, ImageLoader};
@@ -76,8 +76,8 @@ pub use text::*;
 pub use vector::*;
 pub use vector_faces::Face;
 
-use figcraft_color::{Color, ColorProfile};
-use figcraft_geom::{Affine, Point, Rect};
+use bellcraft_color::{Color, ColorProfile};
+use bellcraft_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -91,7 +91,7 @@ struct Walk<'a> {
 }
 
 /// Deepest descendant [`Document::world_render_bounds`] follows: as deep as the renderer draws
-/// (`figcraft_render::MAX_EXPORT_DEPTH`), so a crafted chain can't overflow the stack (#1062).
+/// (`bellcraft_render::MAX_EXPORT_DEPTH`), so a crafted chain can't overflow the stack (#1062).
 const MAX_RENDER_DEPTH: usize = 256;
 
 /// Stable node identifier, unique within a document.
@@ -100,8 +100,8 @@ const MAX_RENDER_DEPTH: usize = 256;
 pub struct NodeId(pub u64);
 
 impl NodeId {
-    /// What a layer's link starts with: `figcraft://node/<id>`.
-    pub const LINK_PREFIX: &str = "figcraft://node/";
+    /// What a layer's link starts with: `bellcraft://node/<id>`.
+    pub const LINK_PREFIX: &str = "bellcraft://node/";
 
     /// The layer's link, as Copy link to selection copies it: an agent given it can pass it
     /// wherever a layer id goes, and read it as a resource.
@@ -119,7 +119,7 @@ impl std::fmt::Display for NodeId {
 impl std::str::FromStr for NodeId {
     type Err = std::num::ParseIntError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Accept "12", the "0:12" form other tools write and a layer's link ("figcraft://node/12").
+        // Accept "12", the "0:12" form other tools write and a layer's link ("bellcraft://node/12").
         let t = s.trim();
         let t = t.strip_prefix(Self::LINK_PREFIX).unwrap_or(t);
         let t = t.rsplit(':').next().unwrap_or(t);
@@ -925,7 +925,7 @@ impl Document {
         if n.is_page() {
             return self.page_content_bounds(id);
         }
-        Some(figcraft_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
+        Some(bellcraft_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
     }
 
     /// Bounds of everything painted by a node, effects and strokes included (page coordinates):
@@ -1081,7 +1081,7 @@ impl Document {
     }
 
     /// Drop the Figma identity (see [`Node::drop_figma_identity`]) from `root` and every layer under
-    /// it. For copies FigCraft makes of layers.
+    /// it. For copies BellCraft makes of layers.
     pub fn drop_figma_identity_in(&mut self, root: NodeId) {
         for i in self.subtree(root) {
             if self.node(i).is_some_and(Node::has_figma_identity)
@@ -1133,7 +1133,7 @@ impl Document {
     /// the mapped token instead of a fresh one (a mapped [`NodeGuid::ZERO`] stays zero); copies
     /// of unmapped layers mint fresh tokens as usual. For rewriting the same layers in place
     /// under the same ids — a library component refreshed from a newer library version (see
-    /// `figcraft_engine::library::import`): a layer that reuses its local id keeps the token
+    /// `bellcraft_engine::library::import`): a layer that reuses its local id keeps the token
     /// readers already hold for it, while a genuinely new layer still mints its own. Callers
     /// keep at most one copy of each source layer in the document, which is what makes keeping
     /// a token sound.
@@ -1196,8 +1196,8 @@ impl Document {
                 b.remap(map);
             }
             // A pattern tiling a layer of the copy tiles the copy's layer.
-            let remap = |p: &mut figcraft_color::Paint| {
-                if let figcraft_color::PaintKind::Pattern(pt) = &mut p.kind
+            let remap = |p: &mut bellcraft_color::Paint| {
+                if let bellcraft_color::PaintKind::Pattern(pt) = &mut p.kind
                     && let Some(m) = map.get(&NodeId(pt.source))
                 {
                     pt.source = m.0;
@@ -1206,7 +1206,7 @@ impl Document {
             c.fills.iter_mut().chain(c.strokes.iter_mut()).for_each(remap);
             // A vector's regions and a text's styles are shared with the layer copied: only
             // written (and so unshared) when one of their paints tiles a copied layer.
-            if c.own_paints().any(|p| matches!(&p.kind, figcraft_color::PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source)))) {
+            if c.own_paints().any(|p| matches!(&p.kind, bellcraft_color::PaintKind::Pattern(pt) if map.contains_key(&NodeId(pt.source)))) {
                 match &mut c.kind {
                     NodeKind::Vector { network } => network.regions.iter_mut().filter_map(|r| r.fills.as_mut()).flatten().for_each(remap),
                     NodeKind::Text(t) => t.each_style(|s| s.fills.iter_mut().flatten().for_each(remap)),

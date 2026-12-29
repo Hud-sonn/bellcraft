@@ -2,14 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use figcraft_color::{Color, ColorStop, ImageFilters, ImageRendition, ImageScaleMode, Paint, PaintKind, PatternPaint, VideoPlayback};
-use figcraft_doc::{
+use bellcraft_color::{Color, ColorStop, ImageFilters, ImageRendition, ImageScaleMode, Paint, PaintKind, PatternPaint, VideoPlayback};
+use bellcraft_doc::{
     AutoLayout, Brush, ChildLayout, DecorationStyle, DevStatus, Document, DynamicStroke, Effect, GridTrack, LayoutMode, LetterSpacing, LineHeight,
     ListStyle, MAX_LIST_INDENT, MaskType, Node, NodeId, NodeKind, Repeat, Sizing, StrokeCap, StrokeProps, TextAlignV, TextAutoResize, TextCase,
     TextData, TextDecoration, TextPosition, WidthPoint, WidthPreset, WidthProfile, style_weight, valid_axis_tag, valid_feature_tag,
 };
-use figcraft_geom::{Affine, Point};
-use figcraft_layout::Placement;
+use bellcraft_geom::{Affine, Point};
+use bellcraft_layout::Placement;
 use serde_json::{Map, Value, json};
 
 use crate::params::{bool_of, color_of, f64_of, fraction_of, get, paints_of};
@@ -196,7 +196,7 @@ fn paint_problem(key: &str, v: &Value) -> Option<String> {
     let example = match norm.get("type").and_then(Value::as_str) {
         Some("solid") => Paint::solid(Color::BLACK),
         // `fooGradient` reads as a gradient of kind `foo`: the type given is what is wrong.
-        Some("gradient") if given.get("kind").is_some() || serde_json::from_value::<figcraft_color::GradientKind>(norm["kind"].clone()).is_ok() => {
+        Some("gradient") if given.get("kind").is_some() || serde_json::from_value::<bellcraft_color::GradientKind>(norm["kind"].clone()).is_ok() => {
             crate::params::paint_of(&serde_json::from_str(GRADIENT_EXAMPLE).ok()?)?
         }
         Some("image") => {
@@ -234,7 +234,7 @@ fn paint_problem(key: &str, v: &Value) -> Option<String> {
         }
         Some(Value::Array(stops)) => {
             if let Some((j, stop)) =
-                stops.iter().enumerate().find(|(_, s)| serde_json::from_value::<figcraft_color::ColorStop>((*s).clone()).is_err())
+                stops.iter().enumerate().find(|(_, s)| serde_json::from_value::<bellcraft_color::ColorStop>((*s).clone()).is_err())
             {
                 let at = format!("{at}.stops[{j}]");
                 let like = ColorStop { position: 0.5, color: Color::new(1.0, 0.0, 0.0, 1.0) };
@@ -306,7 +306,7 @@ fn bad_key<T: serde::de::DeserializeOwned + serde::Serialize>(
         // A field `example` leaves out (unset, or at a default it doesn't write) takes the first of these that reads.
         // The six numbers are an image's tile transform (the identity), `{seed, origin}` a grain's anchor.
         let stand_ins = || {
-            let matrix = json!(figcraft_color::IDENTITY6);
+            let matrix = json!(bellcraft_color::IDENTITY6);
             [json!(1.0), json!(true), json!([0.0, 0.0]), matrix, json!({"seed": 0, "origin": [0.0, 0.0]}), json!(Color::BLACK), json!("text")]
                 .into_iter()
                 .find(|s| reads(s))
@@ -451,7 +451,7 @@ pub fn brush_of(v: &Value) -> Option<Option<Brush>> {
         Value::Object(_) => serde_json::from_value::<Brush>(snake(v)).ok()?,
         _ => return None,
     };
-    figcraft_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
+    bellcraft_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
 }
 
 pub(crate) const DYNAMIC_HELP: &str = "dynamicStroke: {frequency? (turns per 100 px of path, 0.1-100), wiggle? (how far the line strays, px, 0-100; 0 turns it off), smoothing? (0-1: sharp to round turns)} (keys left out keep the layer's values, else the defaults), true (the defaults), or null/false (follows the path)";
@@ -749,7 +749,7 @@ fn fills_available_space(doc: &Document, id: NodeId, is_w: bool) -> bool {
     {
         return false;
     }
-    let (pt, pr, pb, pl) = figcraft_layout::insets(parent, l);
+    let (pt, pr, pb, pl) = bellcraft_layout::insets(parent, l);
     let available = if is_w { parent.width - pl - pr } else { parent.height - pt - pb };
     let size = if is_w { n.width } else { n.height };
     available > 0.0 && (size - available).abs() < 0.01
@@ -826,7 +826,7 @@ fn apply_geometry(
         "rotation" => {
             let deg = f64_of(v).ok_or_else(|| bad(cmd, "`rotation` must be degrees"))?;
             let n = doc.get_mut(id)?;
-            n.transform = figcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
+            n.transform = bellcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
         }
         "absoluteRotation" => {
             let deg = f64_of(v).ok_or_else(|| bad(cmd, "`absoluteRotation` must be degrees"))?;
@@ -837,16 +837,16 @@ fn apply_geometry(
                 let n = doc.get(id)?;
                 (n.width, n.height)
             };
-            let world = figcraft_geom::set_rotation_about_center(doc.world_transform(id), w, h, deg);
+            let world = bellcraft_geom::set_rotation_about_center(doc.world_transform(id), w, h, deg);
             let parent = doc.get(id)?.parent;
-            let pw = parent.map(|p| doc.world_transform(p)).unwrap_or(figcraft_geom::Affine::IDENTITY);
+            let pw = parent.map(|p| doc.world_transform(p)).unwrap_or(bellcraft_geom::Affine::IDENTITY);
             let local = pw.inverse() * world;
             if local.as_coeffs().iter().all(|c| c.is_finite()) {
                 doc.get_mut(id)?.transform = local;
             } else {
                 // A degenerate parent can't be inverted: turn the local angle instead.
                 let n = doc.get_mut(id)?;
-                n.transform = figcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
+                n.transform = bellcraft_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
             }
         }
         _ => return Ok(false),
@@ -875,7 +875,7 @@ fn apply_look(cmd: &str, doc: &mut Document, id: NodeId, k: &str, v: &Value) -> 
             doc.get_mut(id)?.opacity = o.clamp(0.0, 1.0) as f32;
         }
         "blend" | "blendMode" => {
-            let b = v.as_str().and_then(figcraft_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
+            let b = v.as_str().and_then(bellcraft_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
             doc.get_mut(id)?.blend = b;
         }
         "fills" => set_paints(doc.get_mut(id)?, true, paints_from(cmd, "fills", v)?),
@@ -1242,8 +1242,8 @@ fn apply_meta(cmd: &str, doc: &mut Document, id: NodeId, k: &str, v: &Value) -> 
 
 /// Export settings as `exports` sets them. A PDF's `outputIntent` turns `cmyk` on, as in
 /// `export.add`; with `cmyk: false` beside it the setting is refused.
-fn exports_of(cmd: &str, v: &Value) -> Result<Vec<figcraft_doc::ExportSetting>> {
-    let mut exports: Vec<figcraft_doc::ExportSetting> = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("exports: {e}")))?;
+fn exports_of(cmd: &str, v: &Value) -> Result<Vec<bellcraft_doc::ExportSetting>> {
+    let mut exports: Vec<bellcraft_doc::ExportSetting> = serde_json::from_value(snake(v)).map_err(|e| bad(cmd, format!("exports: {e}")))?;
     for (setting, raw) in exports.iter_mut().zip(v.as_array().into_iter().flatten()) {
         if !setting.print.output_intent {
             continue;
@@ -1322,7 +1322,7 @@ fn apply_text(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Val
             }
         }
         "textDirection" | "direction" => {
-            let d: figcraft_doc::TextDirection = enum_of(v).ok_or_else(|| bad(cmd, "textDirection: auto|ltr|rtl"))?;
+            let d: bellcraft_doc::TextDirection = enum_of(v).ok_or_else(|| bad(cmd, "textDirection: auto|ltr|rtl"))?;
             let t = text_mut(cmd, doc.get_mut(id)?)?;
             let (start, end) = range_of(props, t.char_count());
             t.set_para_lists(start, end, |p| p.direction = d);
@@ -1335,7 +1335,7 @@ fn apply_text(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Val
         }
         "leadingTrim" => text_mut(cmd, doc.get_mut(id)?)?.leading_trim = enum_of(v).ok_or_else(|| bad(cmd, "leadingTrim: none|capHeight"))?,
         "wrapStyle" | "textWrap" => {
-            let w: figcraft_doc::WrapStyle = enum_of(v).ok_or_else(|| bad(cmd, "wrapStyle: auto|balance|pretty"))?;
+            let w: bellcraft_doc::WrapStyle = enum_of(v).ok_or_else(|| bad(cmd, "wrapStyle: auto|balance|pretty"))?;
             let t = text_mut(cmd, doc.get_mut(id)?)?;
             if props.contains_key("start") || props.contains_key("end") {
                 let (start, end) = range_of(props, t.char_count());
@@ -1417,7 +1417,7 @@ fn apply_shape(cmd: &str, doc: &mut Document, id: NodeId, k: &str, v: &Value) ->
             if !matches!(n.kind, NodeKind::Component { .. } | NodeKind::ComponentSet { .. }) {
                 return Err(bad(cmd, "docsUrl applies to components"));
             }
-            n.docs_url = (!url.is_empty()).then(|| figcraft_doc::Shared::new(url));
+            n.docs_url = (!url.is_empty()).then(|| bellcraft_doc::Shared::new(url));
         }
         "pluginData" => {
             let n = doc.get_mut(id)?;
@@ -1654,7 +1654,7 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
         "fontFamily" => {
             let fam = string_val(v).ok_or_else(|| bad(cmd, "`fontFamily` must be a string"))?;
             // Keep the style if the new family has it, else the nearest.
-            let styles = figcraft_text::family_styles(&fam);
+            let styles = bellcraft_text::family_styles(&fam);
             t.restyle(start, end, |s| {
                 s.font_family = fam.clone();
                 if !styles.is_empty() && !styles.contains(&s.font_style) {
@@ -1822,12 +1822,12 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     // current size. Across the flow the parent keeps hugging and the child takes the line's size
     // (the largest sibling that doesn't fill); the parent becomes fixed only when no such sibling
     // is left. (The other way round, a parent that starts to hug fixes the children that filled it
-    // along the flow: see `figcraft_layout::coherent_sizing`, applied after every edit.)
+    // along the flow: see `bellcraft_layout::coherent_sizing`, applied after every edit.)
     if s == Sizing::Fill
         && let Some(p) = parent
     {
         let pn = doc.get(p)?;
-        if figcraft_layout::wrapping_row_hugs_across(pn, horizontal) {
+        if bellcraft_layout::wrapping_row_hugs_across(pn, horizontal) {
             return Err(bad(cmd, "Fill container across a wrapping row is not offered"));
         }
         let along = match pn.layout.as_ref().map(|al| al.mode) {
@@ -1835,7 +1835,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
             Some(LayoutMode::Vertical) => !horizontal,
             _ => true,
         };
-        let others_fill = figcraft_layout::flow_children(doc, p)
+        let others_fill = bellcraft_layout::flow_children(doc, p)
             .into_iter()
             .filter(|c| *c != id)
             .all(|c| doc.node(c).is_some_and(|c| (if horizontal { c.child_layout.sizing_h } else { c.child_layout.sizing_v }) == Sizing::Fill));
@@ -1855,7 +1855,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     }
     // Start from the sizing the layer has in effect (an auto-width text hugs both axes), so the
     // other axis keeps its meaning: an auto-width text set to fill its width wraps (auto height).
-    figcraft_layout::coherent_sizing(doc, id);
+    bellcraft_layout::coherent_sizing(doc, id);
     let n = doc.get_mut(id)?;
     if horizontal {
         n.child_layout.sizing_h = s;
@@ -1963,21 +1963,21 @@ fn resize_node_except(doc: &mut Document, id: NodeId, w: f64, h: f64, explicit: 
         doc.subtree(id)
             .into_iter()
             .filter(|c| *c != id)
-            .filter_map(|c| doc.node(c).filter(|k| matches!(k.board, Some(figcraft_doc::BoardItem::Shape { .. }))).map(|k| (c, (k.width, k.height))))
+            .filter_map(|c| doc.node(c).filter(|k| matches!(k.board, Some(bellcraft_doc::BoardItem::Shape { .. }))).map(|k| (c, (k.width, k.height))))
             .collect()
     } else {
         Vec::new()
     };
-    figcraft_layout::set_size(doc, id, w, h);
+    bellcraft_layout::set_size(doc, id, w, h);
     if section {
         // Sections have no constraints: what's in them stays as it is.
     } else if group {
         let kx = if ow > 1e-9 { w / ow } else { 1.0 };
         let ky = if oh > 1e-9 { h / oh } else { 1.0 };
-        figcraft_layout::scale_group_children(doc, id, kx, ky);
+        bellcraft_layout::scale_group_children(doc, id, kx, ky);
     } else {
         // In an auto layout frame this moves only the children that ignore auto layout.
-        figcraft_layout::apply_constraints_except(doc, id, ow, oh, explicit);
+        bellcraft_layout::apply_constraints_except(doc, id, ow, oh, explicit);
     }
     give_size(doc, id, (ow, oh), (w, h));
     for (c, old) in inner {
@@ -2000,8 +2000,8 @@ pub fn give_size(doc: &mut Document, id: NodeId, old: (f64, f64), new: (f64, f64
 /// A board shape given its height on purpose (resized, or its height set even to what it is)
 /// keeps that height as the one it was given: it shrinks back to it, never below.
 pub fn give_height(doc: &mut Document, id: NodeId) {
-    let Some(h) = doc.node(id).filter(|n| matches!(n.board, Some(figcraft_doc::BoardItem::Shape { .. }))).map(|n| n.height) else { return };
-    if let Some(figcraft_doc::BoardItem::Shape { fit, .. }) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
+    let Some(h) = doc.node(id).filter(|n| matches!(n.board, Some(bellcraft_doc::BoardItem::Shape { .. }))).map(|n| n.height) else { return };
+    if let Some(bellcraft_doc::BoardItem::Shape { fit, .. }) = doc.node_mut(id).and_then(|n| n.board.as_mut()) {
         fit.set_height = Some(h);
         fit.given = true;
     }
@@ -2017,7 +2017,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
         "type": n.kind.type_name(),
         "x": c[4], "y": c[5],
         "width": n.width, "height": n.height,
-        "rotation": figcraft_geom::round_to(figcraft_geom::rotation_degrees(n.transform), 3),
+        "rotation": bellcraft_geom::round_to(bellcraft_geom::rotation_degrees(n.transform), 3),
         "visible": n.visible, "locked": n.locked,
         "opacity": n.opacity, "blend": n.blend,
     });

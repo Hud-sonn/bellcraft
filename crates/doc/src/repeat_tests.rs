@@ -1,6 +1,6 @@
 //! Repeats: which ones are drawn inside other repeats, hit testing their copies, and applying them.
 
-use figcraft_geom::Point;
+use bellcraft_geom::Point;
 
 use crate::{Document, MAX_REPEAT_LOAD, NodeId, NodeKind, Repeat, RepeatKind, each_repeat};
 
@@ -16,7 +16,7 @@ fn nested(count: u32, levels: usize) -> (Document, Vec<NodeId>, NodeId) {
         groups.push(parent);
     }
     let rect = d.create(parent, NodeKind::Rectangle, "R", 0.0, 0.0, 10.0, 10.0).unwrap();
-    d.get_mut(rect).unwrap().fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    d.get_mut(rect).unwrap().fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     (d, groups, rect)
 }
 
@@ -70,7 +70,7 @@ fn the_layers_under_a_point_come_from_every_copy_that_covers_it() {
     let inner = d.create(g, NodeKind::Group, "S", 0.0, 0.0, 30.0, 10.0).unwrap();
     let [a, b] = [0.0, 20.0].map(|x| {
         let r = d.create(inner, NodeKind::Rectangle, "R", x, 0.0, 10.0, 10.0).unwrap();
-        d.get_mut(r).unwrap().fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+        d.get_mut(r).unwrap().fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
         r
     });
     let listed: Vec<NodeId> = crate::geometry::layers_at(&d, page, Point::new(25.0, 5.0), 0.0, None).into_iter().map(|(i, _)| i).collect();
@@ -160,8 +160,8 @@ fn oversized(d: &mut Document, parent: NodeId) -> NodeId {
 }
 
 /// A pattern paint tiling `source`.
-fn pattern(source: NodeId, visible: bool) -> figcraft_color::Paint {
-    figcraft_color::Paint { visible, ..figcraft_color::Paint::pattern(source.0) }
+fn pattern(source: NodeId, visible: bool) -> bellcraft_color::Paint {
+    bellcraft_color::Paint { visible, ..bellcraft_color::Paint::pattern(source.0) }
 }
 
 /// An export expands the repeats it draws, and only those: hidden layers and switched-off pattern
@@ -312,7 +312,7 @@ fn a_transparent_boolean_operand_stays_in_the_export_copy() {
 fn a_masked_layer_is_picked_through_every_copy_of_its_mask() {
     let mut d = Document::new("repeated mask");
     let page = d.first_page().unwrap();
-    let black = || vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    let black = || vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     // Mask copies at 0..10, 20..30 and 40..50; the masked bar spans them all.
     let mask = d.create(page, NodeKind::Group, "Mask", 0.0, 0.0, 10.0, 10.0).unwrap();
     let dot = d.create(mask, NodeKind::Rectangle, "Dot", 0.0, 0.0, 10.0, 10.0).unwrap();
@@ -372,7 +372,7 @@ fn an_outline_only_layers_pattern_is_not_followed() {
 fn a_masked_layer_is_picked_through_a_transparent_layer_of_a_repeated_vector_mask() {
     let mut d = Document::new("repeated vector mask");
     let page = d.first_page().unwrap();
-    let black = || vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    let black = || vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     // Mask copies at 0..20, 30..50 and 60..80, each solid on its left half and clear on its right.
     let mask = d.create(page, NodeKind::Group, "Mask", 0.0, 0.0, 20.0, 10.0).unwrap();
     for (x, opacity) in [(0.0, 1.0), (10.0, 0.0)] {
@@ -395,7 +395,7 @@ fn a_masked_layer_is_picked_through_a_transparent_layer_of_a_repeated_vector_mas
     let right = d.node(mask).unwrap().children[1];
     let n = d.get_mut(right).unwrap();
     n.opacity = 1.0;
-    n.fills = vec![figcraft_color::Paint { opacity: 0.0, ..figcraft_color::Paint::image("img", figcraft_color::ImageScaleMode::Fill) }];
+    n.fills = vec![bellcraft_color::Paint { opacity: 0.0, ..bellcraft_color::Paint::image("img", bellcraft_color::ImageScaleMode::Fill) }];
     assert_eq!(d.hit_test(page, at, 0.0, None), Some(bar), "through the image's shape in the second copy");
     assert!(crate::geometry::layers_at(&d, page, at, 0.0, None).iter().any(|(i, _)| *i == bar));
     assert_eq!(d.hit_test(page, Point::new(55.0, 5.0), 0.0, None), None, "in the gap");
@@ -473,7 +473,7 @@ fn a_masked_layer_is_picked_through_an_empty_frame_of_a_repeated_vector_mask() {
     (m.is_mask, m.mask_type) = (true, crate::MaskType::Vector);
     m.repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 3, offset: 10.0 }));
     let bar = d.create(page, NodeKind::Rectangle, "Bar", 0.0, 0.0, 50.0, 10.0).unwrap();
-    d.get_mut(bar).unwrap().fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    d.get_mut(bar).unwrap().fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     let at = Point::new(45.0, 5.0);
     assert_eq!(d.hit_test(page, at, 0.0, None), Some(bar), "through the third copy");
     assert!(crate::geometry::layers_at(&d, page, at, 0.0, None).iter().any(|(i, _)| *i == bar));
@@ -488,17 +488,17 @@ fn a_vector_mask_region_without_a_shown_paint_lets_nothing_through() {
     let mut d = Document::new("unpainted region");
     let page = d.first_page().unwrap();
     let mask = d.create(page, NodeKind::Group, "Mask", 0.0, 0.0, 10.0, 10.0).unwrap();
-    let square = figcraft_geom::rounded_rect(10.0, 10.0, [0.0; 4], 0.0);
+    let square = bellcraft_geom::rounded_rect(10.0, 10.0, [0.0; 4], 0.0);
     let mut network = crate::VectorNetwork::from_path(&square);
     for r in &mut network.regions {
-        r.fills = Some(vec![figcraft_color::Paint { visible: false, ..figcraft_color::Paint::solid(figcraft_color::Color::BLACK) }]);
+        r.fills = Some(vec![bellcraft_color::Paint { visible: false, ..bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK) }]);
     }
     d.create(mask, NodeKind::Vector { network: network.into() }, "Shape", 0.0, 0.0, 10.0, 10.0).unwrap();
     let m = d.get_mut(mask).unwrap();
     (m.is_mask, m.mask_type) = (true, crate::MaskType::Vector);
     m.repeat = Some(Box::new(Repeat { kind: RepeatKind::Horizontal, count: 2, offset: 10.0 }));
     let bar = d.create(page, NodeKind::Rectangle, "Bar", 0.0, 0.0, 30.0, 10.0).unwrap();
-    d.get_mut(bar).unwrap().fills = vec![figcraft_color::Paint::solid(figcraft_color::Color::BLACK)];
+    d.get_mut(bar).unwrap().fills = vec![bellcraft_color::Paint::solid(bellcraft_color::Color::BLACK)];
     assert_ne!(d.hit_test(page, Point::new(25.0, 5.0), 0.0, None), Some(bar));
 }
 
@@ -540,7 +540,7 @@ fn applied_copies_of_a_text_tile_the_copy_of_their_source() {
             .unwrap()
             .own_paints()
             .filter_map(|p| match &p.kind {
-                figcraft_color::PaintKind::Pattern(pt) => Some(pt.source),
+                bellcraft_color::PaintKind::Pattern(pt) => Some(pt.source),
                 _ => None,
             })
             .collect();

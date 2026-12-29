@@ -9,7 +9,7 @@
 //! `shape.rectangle` call (the host denies `command.batch` to plugins); the host wraps
 //! the whole run in one undo step, so the ring still lands — or rolls back — as one.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
 
 /// Orbit parameters (defaults mirror a 466px dial: ticks at r204, batons at r178).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -262,7 +262,7 @@ entry!(run);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use figcraft_plugin_sdk::json;
+    use bellcraft_plugin_sdk::json;
 
     /// Fake host modelling the real one's refusals (`DENIED` in the engine): `command.batch`
     /// is denied to plugins outright, so any regression to batching fails here first.

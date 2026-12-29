@@ -9,9 +9,9 @@ import sys
 
 
 def package_site(site: Path, limit: int) -> None:
-    modules = list(site.glob("figcraft-web-*_bg.wasm"))
+    modules = list(site.glob("bellcraft-web-*_bg.wasm"))
     if len(modules) != 1:
-        raise ValueError(f"expected one FigCraft wasm module in {site}, found {len(modules)}")
+        raise ValueError(f"expected one BellCraft wasm module in {site}, found {len(modules)}")
     wasm = modules[0]
     index = site / "index.html"
     html = index.read_text(encoding="utf-8")
@@ -26,7 +26,7 @@ def package_site(site: Path, limit: int) -> None:
     payload = gzip.compress(wasm.read_bytes(), compresslevel=9, mtime=0)
     digest = hashlib.sha384(payload)
     integrity = "sha384-" + base64.b64encode(digest.digest()).decode("ascii")
-    packed = site / f"figcraft-web-{digest.hexdigest()[:16]}_bg.wasm.bin"
+    packed = site / f"bellcraft-web-{digest.hexdigest()[:16]}_bg.wasm.bin"
     href = f"./{packed.name}"
     link = f'<link rel="preload" href="{href}" crossorigin="anonymous" integrity="{integrity}" as="fetch">'
     # Keep Trunk's bindings and startup event. Give wasm-bindgen a streaming Response

@@ -5,7 +5,7 @@
 //! never saved, and goes nowhere but its server.
 
 use egui::{Id, Ui};
-use figcraft_engine::live::with_key;
+use bellcraft_engine::live::with_key;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -91,7 +91,7 @@ pub fn dialog(app: &mut FigApp, ctx: &egui::Context) {
 /// Only the metadata the server supplied. In particular a missing date is not 1970.
 fn removal_details(f: &Value) -> Vec<String> {
     use crate::i18n::trf;
-    use figcraft_engine::live::utc_date;
+    use bellcraft_engine::live::utc_date;
     let mut details = Vec::new();
     if let Some(created) = f["created"].as_u64() {
         details.push(trf("Created {when}", &[("when", &utc_date(created))]));
@@ -205,7 +205,7 @@ fn row(ui: &mut Ui, t: &Tokens, f: &Value) -> Option<(String, String)> {
 pub fn inspect(app: &FigApp) -> Value {
     app.ui.online.server_files.as_ref().map_or(Value::Null, |w| {
         let mut state = json!({
-            "server": figcraft_engine::online::server_host(&w.server),
+            "server": bellcraft_engine::online::server_host(&w.server),
             "hasKey": !w.key.trim().is_empty(),
             "files": w.files.as_ref().map(|f| f.iter().map(|f| json!({"file": f["file"], "name": f["name"]})).collect::<Vec<_>>()),
             "asking": app.session.waiting_for(LIST),

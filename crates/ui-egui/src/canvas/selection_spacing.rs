@@ -2,9 +2,9 @@
 use std::sync::Arc;
 
 use egui::{CursorIcon, Id, Pos2, Rect, Stroke, Ui, vec2};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::selection_reorder::ReorderLayout;
-use figcraft_engine::selection_spacing::{Gap, SelectionSpacing, gaps, selection_spacing};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::selection_reorder::ReorderLayout;
+use bellcraft_engine::selection_spacing::{Gap, SelectionSpacing, gaps, selection_spacing};
 use serde_json::json;
 
 use crate::FigApp;
@@ -68,7 +68,7 @@ fn drag_id() -> Id {
 /// The reorder ring of a layer with world bounds `b`: its centre on screen and hit radius. The
 /// radius is 8 px, at most a quarter of the layer's smaller side on screen, so most of a small
 /// layer still drags the selection; a layer under 16 px on screen has no ring.
-fn ring(app: &FigApp, b: figcraft_geom::Rect) -> Option<(Pos2, f32)> {
+fn ring(app: &FigApp, b: bellcraft_geom::Rect) -> Option<(Pos2, f32)> {
     let zoom = app.session.ds().map_or(1.0, |d| d.view.zoom);
     let side = ((b.x1 - b.x0).min(b.y1 - b.y0) * zoom) as f32;
     (side >= 16.0).then(|| (app.to_screen((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5), (side / 4.0).min(8.0)))
@@ -258,7 +258,7 @@ fn gap_layout(app: &FigApp, ctx: &egui::Context, vertical: bool) -> Arc<Vec<Gap>
     out
 }
 
-fn bounds(doc: &Document, ids: &[NodeId]) -> Option<figcraft_geom::Rect> {
+fn bounds(doc: &Document, ids: &[NodeId]) -> Option<bellcraft_geom::Rect> {
     ids.iter().filter_map(|id| doc.world_bounds(*id)).reduce(|a, b| a.union(b))
 }
 
@@ -304,7 +304,7 @@ fn even(app: &FigApp, ctx: &egui::Context, vertical: bool) -> Option<f64> {
 fn available(app: &FigApp) -> bool {
     app.ui.right_tab == crate::RightTab::Design
         && app.ui.picker.is_none()
-        && app.session.tool.tool == figcraft_engine::ToolId::Move
+        && app.session.tool.tool == bellcraft_engine::ToolId::Move
         && !app.session.tool.busy()
         && app.session.ds().is_ok_and(|d| d.text_edit.is_none() && d.vector_edit.is_none())
 }
@@ -312,7 +312,7 @@ fn available(app: &FigApp) -> bool {
 pub fn cancel(app: &mut FigApp, ctx: &egui::Context) -> bool {
     let drag = ctx.data(|d| d.get_temp::<Drag>(drag_id()));
     if let Some(drag) = &drag {
-        figcraft_engine::selection_spacing::cancel_gesture(&mut app.session, drag.uid);
+        bellcraft_engine::selection_spacing::cancel_gesture(&mut app.session, drag.uid);
         ctx.data_mut(|d| d.remove::<Drag>(drag_id()));
     }
     drag.is_some()
@@ -382,14 +382,14 @@ pub fn input(app: &mut FigApp, ctx: &egui::Context, pos: Option<Pos2>, hovered: 
                     // pointer could alternate between two permutations on successive frames.
                     // The slot under the pointer wins, else the nearest centre, as cells of an
                     // irregular grid can be far larger than their neighbours.
-                    let under = |b: &figcraft_geom::Rect| Rect::from_two_pos(app.to_screen(b.x0, b.y0), app.to_screen(b.x1, b.y1)).contains(p);
+                    let under = |b: &bellcraft_geom::Rect| Rect::from_two_pos(app.to_screen(b.x0, b.y0), app.to_screen(b.x1, b.y1)).contains(p);
                     let nearest = layout
                         .slots
                         .iter()
                         .find(|(_, b)| under(b))
                         .or_else(|| {
                             layout.slots.iter().min_by(|a, b| {
-                                let center = |b: figcraft_geom::Rect| app.to_screen((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5);
+                                let center = |b: bellcraft_geom::Rect| app.to_screen((b.x0 + b.x1) * 0.5, (b.y0 + b.y1) * 0.5);
                                 center(a.1).distance_sq(p).total_cmp(&center(b.1).distance_sq(p))
                             })
                         })
@@ -569,7 +569,7 @@ pub fn draw(app: &FigApp, painter: &egui::Painter) {
 mod cache_tests {
     use super::*;
     use crate::NoServices;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
 
     fn setup() -> (FigApp, egui::Context, Vec<NodeId>) {
         let mut session = Session::new();

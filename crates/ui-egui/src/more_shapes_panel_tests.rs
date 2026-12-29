@@ -2,7 +2,7 @@
 //! shape in the middle of the view and a drag places it where it is let go on the board.
 
 use egui::{Event, Key, Modifiers, Pos2};
-use figcraft_doc::{BoardItem, BoardShape, NodeId};
+use bellcraft_doc::{BoardItem, BoardShape, NodeId};
 use serde_json::json;
 
 use crate::LeftTab;

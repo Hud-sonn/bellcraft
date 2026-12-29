@@ -21,10 +21,10 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
 use egui::{Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId, NodeKind, Style, StyleKind};
-use figcraft_engine::library;
-use figcraft_engine::library_builtin::is_builtin_link;
-use figcraft_engine::library_server::{is_server_link, shown_path};
+use bellcraft_doc::{Document, NodeId, NodeKind, Style, StyleKind};
+use bellcraft_engine::library;
+use bellcraft_engine::library_builtin::is_builtin_link;
+use bellcraft_engine::library_server::{is_server_link, shown_path};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -96,7 +96,7 @@ impl Tile {
     /// Asset `id` of `doc` with its folders (outermost first), when search `q` finds it in its
     /// name or its description.
     fn found(doc: &Document, id: NodeId, name: &str, set: bool, q: &str) -> Option<(Vec<String>, Self)> {
-        let (description, docs_url) = figcraft_engine::components::component_docs(doc, id);
+        let (description, docs_url) = bellcraft_engine::components::component_docs(doc, id);
         if !matches(name, q) && !matches(&description, q) {
             return None;
         }
@@ -220,7 +220,7 @@ struct Listing {
     libraries: Vec<Section>,
     /// Library components and styles in this file with a newer published version.
     updates: usize,
-    pending: Vec<(String, Arc<figcraft_doc::PublishedLibrary>)>,
+    pending: Vec<(String, Arc<bellcraft_doc::PublishedLibrary>)>,
     releases: std::sync::OnceLock<Result<BTreeMap<String, String>, String>>,
 }
 
@@ -286,7 +286,7 @@ pub(crate) fn same_layers(a: &Document, b: &Document, id: NodeId) -> bool {
 
 /// The export setting a thumbnail draws `id` with: a slice paints nothing itself, so it shows what
 /// its first export setting writes; any other layer shows just itself, whatever it exports as.
-fn thumbnail_setting(doc: &Document, id: NodeId) -> figcraft_doc::ExportSetting {
+fn thumbnail_setting(doc: &Document, id: NodeId) -> bellcraft_doc::ExportSetting {
     doc.node(id).filter(|n| matches!(n.kind, NodeKind::Slice)).and_then(|n| n.exports.first()).cloned().unwrap_or_default()
 }
 
@@ -299,7 +299,7 @@ pub(crate) fn thumbnail_for_setting(
     ctx: &egui::Context,
     doc: &Document,
     id: NodeId,
-    setting: &figcraft_doc::ExportSetting,
+    setting: &bellcraft_doc::ExportSetting,
     px: f32,
 ) -> Option<egui::TextureHandle> {
     let pix = thumbnail_pixmap_for_setting(doc, id, setting, px)?;
@@ -309,7 +309,7 @@ pub(crate) fn thumbnail_for_setting(
 
 /// The pixels [`thumbnail`] shows.
 #[cfg(test)]
-pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<figcraft_render::Pixmap> {
+pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<bellcraft_render::Pixmap> {
     thumbnail_pixmap_for_setting(doc, id, &thumbnail_setting(doc, id), px)
 }
 
@@ -319,24 +319,24 @@ pub(crate) fn thumbnail_pixmap(doc: &Document, id: NodeId, px: f32) -> Option<fi
 pub(crate) fn thumbnail_pixmap_for_setting(
     doc: &Document,
     id: NodeId,
-    setting: &figcraft_doc::ExportSetting,
+    setting: &bellcraft_doc::ExportSetting,
     px: f32,
-) -> Option<figcraft_render::Pixmap> {
+) -> Option<bellcraft_render::Pixmap> {
     let is_slice = doc.node(id).is_some_and(|n| matches!(n.kind, NodeKind::Slice));
-    let b = figcraft_engine::cmd::file::export_area(doc, &[id], setting)?;
+    let b = bellcraft_engine::cmd::file::export_area(doc, &[id], setting)?;
     let side = b.width().max(b.height());
     if !(side.is_finite() && side > 0.0) {
         return None;
     }
     let scale = (f64::from(px) / side).min(2.0);
     let mut pix = if is_slice || !setting.contents_only || setting.include_bounding_box {
-        let layers = figcraft_engine::cmd::file::drawn_layers(doc, &[id], setting);
-        figcraft_render::render_area(doc, &layers, b, scale)
+        let layers = bellcraft_engine::cmd::file::drawn_layers(doc, &[id], setting);
+        bellcraft_render::render_area(doc, &layers, b, scale)
     } else {
-        figcraft_render::render_node(doc, id, scale)
+        bellcraft_render::render_node(doc, id, scale)
     }?;
-    if setting.format == figcraft_doc::ExportFormat::Jpg {
-        figcraft_render::flatten_over_white(&mut pix);
+    if setting.format == bellcraft_doc::ExportFormat::Jpg {
+        bellcraft_render::flatten_over_white(&mut pix);
     }
     Some(pix)
 }
@@ -909,7 +909,7 @@ fn render_thumbs(ui: &Ui, w: f32, thumbs: &mut Thumbs, wanted: &[(Source, NodeId
         let Some(doc) = thumbs.docs.get(&key.0).cloned() else { continue };
         // A component set shows its default (top-left) variant.
         let shown = match doc.node(key.1).map(|n| &n.kind) {
-            Some(NodeKind::ComponentSet { .. }) => figcraft_engine::components::default_variant(&doc, key.1).unwrap_or(key.1),
+            Some(NodeKind::ComponentSet { .. }) => bellcraft_engine::components::default_variant(&doc, key.1).unwrap_or(key.1),
             _ => key.1,
         };
         thumbs.map.insert(key.clone(), thumbnail(ui.ctx(), &doc, shown, px));
@@ -952,9 +952,9 @@ fn imported_set(doc: &Document, src: &Source, set: NodeId) -> Option<NodeId> {
 
 /// Place a disposable instance at the actual insertion point so its layout and bindings settle
 /// under the same parent as the eventual instance. Only the scratch session records the edit.
-fn preview_instance(session: &figcraft_engine::Session, src: &Source, variant: NodeId) -> Option<(Arc<Document>, NodeId)> {
+fn preview_instance(session: &bellcraft_engine::Session, src: &Source, variant: NodeId) -> Option<(Arc<Document>, NodeId)> {
     let ds = session.ds().ok()?;
-    let mut scratch = figcraft_engine::Session::new();
+    let mut scratch = bellcraft_engine::Session::new();
     let destination = scratch.ds_mut().ok()?;
     destination.doc = ds.doc.clone();
     destination.page = ds.page;
@@ -964,12 +964,12 @@ fn preview_instance(session: &figcraft_engine::Session, src: &Source, variant: N
         Source::Library(id) => {
             let link = library::find_link(&ds.doc, id)?;
             let lib = session.libraries.cached(&link.path)?.ok()?;
-            let placed = figcraft_engine::cmd::library::place_from(&mut scratch, lib, variant, x, y).ok()?;
-            figcraft_engine::normalize(scratch.doc_mut().ok()?, &ds.doc);
+            let placed = bellcraft_engine::cmd::library::place_from(&mut scratch, lib, variant, x, y).ok()?;
+            bellcraft_engine::normalize(scratch.doc_mut().ok()?, &ds.doc);
             placed
         }
     };
-    Some((scratch.ds().ok()?.doc.clone(), figcraft_engine::params::id_of(&placed["id"])?))
+    Some((scratch.ds().ok()?.doc.clone(), bellcraft_engine::params::id_of(&placed["id"])?))
 }
 
 /// The preview owns editor shortcuts through the frame that closes it.
@@ -982,7 +982,7 @@ pub(crate) fn previewing(ctx: &egui::Context) -> bool {
 /// chosen from is returned.
 fn preview(
     ui: &Ui,
-    session: &figcraft_engine::Session,
+    session: &bellcraft_engine::Session,
     sources: &[(Source, Arc<Document>)],
     listing: &Listing,
     act: &mut Option<Act>,
@@ -999,7 +999,7 @@ fn preview(
             None => (src.clone(), *set),
         };
         let (_, doc) = sources.iter().find(|(s, _)| *s == src)?;
-        let variant = figcraft_engine::components::default_variant(doc, set)?;
+        let variant = bellcraft_engine::components::default_variant(doc, set)?;
         Preview { tile, src, doc: doc.clone(), set, variant, image: None, destination }
     } else {
         ui.data(|d| d.get_temp::<Preview>(id))?
@@ -1229,7 +1229,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         Some(Act::Place(src, id)) => {
             let (cx, cy) = app.session.ds().map(|d| (d.view.cx, d.view.cy)).unwrap_or((0.0, 0.0));
             // From the preview, a library places only the content it showed.
-            let snapshot = shown.as_ref().filter(|_| matches!(src, Source::Library(_))).map(|d| figcraft_engine::cmd::library::snapshot_tag(d));
+            let snapshot = shown.as_ref().filter(|_| matches!(src, Source::Library(_))).map(|d| bellcraft_engine::cmd::library::snapshot_tag(d));
             place(app, &src, id, cx, cy, snapshot);
             if shown.is_some() {
                 app.ui.nav.go(crate::a11y::Region::Canvas);
@@ -1309,7 +1309,7 @@ fn drag_family(doc: &Document, libs: &HashMap<String, Arc<Document>>, drag: &Ass
     if matches!(n.kind, NodeKind::ComponentSet { .. }) {
         return Some(n.name.clone());
     }
-    figcraft_engine::drop::swap_family(d, drag.component)
+    bellcraft_engine::drop::swap_family(d, drag.component)
 }
 
 /// While a component is dragged: a ghost at the pointer and, over the canvas, the frame or auto
@@ -1325,14 +1325,14 @@ fn drag_feedback(app: &mut FigApp, ui: &mut Ui, doc: &Document, libs: &HashMap<S
     // With Alt: the instance under the pointer (never one inside the dragged component itself).
     let swap = at.filter(|_| mods.alt).and_then(|(pt, page)| {
         let own = match drag.src {
-            Source::Local if drag.set => Some(figcraft_engine::components::default_variant(doc, drag.component)?),
+            Source::Local if drag.set => Some(bellcraft_engine::components::default_variant(doc, drag.component)?),
             Source::Local => Some(drag.component),
             Source::Library(_) => None,
         };
         let family = drag_family(doc, libs, &drag).filter(|_| !nested);
-        figcraft_engine::drop::swap_target(doc, page, pt, family.as_deref(), own)
+        bellcraft_engine::drop::swap_target(doc, page, pt, family.as_deref(), own)
     });
-    let slot = at.filter(|_| swap.is_none()).map(|(pt, page)| (pt, figcraft_engine::drop::slot(doc, page, pt)));
+    let slot = at.filter(|_| swap.is_none()).map(|(pt, page)| (pt, bellcraft_engine::drop::slot(doc, page, pt)));
     let ov = &mut app.session.tool.overlay;
     ov.swap_target = swap;
     ov.drop_target = slot.as_ref().and_then(|(_, s)| (Some(s.parent) != page).then_some(s.parent));
@@ -1425,7 +1425,7 @@ fn libraries_view(app: &mut FigApp, ui: &mut Ui) {
         publish_form(app, ui, w, &doc);
         crate::widgets::separator(ui);
         enabled_libraries(app, ui, w, &doc);
-        compare_libraries(app, ui, w, &doc, figcraft_engine::cmd::comment::now_secs());
+        compare_libraries(app, ui, w, &doc, bellcraft_engine::cmd::comment::now_secs());
     });
 }
 
@@ -2085,7 +2085,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
     let t = Tokens::get(ui.ctx());
     title(ui, w, tr("Libraries in this file"));
     if doc.libraries.enabled.is_empty() {
-        hint(ui, tr("No libraries yet. Add a .figcraft file that was published as a library, or paste a team library's link."));
+        hint(ui, tr("No libraries yet. Add a .bellcraft file that was published as a library, or paste a team library's link."));
     }
     let (mut remove, mut swap) = (None, None);
     let swappable = doc.libraries.enabled.len() > 1;
@@ -2148,7 +2148,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
             swap_menu(&sr, doc, &l.id, &mut swap);
         }
     }
-    let mut missing = figcraft_engine::library_swap::missing_libraries(doc).peekable();
+    let mut missing = bellcraft_engine::library_swap::missing_libraries(doc).peekable();
     if missing.peek().is_some() {
         title(ui, w, tr("Missing libraries"));
     }
@@ -2213,7 +2213,7 @@ fn enabled_libraries(app: &mut FigApp, ui: &mut Ui, w: f32, doc: &Document) {
         });
     }
     if add && !crate::menus::dev_mode_refuses(app, ADD) {
-        app.pick_open(tr("Add library"), &["figcraft"], |app, p| {
+        app.pick_open(tr("Add library"), &["bellcraft"], |app, p| {
             if let Some(r) = app.run(ADD, json!({"path": p.to_string_lossy()})) {
                 added(app, &r);
             }
@@ -2238,7 +2238,7 @@ pub(crate) fn cached_thumbnails(ctx: &egui::Context) -> Vec<NodeId> {
 #[cfg(test)]
 mod tests {
     use egui::accesskit::Role;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
     use serde_json::{Value, json};
 
     use super::{Listing, Source, build_listing};
@@ -2278,11 +2278,11 @@ mod tests {
     }
 
     /// The mains the instances in `u`'s file link to.
-    fn links(u: &Ui) -> Vec<figcraft_doc::NodeId> {
+    fn links(u: &Ui) -> Vec<bellcraft_doc::NodeId> {
         let doc = u.app.session.doc().unwrap();
         doc.nodes()
             .filter_map(|n| match n.kind {
-                figcraft_doc::NodeKind::Instance { component, .. } => Some(component),
+                bellcraft_doc::NodeKind::Instance { component, .. } => Some(component),
                 _ => None,
             })
             .collect()
@@ -2330,7 +2330,7 @@ mod tests {
         let mut u = assets(s);
         let before = u.app.session.ds().unwrap().doc.clone();
         let showing = |u: &mut Ui, label: &str| tree(u).iter().any(|n| n.role() == Role::Image && n.label() == Some(label));
-        let fill = |doc: &figcraft_doc::Document, id| {
+        let fill = |doc: &bellcraft_doc::Document, id| {
             let pix = super::thumbnail_pixmap(doc, id, 64.0).unwrap();
             let image = crate::render_worker::screen_image(&pix, doc.color_profile);
             image[(image.width() / 2, image.height() / 2)]
@@ -2448,9 +2448,9 @@ mod tests {
     /// from while the library's update waits: a variant only the update adds isn't offered.
     #[test]
     fn a_library_set_with_a_pending_update_previews_its_imported_copy() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         let set = size_set(&mut kit);
         let (mut s, lib) = using(&mut kit, &path);
@@ -2459,7 +2459,7 @@ mod tests {
         ok(&mut kit, "node.set", json!({"id": huge, "props": {"name": "Size=Huge"}}));
         republish(&mut kit);
         let newer = s.libraries.load(&path).unwrap();
-        assert!(figcraft_engine::library::pending(s.doc().unwrap(), &newer).count() > 0, "the file sees the update waiting");
+        assert!(bellcraft_engine::library::pending(s.doc().unwrap(), &newer).count() > 0, "the file sees the update waiting");
         let large = s.doc().unwrap().nodes().find(|n| n.name == "Size=Large").unwrap().id;
         let mut u = assets(s);
         press(&mut u, "Size options");
@@ -2483,19 +2483,19 @@ mod tests {
         ok(&mut kit, "node.set", json!({"id": label, "props": {"fontSize": 30}}));
         let lib = ok(&mut kit, "library.publish", json!({}))["id"].as_str().unwrap().to_owned();
         let publication = kit.doc().unwrap().published.clone().unwrap();
-        let label_size = |doc: &figcraft_doc::Document, root| {
+        let label_size = |doc: &bellcraft_doc::Document, root| {
             let label = doc.node(root).unwrap().children.iter().find_map(|id| doc.node(*id)?.kind.text()).unwrap();
             label.style_at(0).font_size
         };
         assert_eq!(label_size(&publication.doc, variant), 30.0);
-        let path = "figcraft://library.test/variant-preview";
+        let path = "bellcraft://library.test/variant-preview";
         let mut s = Session::new();
         s.libraries.insert(path, Ok(publication));
         ok(&mut s, "library.add", json!({"path": path}));
         let (preview, shown) = super::preview_instance(&s, &super::Source::Library(lib.clone()), variant).unwrap();
         assert!(s.doc().unwrap().libraries.styles.is_empty());
         let placed = ok(&mut s, "library.place", json!({"library": lib, "component": variant}));
-        let instance = figcraft_engine::params::id_of(&placed["id"]).unwrap();
+        let instance = bellcraft_engine::params::id_of(&placed["id"]).unwrap();
         let doc = s.doc().unwrap();
         assert_eq!(label_size(doc, instance), 18.0);
         assert_eq!(label_size(&preview, shown), label_size(doc, instance));
@@ -2505,9 +2505,9 @@ mod tests {
 
     #[test]
     fn switching_files_closes_a_shared_library_preview() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-switch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-switch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         size_set(&mut kit);
         let (mut s, _) = using(&mut kit, &path);
@@ -2525,9 +2525,9 @@ mod tests {
 
     #[test]
     fn withdrawing_an_imported_set_closes_its_library_preview() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-withdraw-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-withdraw-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         let set = size_set(&mut kit);
         component(&mut kit, "Badge", "");
@@ -2548,9 +2548,9 @@ mod tests {
     /// A refresh that reads the same publication again keeps the preview and its choice.
     #[test]
     fn rereading_an_unchanged_library_keeps_the_preview_open() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-reread-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-reread-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         size_set(&mut kit);
         let (s, _) = using(&mut kit, &path);
@@ -2574,9 +2574,9 @@ mod tests {
     /// nothing.
     #[test]
     fn a_refresh_with_new_content_closes_the_preview_and_says_so() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-refresh-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-refresh-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         let set = size_set(&mut kit);
         let (s, _) = using(&mut kit, &path);
@@ -2597,9 +2597,9 @@ mod tests {
     /// Insert says so, and the preview opened again shows and places the new version.
     #[test]
     fn a_library_published_again_under_an_open_preview_places_nothing_unseen() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-preview-stale-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-preview-stale-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         let set = size_set(&mut kit);
         let (s, _) = using(&mut kit, &path);
@@ -2628,7 +2628,7 @@ mod tests {
         let doc = s.doc().unwrap();
         let wide = doc.nodes().find(|n| n.name == "Size=Wide").unwrap().id;
         s.ds_mut().unwrap().view.cx = 500.0;
-        let shape = |d: &figcraft_doc::Document, id| {
+        let shape = |d: &bellcraft_doc::Document, id| {
             let p = super::thumbnail_pixmap(d, id, 64.0).unwrap();
             p.width() as f32 / p.height() as f32
         };
@@ -2638,13 +2638,13 @@ mod tests {
 
         let frame = ok(&mut s, "frame.create", json!({"x": 500, "width": 200, "height": 200}))["id"].clone();
         ok(&mut s, "node.set", json!({"id": frame, "props": {"rotation": 45}}));
-        let center = s.doc().unwrap().world_bounds(figcraft_engine::params::id_of(&frame).unwrap()).unwrap().center();
+        let center = s.doc().unwrap().world_bounds(bellcraft_engine::params::id_of(&frame).unwrap()).unwrap().center();
         let view = &mut s.ds_mut().unwrap().view;
         (view.cx, view.cy) = (center.x, center.y);
         let (preview, shown) = super::preview_instance(&s, &super::Source::Local, wide).unwrap();
         let placed = ok(&mut s, "instance.place", json!({"component": wide, "x": center.x, "y": center.y}));
         assert_eq!(placed["parent"], frame);
-        let instance = figcraft_engine::params::id_of(&placed["id"]).unwrap();
+        let instance = bellcraft_engine::params::id_of(&placed["id"]).unwrap();
         assert!(shape(&preview, shown) < 2.0);
         assert_eq!(shape(&preview, shown), shape(s.doc().unwrap(), instance));
     }
@@ -2698,9 +2698,9 @@ mod tests {
 
     #[test]
     fn same_named_files_are_told_apart_by_their_folders() {
-        let others = ["C:\\work\\one\\kit.figcraft".to_string(), "/home/a/b/two/kit.figcraft".to_string()];
-        assert_eq!(super::distinct_ending("/home/a/c/two/kit.figcraft", &others), "c/two/kit.figcraft");
-        assert_eq!(super::distinct_ending("D:\\x\\card.figcraft", &others), "card.figcraft", "the file name alone when it differs");
+        let others = ["C:\\work\\one\\kit.bellcraft".to_string(), "/home/a/b/two/kit.bellcraft".to_string()];
+        assert_eq!(super::distinct_ending("/home/a/c/two/kit.bellcraft", &others), "c/two/kit.bellcraft");
+        assert_eq!(super::distinct_ending("D:\\x\\card.bellcraft", &others), "card.bellcraft", "the file name alone when it differs");
     }
 
     /// Through the panel: two libraries with the same name and file name, in different folders,
@@ -2709,13 +2709,13 @@ mod tests {
     /// again, and both stay enabled.
     #[test]
     fn a_chosen_library_alone_lists_and_inserts_its_search_matches() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-library-filter-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-library-filter-{}", std::process::id()));
         let mut s = Session::new();
         component(&mut s, "Badge", "");
         let mut ids = Vec::new();
         for kit in ["one", "two"] {
             std::fs::create_dir_all(dir.join(kit)).unwrap();
-            let path = dir.join(kit).join("kit.figcraft").to_string_lossy().into_owned();
+            let path = dir.join(kit).join("kit.bellcraft").to_string_lossy().into_owned();
             let mut k = Session::new();
             component(&mut k, "Badge", "");
             ids.push(ok(&mut k, "library.publish", json!({}))["id"].as_str().unwrap().to_string());
@@ -2728,7 +2728,7 @@ mod tests {
         assert_ne!(ids[0], ids[1]);
         let enabled = &u.app.session.doc().unwrap().libraries.enabled;
         assert_eq!(enabled[0].name, enabled[1].name, "the libraries share a name");
-        let second_label = format!("{} (two/kit.figcraft)", enabled[1].name);
+        let second_label = format!("{} (two/kit.bellcraft)", enabled[1].name);
 
         // Where the dropdown is (its label may later be shortened to fit).
         let dropdown = text_centre(&shown(&mut u), "All libraries");
@@ -2748,7 +2748,7 @@ mod tests {
         click(&mut u, *pos + *size / 2.0 - egui::vec2(0.0, 30.0));
         let ds = u.app.session.ds().unwrap();
         let placed = ds.selection.first().copied().filter(|i| before.node(*i).is_none()).expect("the click inserts a new layer and selects it");
-        let Some(figcraft_doc::NodeKind::Instance { component, .. }) = ds.doc.node(placed).map(|n| &n.kind) else { panic!("not an instance") };
+        let Some(bellcraft_doc::NodeKind::Instance { component, .. }) = ds.doc.node(placed).map(|n| &n.kind) else { panic!("not an instance") };
         let from = ds.doc.libraries.components.iter().find(|c| c.root == *component).map(|c| c.library.clone());
         assert_eq!(from, Some(ids[1].clone()), "an instance of the second library's Badge");
 
@@ -2766,9 +2766,9 @@ mod tests {
 
     #[test]
     fn hidden_components_share_one_section_across_pages_and_restore_individually() {
-        let dir = std::env::temp_dir().join(format!("figcraft-hidden-assets-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-hidden-assets-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         let button = component(&mut kit, "Button", "Cross-page kit");
         ok(&mut kit, "component.hideWhenPublishing", json!({"ids": [button], "on": true}));
@@ -2833,7 +2833,7 @@ mod tests {
         let mut s = Session::new();
         let excluded = component(&mut s, "Card", "Tab isolation kit");
         component(&mut s, "Button", "Tab isolation kit");
-        let path = std::env::temp_dir().join(format!("figcraft-hidden-other-file-{}.figcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-hidden-other-file-{}.bellcraft", std::process::id()));
         ok(&mut s, "file.saveAs", json!({"path": path}));
         let mut u = Ui::new(s);
         u.app.ui.left_tab = crate::LeftTab::Assets;
@@ -2856,7 +2856,7 @@ mod tests {
     #[test]
     fn nested_set_drop_highlights_and_swaps_the_icon_inside_another_variant() {
         use egui::{Event, Id, Modifiers, PointerButton};
-        use figcraft_doc::{NodeId, NodeKind};
+        use bellcraft_doc::{NodeId, NodeKind};
 
         let mut s = Session::new();
         let create = |s: &mut Session, cmd, params| NodeId(ok(s, cmd, params)["id"].as_u64().unwrap());
@@ -2929,11 +2929,11 @@ mod tests {
     fn missing_library_can_swap_to_the_only_enabled_library() {
         use crate::export_preview_tests::{click, labelled};
 
-        let dir = std::env::temp_dir().join(format!("figcraft-assets-recovery-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-assets-recovery-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut s = Session::new();
         for title in ["Original", "Replacement"] {
-            let path = dir.join(format!("{title}.figcraft"));
+            let path = dir.join(format!("{title}.bellcraft"));
             let mut kit = Session::new();
             ok(&mut kit, "file.rename", json!({"name": title}));
             component(&mut kit, "Button", "");
@@ -2948,7 +2948,7 @@ mod tests {
                     ok(&mut s, "library.place", json!({"library": id, "component": name}));
                 }
                 ok(&mut s, "library.remove", json!({"id": id}));
-                let design = dir.join("design.figcraft");
+                let design = dir.join("design.bellcraft");
                 ok(&mut s, "file.saveAs", json!({"path": design}));
                 s = Session::empty();
                 ok(&mut s, "file.open", json!({"path": design}));
@@ -2971,9 +2971,9 @@ mod tests {
 
     #[test]
     fn search_finds_components_by_a_keyword_only_in_their_description() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-description-search-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-description-search-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+        let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
         let mut kit = Session::new();
         component(&mut kit, "Kit button", "Use for the Zorblax checkout flow");
         component(&mut kit, "Kit card", "Holds a summary");
@@ -3039,7 +3039,7 @@ mod tests {
         let controls = frame(&mut kit, &page, "Controls");
         place(&mut kit, &controls, "Button");
 
-        let path = std::env::temp_dir().join(format!("figcraft-folders-{}.figcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-folders-{}.bellcraft", std::process::id()));
         let id = ok(&mut kit, "library.publish", json!({}))["id"].as_str().unwrap().to_string();
         ok(&mut kit, "file.saveAs", json!({"path": path}));
         let mut s = Session::new();
@@ -3101,7 +3101,7 @@ mod tests {
     }
 
     /// The texture the panel shows for the local component `id`.
-    fn local_thumb(u: &Ui, id: figcraft_doc::NodeId) -> Option<egui::TextureId> {
+    fn local_thumb(u: &Ui, id: bellcraft_doc::NodeId) -> Option<egui::TextureId> {
         let thumbs: super::Thumbs = u.ctx.data(|d| d.get_temp(egui::Id::unique("asset_thumbs"))).unwrap_or_default();
         thumbs.map.get(&(super::Source::Local, id)).cloned().flatten().map(|t| t.id())
     }
@@ -3116,11 +3116,11 @@ mod tests {
     /// after the switch.
     #[test]
     fn switching_files_shows_and_places_the_front_files_components() {
-        let dir = std::env::temp_dir().join(format!("figcraft-asset-tab-switch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-asset-tab-switch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut ids = Vec::new();
         let mut s = Session::new();
-        for (file, name) in [("first.figcraft", "First button"), ("second.figcraft", "Second button")] {
+        for (file, name) in [("first.bellcraft", "First button"), ("second.bellcraft", "Second button")] {
             let path = dir.join(file).to_string_lossy().into_owned();
             let mut f = Session::new();
             ids.push(component(&mut f, name, ""));
@@ -3129,13 +3129,13 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(ids[0], ids[1], "the files reuse a node id");
-        let id = figcraft_doc::NodeId(ids[0].as_u64().unwrap());
+        let id = bellcraft_doc::NodeId(ids[0].as_u64().unwrap());
         let tab = |s: &Session, file: &str| s.docs.iter().position(|d| d.path.as_deref().is_some_and(|p| p.ends_with(file))).expect(file);
         let mut u = Ui::new(s);
         u.app.ui.left_tab = crate::LeftTab::Assets;
         u.frame(vec![]);
         let mut last_thumb = local_thumb(&u, id);
-        for (file, shown, other) in [("first.figcraft", "First button", "Second button"), ("second.figcraft", "Second button", "First button")] {
+        for (file, shown, other) in [("first.bellcraft", "First button", "Second button"), ("second.bellcraft", "Second button", "First button")] {
             let index = tab(&u.app.session, file);
             // Opening and editing bump revisions differently: give the incoming file the revision
             // the outgoing listing was built for, so only the file tells the two apart.
@@ -3158,7 +3158,7 @@ mod tests {
             let ds = u.app.session.ds().unwrap();
             let placed = ds.selection.first().copied().filter(|i| before.node(*i).is_none()).expect("the click inserts a new layer and selects it");
             let main = match ds.doc.node(placed).map(|n| &n.kind) {
-                Some(figcraft_doc::NodeKind::Instance { component, .. }) => *component,
+                Some(bellcraft_doc::NodeKind::Instance { component, .. }) => *component,
                 kind => panic!("the click inserts an instance, not {kind:?}"),
             };
             assert_eq!(main, id);

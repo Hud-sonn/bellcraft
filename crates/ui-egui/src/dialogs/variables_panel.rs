@@ -14,9 +14,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Weak};
 
 use egui::{Align2, Context, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
-use figcraft_doc::{Collection, ColorOperand, Document, PublishedLibrary, Variable, VariableType, VariableValue, Variables, scopes_for};
-use figcraft_engine::cmd::variables::{alias_target, natural_cmp, tidy_name};
-use figcraft_engine::library;
+use bellcraft_doc::{Collection, ColorOperand, Document, PublishedLibrary, Variable, VariableType, VariableValue, Variables, scopes_for};
+use bellcraft_engine::cmd::variables::{alias_target, natural_cmp, tidy_name};
+use bellcraft_engine::library;
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -461,7 +461,7 @@ fn clipboard_keys(app: &mut FigApp, ctx: &Context) {
     }
     let pasted = ctx.input(|i| {
         i.events.iter().find_map(|e| match e {
-            egui::Event::Paste(t) if figcraft_engine::cmd::variables::is_copied_variables(t) => Some(t.clone()),
+            egui::Event::Paste(t) if bellcraft_engine::cmd::variables::is_copied_variables(t) => Some(t.clone()),
             _ => None,
         })
     });
@@ -1355,7 +1355,7 @@ fn group_drop(members: &[&Variable], g: &str, onto: &str) -> Option<(String, Vec
 /// Whether `name` is longer than a variable's name can be: `variable.update` would cut it, so a
 /// drop refuses it instead.
 fn too_long(name: &str) -> bool {
-    name.chars().count() > figcraft_engine::cmd::variables::NAME_MAX
+    name.chars().count() > bellcraft_engine::cmd::variables::NAME_MAX
 }
 
 /// Rename group `g` of a collection (its variables `members`) to `new` (see [`group_renames`]):
@@ -2015,7 +2015,7 @@ fn kind_glyph(ui: &Ui, vars: &Variables, v: &Variable, coll: &Collection, rect: 
         VariableType::Color => {
             let modes = coll.modes.first().map(|m| [(coll.id.clone(), m.id.clone())].into_iter().collect()).unwrap_or_default();
             if let Some(VariableValue::Color(c)) = vars.resolve(&v.id, &modes) {
-                widgets::paint_swatch(p, rect, &figcraft_color::Paint::solid(c));
+                widgets::paint_swatch(p, rect, &bellcraft_color::Paint::solid(c));
             }
         }
         VariableType::Number => {
@@ -2029,7 +2029,7 @@ fn kind_glyph(ui: &Ui, vars: &Variables, v: &Variable, coll: &Collection, rect: 
         }
         VariableType::Easing => {
             let curve = Rect::from_center_size(rect.center(), vec2(12.0, 10.0));
-            crate::panels::proto_panel::curve(p, curve, figcraft_doc::proto::Easing::EaseInOut, t.icon_secondary, None);
+            crate::panels::proto_panel::curve(p, curve, bellcraft_doc::proto::Easing::EaseInOut, t.icon_secondary, None);
         }
     }
 }
@@ -2143,7 +2143,7 @@ fn value_cell(
         VariableValue::Color(c) => {
             ui.painter().rect_filled(body, CornerRadius::same(5), t.field);
             let sw = Rect::from_center_size(pos2(body.min.x + 13.0, body.center().y), vec2(14.0, 14.0));
-            widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(*c));
+            widgets::paint_swatch(ui.painter(), sw, &bellcraft_color::Paint::solid(*c));
             let response = ui.interact(sw.expand(3.0), id.with("swatch"), Sense::click()).tip(tr("Edit colour"));
             app.picker_control(PickerTarget::Variable { id: v.id.clone(), mode: mode.to_string() }, &response);
             let hex_r = Rect::from_min_max(pos2(sw.max.x + 8.0, body.min.y + 4.0), pos2(body.max.x - 44.0, body.max.y - 4.0));
@@ -2212,14 +2212,14 @@ fn value_cell(
 
 /// The colour typed in a hex field that showed `was`: six digits (or a colour name) keep its
 /// alpha, eight digits set it. None when it isn't a colour.
-fn typed_colour(typed: &str, was: &figcraft_color::Color) -> Option<figcraft_color::Color> {
-    let nc = figcraft_color::Color::from_hex_or_name(typed)?;
+fn typed_colour(typed: &str, was: &bellcraft_color::Color) -> Option<bellcraft_color::Color> {
+    let nc = bellcraft_color::Color::from_hex_or_name(typed)?;
     let digits = typed.trim().trim_start_matches('#');
     Some(if digits.len() == 8 && digits.chars().all(|ch| ch.is_ascii_hexdigit()) { nc } else { nc.with_alpha(was.a) })
 }
 
 /// A colour's alpha as a percentage at the right end of `body`.
-fn alpha_text(ui: &Ui, c: &figcraft_color::Color, body: Rect) {
+fn alpha_text(ui: &Ui, c: &bellcraft_color::Color, body: Rect) {
     let t = Tokens::get(ui.ctx());
     let pct = format!("{}%", (c.a * 100.0).round());
     ui.painter().text(pos2(body.max.x - 8.0, body.center().y), Align2::RIGHT_CENTER, pct, regular(11.0), t.text_secondary);
@@ -2241,13 +2241,13 @@ fn read_only_value(ui: &Ui, val: &VariableValue, body: Rect) {
 
 /// A cell that only shows: the colour's swatch (and its alpha at the right end when `alpha`), then
 /// `text`.
-fn read_only_cell(ui: &Ui, body: Rect, swatch: Option<figcraft_color::Color>, text: String, alpha: bool) {
+fn read_only_cell(ui: &Ui, body: Rect, swatch: Option<bellcraft_color::Color>, text: String, alpha: bool) {
     let t = Tokens::get(ui.ctx());
     ui.painter().rect_filled(body, CornerRadius::same(5), t.field);
     let mut x = body.min.x + 8.0;
     if let Some(c) = swatch {
         let sw = Rect::from_center_size(pos2(body.min.x + 13.0, body.center().y), vec2(14.0, 14.0));
-        widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(c));
+        widgets::paint_swatch(ui.painter(), sw, &bellcraft_color::Paint::solid(c));
         x = sw.max.x + 8.0;
         if alpha {
             alpha_text(ui, &c, body);
@@ -2523,7 +2523,7 @@ fn calc_editor(app: &mut FigApp, ctx: &Context, st: &mut Editor) {
     // A variable operand turned into a colour starts as the colour it shows in this mode.
     let colour_of = |id: &str| match vars.resolve(id, &modes) {
         Some(VariableValue::Color(c)) => c,
-        _ => figcraft_color::Color::new(1.0, 1.0, 1.0, 1.0),
+        _ => bellcraft_color::Color::new(1.0, 1.0, 1.0, 1.0),
     };
     let shown = match vars.flattened(v, &edit.mode, val) {
         Some(VariableValue::Color(c)) => Some(c),
@@ -2549,7 +2549,7 @@ fn calc_editor(app: &mut FigApp, ctx: &Context, st: &mut Editor) {
             ui.horizontal(|ui| {
                 let (sw, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 if let Some(c) = shown {
-                    widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(c));
+                    widgets::paint_swatch(ui.painter(), sw, &bellcraft_color::Paint::solid(c));
                 }
                 ui.add_space(8.0);
                 let title = format!("{} · {mode_name}", v.name);
@@ -2634,7 +2634,7 @@ fn calc_editor(app: &mut FigApp, ctx: &Context, st: &mut Editor) {
 fn switched_calc(val: &VariableValue, fallback: Option<&str>) -> Option<Value> {
     match val {
         VariableValue::ColorAlpha { variable, .. } => {
-            let white = figcraft_color::Color::new(1.0, 1.0, 1.0, 1.0);
+            let white = bellcraft_color::Color::new(1.0, 1.0, 1.0, 1.0);
             Some(json!({"mix": {"from": {"variable": variable}, "to": {"literal": white}, "t": 0.5}}))
         }
         VariableValue::ColorMix { from, to, .. } => {
@@ -2710,7 +2710,7 @@ fn operand_editor(
     op: &ColorOperand,
     sources: &[(String, String)],
     name: &dyn Fn(&str) -> String,
-    colour_of: &dyn Fn(&str) -> figcraft_color::Color,
+    colour_of: &dyn Fn(&str) -> bellcraft_color::Color,
 ) -> Option<Value> {
     match op {
         ColorOperand::Variable { variable } => match source_menu(ui, row, &name(variable), 200.0, true, sources)? {
@@ -2720,7 +2720,7 @@ fn operand_editor(
         ColorOperand::Literal { literal } => {
             let mut out = source_menu(ui, row, tr("Colour"), 96.0, true, sources).flatten().map(|other| json!({"variable": other}));
             let (sw, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            widgets::paint_swatch(ui.painter(), sw, &figcraft_color::Paint::solid(*literal));
+            widgets::paint_swatch(ui.painter(), sw, &bellcraft_color::Paint::solid(*literal));
             // The field commits on Enter or focus loss even when nothing was typed: the hex it
             // showed is the colour rounded to 8 bits, which must not replace the exact colour.
             let hex = literal.to_hex();
@@ -2749,7 +2749,7 @@ fn unit_field(ui: &mut Ui, id: Id, name: &str, x: f32) -> Option<(f64, Option<bo
 #[cfg(test)]
 mod tests {
     use super::{Sort, SortKeys, drop_plan, group_drop, group_renames, groups, header_widths, new_group, sort_keys, sort_rows, tri};
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
     use serde_json::json;
 
     /// A file with collection "Theme" of `(name, value)` numbers.
@@ -2853,7 +2853,7 @@ mod tests {
 
     /// The renames of group `g` among `names` (numbers in one collection) typed as `new`, by name.
     fn renames(names: &[&str], g: &str, new: &str) -> Option<(String, Vec<(String, String)>)> {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         s.execute("variable.createCollection", &serde_json::json!({"name": "Theme"})).unwrap();
         for n in names {
             s.execute("variable.create", &serde_json::json!({"collection": "Theme", "name": n, "type": "number", "value": 1})).unwrap();
@@ -2888,7 +2888,7 @@ mod tests {
     }
 
     fn dropped(names: &[&str], g: &str, onto: &str) -> Option<(String, Vec<(String, String)>)> {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         s.execute("variable.createCollection", &serde_json::json!({"name": "Theme"})).unwrap();
         for n in names {
             s.execute("variable.create", &serde_json::json!({"collection": "Theme", "name": n, "type": "number", "value": 1})).unwrap();
@@ -2915,10 +2915,10 @@ mod tests {
     #[test]
     fn a_drop_that_would_make_a_name_too_long_to_keep_does_nothing() {
         // A group whose path leaves room for a short name under it, not a longer one.
-        let deep = "b".repeat(figcraft_engine::cmd::variables::NAME_MAX - 3);
+        let deep = "b".repeat(bellcraft_engine::cmd::variables::NAME_MAX - 3);
         let (kept, cut) = (format!("{deep}/z"), "a/xyz");
         assert_eq!(dropped(&[&kept, cut], "a", &deep), None, "a group would be cut");
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         s.execute("variable.createCollection", &serde_json::json!({"name": "Theme"})).unwrap();
         for n in [kept.as_str(), cut, "a/q"] {
             s.execute("variable.create", &serde_json::json!({"collection": "Theme", "name": n, "type": "number", "value": 1})).unwrap();
@@ -3007,7 +3007,7 @@ mod tests {
     #[test]
     fn a_drop_refuses_a_name_too_long_to_keep() {
         // A group whose path leaves room for a short name under it, not a longer one.
-        let deep = "b".repeat(figcraft_engine::cmd::variables::NAME_MAX - 3);
+        let deep = "b".repeat(bellcraft_engine::cmd::variables::NAME_MAX - 3);
         let kept = format!("{deep}/z");
         let s = theme(&[(&kept, 1.0), ("a/xyz", 1.0), ("a/q", 1.0)]);
         assert_eq!(planned(&s, &["a/xyz"], &deep), None, "the name would be cut");

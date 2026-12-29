@@ -83,7 +83,7 @@ mod video_fill_tests;
 
 use std::collections::BTreeMap;
 
-use figcraft_doc::{Document, FileKind};
+use bellcraft_doc::{Document, FileKind};
 
 pub use export::{SCHEMA as EXPORT_SCHEMA, export, export_jam, pack_canvas, sha1_hex as image_reference};
 
@@ -100,7 +100,7 @@ pub(crate) use craft_figma_rest::style_name;
 pub(crate) use map::layer_guides;
 
 /// Largest image member read.
-const MAX_IMAGE: u64 = figcraft_doc::ImageData::MAX_BYTES;
+const MAX_IMAGE: u64 = bellcraft_doc::ImageData::MAX_BYTES;
 /// Total decompressed ZIP image bytes read per import: the native image budget (`IMAGE_BUDGET`) on
 /// 64-bit targets, lower on 32-bit targets to leave address space for the canvas, layers and
 /// decoded pixels.

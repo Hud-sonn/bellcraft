@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
-use figcraft_color::{Paint, PaintKind};
-use figcraft_doc::{Document, ExportFormat, ExportSetting, ExportSize, ImageData, NodeId};
+use bellcraft_color::{Paint, PaintKind};
+use bellcraft_doc::{Document, ExportFormat, ExportSetting, ExportSize, ImageData, NodeId};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -44,7 +44,7 @@ struct File {
 fn adjustments(p: &Paint) -> Option<Value> {
     let PaintKind::Image(i) = &p.kind else { return None };
     let mut changed = serde_json::Map::new();
-    if i.filters != figcraft_color::ImageFilters::default() {
+    if i.filters != bellcraft_color::ImageFilters::default() {
         changed.insert("filters".into(), serde_json::to_value(i.filters).unwrap_or(Value::Null));
     }
     if let Some(crop) = i.crop {
@@ -87,8 +87,8 @@ pub(crate) struct HandedImage<'a> {
 pub(crate) fn image_file<'a>(doc: &'a Document, key: &str) -> std::result::Result<HandedImage<'a>, &'static str> {
     let data = doc.images.get(key).ok_or("the file doesn't hold this image")?;
     let bytes = data.bytes().filter(|b| !b.is_empty()).ok_or("the file doesn't hold this image")?;
-    let ext = figcraft_format::image_extension(&bytes).ok_or("not an image format a project can use as it is")?;
-    let hash = figcraft_format::image_hash(&bytes);
+    let ext = bellcraft_format::image_extension(&bytes).ok_or("not an image format a project can use as it is")?;
+    let hash = bellcraft_format::image_hash(&bytes);
     Ok(HandedImage { data, bytes, hash, ext })
 }
 
@@ -97,7 +97,7 @@ pub(crate) fn image_file<'a>(doc: &'a Document, key: &str) -> std::result::Resul
 pub fn original_ext(doc: &Document, id: NodeId, index: usize) -> Option<&'static str> {
     let fills = crate::cmd::lists::displayed_fills(doc.node(id)?)?;
     let PaintKind::Image(paint) = &fills.get(index)?.kind else { return None };
-    figcraft_format::image_extension(&doc.images.get(&paint.image)?.bytes()?)
+    bellcraft_format::image_extension(&doc.images.get(&paint.image)?.bytes()?)
 }
 
 /// The name a handed-over file goes by, before its extension: the start of its content `hash`.
@@ -149,7 +149,7 @@ fn render(doc: &Document, id: NodeId, setting: &ExportSetting, files: &mut BTree
             return;
         }
     };
-    let hash = figcraft_format::image_hash(&bytes);
+    let hash = bellcraft_format::image_hash(&bytes);
     let mut layer = json!({"id": id, "name": name});
     if !warnings.is_empty() {
         layer["warnings"] = json!(warnings);

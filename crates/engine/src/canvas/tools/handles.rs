@@ -58,9 +58,9 @@ pub(crate) fn on_dark_background(doc: &Document, parent: NodeId) -> bool {
 const SEEN_DIFFERENCE: f32 = 0.15;
 
 /// The distance between two opaque colours in OKLab.
-fn oklab_distance(a: figcraft_color::Color, b: figcraft_color::Color) -> f32 {
-    let lab = |c: figcraft_color::Color| {
-        let o = figcraft_color::Oklch::from_color(c);
+fn oklab_distance(a: bellcraft_color::Color, b: bellcraft_color::Color) -> f32 {
+    let lab = |c: bellcraft_color::Color| {
+        let o = bellcraft_color::Oklch::from_color(c);
         let h = o.h.to_radians();
         [o.l, o.c * h.cos(), o.c * h.sin()]
     };
@@ -70,11 +70,11 @@ fn oklab_distance(a: figcraft_color::Color, b: figcraft_color::Color) -> f32 {
 
 /// Whether a paint puts anything on the canvas: shown, at some opacity, and for a gradient with a
 /// stop that isn't fully transparent.
-fn drawn(p: &figcraft_color::Paint) -> bool {
+fn drawn(p: &bellcraft_color::Paint) -> bool {
     p.visible
         && p.opacity > 0.0
         && match &p.kind {
-            figcraft_color::PaintKind::Gradient(g) => g.stops.iter().any(|s| s.color.a > 0.0),
+            bellcraft_color::PaintKind::Gradient(g) => g.stops.iter().any(|s| s.color.a > 0.0),
             _ => true,
         }
 }
@@ -101,7 +101,7 @@ const NEAR_POINTS: usize = NEAR_SAMPLES * GLYPH_HEIGHTS.len();
 /// image) draws there over it: the page drawn without `path`, sampled first at [`NEAR_SAMPLES`] places where the
 /// first glyphs of text `size` go, then at [`ALONG_SAMPLES`] places along the rest of the way the
 /// text runs from `start` (0..1 by length; a closed path goes round, an open one ends; `flip` runs
-/// it the other way, as `figcraft_text::onpath` lays it out). `size` and `shift` (how far before
+/// it the other way, as `bellcraft_text::onpath` lays it out). `size` and `shift` (how far before
 /// `start` centred or right-aligned text begins) are in the layer's own units, as the text, which
 /// takes the layer's transform, lays out in them, as is `width`, the length of text already
 /// written: its samples stay within it. With no width (0: no text yet, as the tool starts typing)
@@ -113,15 +113,15 @@ const NEAR_POINTS: usize = NEAR_SAMPLES * GLYPH_HEIGHTS.len();
 /// [`readable_text_fills_over`].
 pub(crate) fn colours_along(
     doc: &Document,
-    path: &figcraft_doc::Node,
+    path: &bellcraft_doc::Node,
     start: f64,
     flip: bool,
     size: f64,
     shift: f64,
     width: f64,
-) -> Vec<(figcraft_color::Color, figcraft_color::Color)> {
-    let (Some(page), Some(geom)) = (doc.page_of(path.id), figcraft_doc::geometry::stroke_geometry(path)) else { return Vec::new() };
-    let Some(line) = figcraft_geom::measure::polylines(&geom).and_then(|l| l.into_iter().next()) else { return Vec::new() };
+) -> Vec<(bellcraft_color::Color, bellcraft_color::Color)> {
+    let (Some(page), Some(geom)) = (doc.page_of(path.id), bellcraft_doc::geometry::stroke_geometry(path)) else { return Vec::new() };
+    let Some(line) = bellcraft_geom::measure::polylines(&geom).and_then(|l| l.into_iter().next()) else { return Vec::new() };
     let len = line.length().max(1e-9);
     let start = if start.is_finite() { start.clamp(0.0, 1.0) } else { 0.0 };
     let origin = start - if shift.is_finite() { shift.max(0.0) } else { 0.0 } / len;
@@ -140,7 +140,7 @@ pub(crate) fn colours_along(
     let points: Option<Vec<Point>> = near
         .chain(rest)
         .flat_map(|d| {
-            // Glyphs stand against the normal, or along it when flipped (`figcraft_text::onpath`).
+            // Glyphs stand against the normal, or along it when flipped (`bellcraft_text::onpath`).
             let place = line.at(if flip { 1.0 - at(d) } else { at(d) }).map(|(p, n)| (p, if flip { n } else { -n }));
             GLYPH_HEIGHTS.map(|h| place.map(|(p, up)| world * (p + up * (h * size))))
         })
@@ -152,7 +152,7 @@ pub(crate) fn colours_along(
     let (w, h) = (x1 + 2.0 - x0, y1 + 2.0 - y0);
     // At most 512 pixels a side: a sample is one pixel, and a large path needs no more.
     let scale = (512.0 / w.max(h).max(1.0)).min(1.0);
-    let view = figcraft_render::View {
+    let view = bellcraft_render::View {
         origin: (x0, y0),
         scale,
         width: (w * scale).ceil().clamp(1.0, 512.0) as u32,
@@ -161,14 +161,14 @@ pub(crate) fn colours_along(
     let mut without = doc.clone();
     let Ok(n) = without.get_mut(path.id) else { return Vec::new() };
     n.visible = false;
-    let Some(pix) = figcraft_render::render_view(&without, page, &view, &figcraft_render::Options::default()) else { return Vec::new() };
+    let Some(pix) = bellcraft_render::render_view(&without, page, &view, &bellcraft_render::Options::default()) else { return Vec::new() };
     let mut filled = pix.clone();
     let to_pixmap = Affine::scale(scale) * Affine::translate((-x0, -y0)) * world;
-    if !figcraft_render::paint::fill_over(&mut filled, &path.fills, path.width, path.height, to_pixmap, doc) {
+    if !bellcraft_render::paint::fill_over(&mut filled, &path.fills, path.width, path.height, to_pixmap, doc) {
         return Vec::new();
     }
-    let (behind, over) = (figcraft_render::to_rgba8(&pix), figcraft_render::to_rgba8(&filled));
-    let colour = |rgba: &[u8], i: usize| Some(figcraft_color::Color::from_rgba8(*rgba.get(i)?, *rgba.get(i + 1)?, *rgba.get(i + 2)?, 255));
+    let (behind, over) = (bellcraft_render::to_rgba8(&pix), bellcraft_render::to_rgba8(&filled));
+    let colour = |rgba: &[u8], i: usize| Some(bellcraft_color::Color::from_rgba8(*rgba.get(i)?, *rgba.get(i + 1)?, *rgba.get(i + 2)?, 255));
     points
         .iter()
         .filter_map(|p| {
@@ -189,13 +189,13 @@ pub(crate) fn colours_along(
 /// Text on a path takes the fills of the shape it goes onto by this test: a shape's fill is often
 /// about the colour of the page behind it (a new shape's grey on a light page), and text in it
 /// could not be seen (#3352).
-pub(crate) fn fills_show_on(path: &figcraft_doc::Node, samples: &[(figcraft_color::Color, figcraft_color::Color)]) -> bool {
-    use figcraft_color::BlendMode;
+pub(crate) fn fills_show_on(path: &bellcraft_doc::Node, samples: &[(bellcraft_color::Color, bellcraft_color::Color)]) -> bool {
+    use bellcraft_color::BlendMode;
     let fills: Vec<_> = path.fills.iter().filter(|p| drawn(p)).collect();
     if fills.is_empty() || fills.iter().any(|p| !matches!(p.blend, BlendMode::Normal | BlendMode::PassThrough)) {
         return false;
     }
-    let shown = |(behind, over): &&(figcraft_color::Color, figcraft_color::Color)| oklab_distance(*over, *behind) >= SEEN_DIFFERENCE;
+    let shown = |(behind, over): &&(bellcraft_color::Color, bellcraft_color::Color)| oklab_distance(*over, *behind) >= SEEN_DIFFERENCE;
     samples.iter().take(NEAR_POINTS).all(|s| shown(&s)) && samples.iter().filter(shown).count() as f64 >= samples.len() as f64 * SHOWN_SHARE
 }
 
@@ -205,29 +205,29 @@ pub(crate) fn fills_show_on(path: &figcraft_doc::Node, samples: &[(figcraft_colo
 /// when nothing behind can be drawn, as [`readable_text_fills`] decides for `parent`.
 pub(crate) fn readable_text_fills_over(
     doc: &Document,
-    samples: &[(figcraft_color::Color, figcraft_color::Color)],
+    samples: &[(bellcraft_color::Color, bellcraft_color::Color)],
     parent: NodeId,
-) -> Option<Vec<figcraft_color::Paint>> {
+) -> Option<Vec<bellcraft_color::Paint>> {
     if samples.is_empty() {
         return readable_text_fills(doc, parent);
     }
     let near = &samples[..samples.len().min(NEAR_POINTS)];
     (near.iter().filter(|(behind, _)| behind.is_dark()).count() * 2 > near.len())
-        .then(|| vec![figcraft_color::Paint::solid(figcraft_color::Color::WHITE)])
+        .then(|| vec![bellcraft_color::Paint::solid(bellcraft_color::Color::WHITE)])
 }
 
 /// The fill new text takes to be readable where it is drawn, in `parent`: white on a dark
 /// background (None: the model's default, black). For text made in the app: by the Text tool, or
 /// by a command that names no fill while the interface is up.
-pub(crate) fn readable_text_fills(doc: &Document, parent: NodeId) -> Option<Vec<figcraft_color::Paint>> {
-    on_dark_background(doc, parent).then(|| vec![figcraft_color::Paint::solid(figcraft_color::Color::WHITE)])
+pub(crate) fn readable_text_fills(doc: &Document, parent: NodeId) -> Option<Vec<bellcraft_color::Paint>> {
+    on_dark_background(doc, parent).then(|| vec![bellcraft_color::Paint::solid(bellcraft_color::Color::WHITE)])
 }
 
 /// The colour the Pencil draws with in `parent`: [`PENCIL_STROKE`]'s black, or white on a dark
 /// background by the rule text follows (#1741; "in black, unless you're sketching on a dark canvas
 /// or frame").
-pub(crate) fn pencil_color(doc: &Document, parent: NodeId) -> figcraft_color::Color {
-    if on_dark_background(doc, parent) { figcraft_color::Color::WHITE } else { PENCIL_STROKE.0 }
+pub(crate) fn pencil_color(doc: &Document, parent: NodeId) -> bellcraft_color::Color {
+    if on_dark_background(doc, parent) { bellcraft_color::Color::WHITE } else { PENCIL_STROKE.0 }
 }
 
 const ANCHORS: [&str; 9] = ["tl", "t", "tr", "l", "c", "r", "bl", "b", "br"];
@@ -265,7 +265,7 @@ pub(super) fn path_candidates(doc: &Document, id: NodeId, p: Point, reach: f64, 
     for c in n.paint_order().rev() {
         let before = out.len();
         path_candidates(doc, c, p, reach, depth + 1, out);
-        if out.len() > before && figcraft_doc::geometry::masked_out(doc, n, c, p) {
+        if out.len() > before && bellcraft_doc::geometry::masked_out(doc, n, c, p) {
             out.truncate(before);
         }
     }
@@ -378,7 +378,7 @@ pub(super) fn on_corner_square(doc: &Document, sel: &[NodeId], p: Point, zoom: f
 pub const SMALL_BOX_PX: f64 = 16.0;
 
 /// The stroke the Pencil draws: its colour and weight (the canvas previews it the same).
-pub const PENCIL_STROKE: (figcraft_color::Color, f64) = (figcraft_color::Color::BLACK, 2.0);
+pub const PENCIL_STROKE: (bellcraft_color::Color, f64) = (bellcraft_color::Color::BLACK, 2.0);
 
 /// The shorter and longer sides, in screen pixels, of the box with `corners` (tl, tr, br, bl).
 pub fn box_sides_px(corners: &[Point; 4], zoom: f64) -> (f64, f64) {
@@ -415,10 +415,10 @@ fn handles_among(corners: &[Point; 4], p: Point, zoom: f64, is_line: bool, resiz
         return corner;
     }
     if !is_line {
-        use figcraft_geom::kurbo::ParamCurveNearest;
+        use bellcraft_geom::kurbo::ParamCurveNearest;
         let edge = nearest(&mut (0..4).filter_map(|i| {
             let (a, b) = (corners.get(i)?, corners.get((i + 1) % 4)?);
-            let near = figcraft_geom::kurbo::Line::new(*a, *b).nearest(p, 0.001);
+            let near = bellcraft_geom::kurbo::Line::new(*a, *b).nearest(p, 0.001);
             let d = near.distance_sq.sqrt();
             (d <= edge_reach && near.t > 0.05 && near.t < 0.95 && resizes(Handle::Edge(i as u8))).then_some((d, Handle::Edge(i as u8)))
         }));
@@ -452,7 +452,7 @@ pub(crate) fn handle_cursor(c: &[Point; 4], h: Handle) -> Cursor {
             let b = c.get((i as usize + 2) % 4).copied().unwrap_or_default();
             // Along the box's own axes at 45°, not the diagonal, so wide or tall boxes still get a
             // diagonal cursor. A box with no width or height falls back to the diagonal.
-            let unit = |v: figcraft_geom::kurbo::Vec2| {
+            let unit = |v: bellcraft_geom::kurbo::Vec2| {
                 let len = v.hypot();
                 (len.is_finite() && len > 1e-9).then(|| v / len)
             };

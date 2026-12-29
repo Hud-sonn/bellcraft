@@ -2,7 +2,7 @@
 //! maps the file a second time, and that mapping once came on top of a copy of the message and of
 //! the main mapping: a 55 MB kit took gigabytes more. Each import runs in a process of its own, so
 //! one peak doesn't hide the other. It takes seconds and gigabytes:
-//! `cargo test -p figcraft-format --release --lib peak_memory -- --ignored --test-threads=1`.
+//! `cargo test -p bellcraft-format --release --lib peak_memory -- --ignored --test-threads=1`.
 
 use std::path::Path;
 use std::process::Command;
@@ -11,7 +11,7 @@ use super::kiwi::Kv;
 use super::{export, import};
 
 /// The variable naming the file [`one_import`] imports.
-const FILE: &str = "FIGCRAFT_PEAK_MEMORY_FIG";
+const FILE: &str = "BELLCRAFT_PEAK_MEMORY_FIG";
 const TEXTS: u64 = 100_000;
 const CHARS: &str = "Body copy of a card, with a footnote1";
 
@@ -98,7 +98,7 @@ fn one_import() {
 #[test]
 #[ignore = "heavy: --release --ignored, about 1 GB an import"]
 fn a_raised_run_costs_no_extra_peak_memory() {
-    let dir = std::env::temp_dir().join(format!("figcraft-peak-memory-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-peak-memory-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let peak = |raised: bool| {
         let path = dir.join(format!("raised-{raised}.fig"));

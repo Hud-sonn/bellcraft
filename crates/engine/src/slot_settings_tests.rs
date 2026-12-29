@@ -2,7 +2,7 @@
 //! the slot, set through `component.editProperty` and enforced on what goes into an instance's slot.
 
 use base64::Engine;
-use figcraft_doc::*;
+use bellcraft_doc::*;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -34,9 +34,9 @@ fn slot_settings_are_set_by_command_and_survive_reopening() {
     let has = |p: &Value| want.as_object().unwrap().iter().all(|(k, v)| p[k] == *v);
     assert!(has(&props_of(&mut s, c)[0]), "{:?}", props_of(&mut s, c));
     // Saved and opened again.
-    let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap());
+    let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap());
     let mut t = Session::new();
-    ex(&mut t, "file.open", json!({"data": data, "name": "slots.figcraft"}));
+    ex(&mut t, "file.open", json!({"data": data, "name": "slots.bellcraft"}));
     assert!(has(&props_of(&mut t, c)[0]), "{:?}", props_of(&mut t, c));
     // 0 or null is no limit.
     set(&mut s, c, json!({"minItems": null, "maxItems": 0}));

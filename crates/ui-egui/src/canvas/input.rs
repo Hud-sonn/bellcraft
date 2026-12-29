@@ -5,16 +5,16 @@ use super::{FigApp, Point, PointerKind, Pos2, Rect, Ui, json, pointer_event};
 /// the same, so it isn't sent again.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct HoverKey {
-    event: figcraft_engine::tools::PointerEvent,
-    doc: Option<(u64, figcraft_engine::doc::NodeId, u64)>,
+    event: bellcraft_engine::tools::PointerEvent,
+    doc: Option<(u64, bellcraft_engine::doc::NodeId, u64)>,
     handle_frame: Option<u64>,
-    selection: Vec<figcraft_engine::doc::NodeId>,
-    tool: figcraft_engine::ToolId,
+    selection: Vec<bellcraft_engine::doc::NodeId>,
+    tool: bellcraft_engine::ToolId,
     modes: [bool; 3],
 }
 
 impl HoverKey {
-    fn of(app: &FigApp, event: figcraft_engine::tools::PointerEvent) -> Self {
+    fn of(app: &FigApp, event: bellcraft_engine::tools::PointerEvent) -> Self {
         let ds = app.session.ds().ok();
         HoverKey {
             event,
@@ -251,11 +251,11 @@ fn import_dropped(app: &mut FigApp, ctx: &egui::Context, hover_pos: Option<egui:
 
 /// The one selected layer, when it is a mind map node on a board and a drop at `hover` (the screen
 /// point) lands on it.
-pub(crate) fn mind_drop_target(app: &FigApp, hover: Option<Pos2>) -> Option<figcraft_engine::doc::NodeId> {
+pub(crate) fn mind_drop_target(app: &FigApp, hover: Option<Pos2>) -> Option<bellcraft_engine::doc::NodeId> {
     let at = app.to_page(hover?);
     let ds = app.session.ds().ok()?;
     let [node] = ds.selection[..] else { return None };
-    if !figcraft_engine::board::is_board(&ds.doc) || !matches!(ds.doc.node(node)?.board, Some(figcraft_engine::doc::BoardItem::MindNode { .. })) {
+    if !bellcraft_engine::board::is_board(&ds.doc) || !matches!(ds.doc.node(node)?.board, Some(bellcraft_engine::doc::BoardItem::MindNode { .. })) {
         return None;
     }
     ds.doc.world_bounds(node)?.contains(at).then_some(node)
@@ -737,7 +737,7 @@ pub(super) fn send(app: &mut FigApp, ctx: &egui::Context, kind: PointerKind, pos
                 app.canvas.pending_rotation = std::sync::Arc::downgrade(&ds.doc);
             }
         }
-        Err(e) if !matches!(e, figcraft_engine::EngineError::NoGesture) => app.toast_engine(&e),
+        Err(e) if !matches!(e, bellcraft_engine::EngineError::NoGesture) => app.toast_engine(&e),
         _ => {}
     }
     if let Some(rect) = marquee {
@@ -760,11 +760,11 @@ pub fn open_context_menu(app: &mut FigApp, pos: Pos2, deep: bool) {
     if let Ok(ds) = app.session.ds() {
         let (doc, page, sel, zoom) = (ds.doc.clone(), ds.page, ds.selection.clone(), ds.view.zoom.max(1e-6));
         // A frame's name label is the frame, as on a press, even where it sits over a section.
-        let label = figcraft_engine::tools::label_at(&doc, page, &app.session.tool.labels, p);
+        let label = bellcraft_engine::tools::label_at(&doc, page, &app.session.tool.labels, p);
         // A locked layer is picked too: the menu's Lock/Unlock then unlocks it.
-        let opts = figcraft_doc::geometry::HitOpts { deep, locked: true };
+        let opts = bellcraft_doc::geometry::HitOpts { deep, locked: true };
         let hit = app.session.hit_pick_opts(&doc, page, p, 2.0 / zoom, opts);
-        let target = label.or_else(|| hit.map(|leaf| figcraft_doc::geometry::select_target(&doc, leaf, &sel, deep)));
+        let target = label.or_else(|| hit.map(|leaf| bellcraft_doc::geometry::select_target(&doc, leaf, &sel, deep)));
         if let Some(target) = target
             && !sel.contains(&target)
         {

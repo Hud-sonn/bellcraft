@@ -17,7 +17,7 @@ fn snippet_preview(text: &str, max_bytes: usize) -> Cow<'_, str> {
 
 /// One group of inspected properties: label, value (with a swatch for colours) and the style or
 /// variable it comes from. Clicking a row copies its value.
-pub(crate) fn inspect_section(app: &mut FigApp, ui: &mut Ui, s: &figcraft_engine::devinspect::Section) {
+pub(crate) fn inspect_section(app: &mut FigApp, ui: &mut Ui, s: &bellcraft_engine::devinspect::Section) {
     let t = Tokens::get(ui.ctx());
     widgets::separator(ui);
     let (hr, _) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::hover());
@@ -32,7 +32,7 @@ pub(crate) fn inspect_section(app: &mut FigApp, ui: &mut Ui, s: &figcraft_engine
 
 /// An inspected property row: label, value (with a swatch for colours) and the style or variable
 /// it comes from as a chip. Clicking it copies the value.
-pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &figcraft_engine::devinspect::Prop) {
+pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &bellcraft_engine::devinspect::Prop) {
     let t = Tokens::get(ui.ctx());
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
     let resp = resp.tip(trf("Copy {value}", &[("value", &p.value)]));
@@ -69,7 +69,7 @@ pub(crate) fn prop_row(app: &mut FigApp, ui: &mut Ui, p: &figcraft_engine::devin
         right = chip_ltr.min.x - 6.0;
     }
     let mut x = r.min.x + 96.0;
-    if let Some(c) = p.color.as_deref().and_then(figcraft_color::Color::from_hex) {
+    if let Some(c) = p.color.as_deref().and_then(bellcraft_color::Color::from_hex) {
         let sw = Rect::from_min_size(pos2(x, r.center().y - 6.0), vec2(12.0, 12.0));
         widgets::paint_swatch(painter, flip(sw), &Paint::solid(c));
         x += 18.0;
@@ -103,7 +103,7 @@ const ASSET_THUMB: f32 = 40.0;
 /// The selection's assets (layers with export settings, icons, images) as a list of a preview, a
 /// name and a format: click one to export it in that format, or export them all with their own
 /// export settings.
-fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcraft_engine::devinspect::Asset]) {
+fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[bellcraft_engine::devinspect::Asset]) {
     let t = Tokens::get(ui.ctx());
     widgets::separator(ui);
     let export_all = [(Icon::Export, tr("Export all"))];
@@ -162,7 +162,7 @@ fn inspect_assets(app: &mut FigApp, ui: &mut Ui, doc: &Document, assets: &[figcr
         let name_at = pos2(if rtl { name_r.max.x } else { name_r.min.x }, name_r.center().y);
         ui.painter().with_clip_rect(name_r).text(name_at, widgets::start_align(rtl), &name, regular(11.0), t.text);
         // A layer showing an image also offers the file the image was imported from.
-        let image_fill = doc.node(a.id).and_then(figcraft_engine::cmd::image::top_image_fill);
+        let image_fill = doc.node(a.id).and_then(bellcraft_engine::cmd::image::top_image_fill);
         let idx = state
             .formats
             .get(&a.id)
@@ -246,7 +246,7 @@ enum AssetExport {
 /// Save the file layer `id`'s image fill `index` was imported from, byte for byte, as `stem` with
 /// the image's own extension (`file.exportImage`); in the browser, a download of its `image.data`.
 fn save_original(app: &mut FigApp, id: NodeId, index: usize, stem: &str) {
-    let Some(ext) = app.session.doc().ok().and_then(|d| figcraft_engine::asset_handoff::original_ext(d, id, index)) else {
+    let Some(ext) = app.session.doc().ok().and_then(|d| bellcraft_engine::asset_handoff::original_ext(d, id, index)) else {
         app.toast(tr("The file doesn't hold this image's original"));
         return;
     };
@@ -285,7 +285,7 @@ pub(crate) fn export_uno(app: &mut FigApp, id: NodeId) {
     };
     if app.services.downloads() {
         let name = format!("{}.zip", app.session.doc().ok().and_then(|d| d.node(id)).map_or("Uno", |n| n.name.as_str()));
-        let name = figcraft_engine::cmd::file::safe_file_name(&name);
+        let name = bellcraft_engine::cmd::file::safe_file_name(&name);
         if let Some(r) = app.run("inspect.exportUno", serde_json::json!({"id": id, "zip": true}))
             && app.download(&name, &r)
         {
@@ -316,7 +316,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
         return;
     };
     // The layer's name on one line: a long one ends with an ellipsis and shows in full on hover (#1650).
-    // Its button copies the layer's link (`figcraft://node/<id>`), which an agent takes as its id.
+    // Its button copies the layer's link (`bellcraft://node/<id>`), which an agent takes as its id.
     let name = doc.node(first).map(|n| n.name.replace(['\r', '\n'], " ")).unwrap_or_default();
     let copy_link = crate::i18n::command("edit.copyLink", "Copy link to selection");
     let shown = widgets::elide_font(ui, &name, ui.available_width() - PAD - widgets::PAD_RIGHT - 28.0, semibold(11.0));
@@ -339,7 +339,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
     }
     crate::dev_mode::dev_resources_section(app, ui, &doc, first);
     crate::dev_mode::measurements_section(app, ui, &doc, &sel);
-    use figcraft_engine::devinspect::ColorFormat;
+    use bellcraft_engine::devinspect::ColorFormat;
     let fmt_id = Id::unique("inspect_color_format");
     let fmt = ui.data(|d| d.get_temp::<usize>(fmt_id)).and_then(|i| ColorFormat::ALL.get(i).copied()).unwrap_or_default();
     row(ui, 32.0, |ui| {
@@ -354,15 +354,15 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
             }
         });
     });
-    for s in figcraft_engine::devinspect::properties_with(&doc, first, fmt) {
+    for s in bellcraft_engine::devinspect::properties_with(&doc, first, fmt) {
         inspect_section(app, ui, &s);
     }
-    inspect_assets(app, ui, &doc, &figcraft_engine::devinspect::assets(&doc, &sel));
-    use figcraft_engine::codegen::CodeLang;
+    inspect_assets(app, ui, &doc, &bellcraft_engine::devinspect::assets(&doc, &sel));
+    use bellcraft_engine::codegen::CodeLang;
     let lang_id = Id::unique("inspect_lang");
     let lang = ui.data(|d| d.get_temp::<usize>(lang_id)).and_then(|i| CodeLang::ALL.get(i).copied()).unwrap_or_default();
     let plugin = app.ui.dev.code_plugin.as_ref().and_then(|selected| {
-        figcraft_engine::codegen::plugin_languages(&app.session)
+        bellcraft_engine::codegen::plugin_languages(&app.session)
             .find(|(id, _)| *id == selected.as_str())
             .map(|(id, g)| (id.to_owned(), g.language.clone()))
     });
@@ -387,7 +387,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
                     ui.close();
                 }
             }
-            for (id, g) in figcraft_engine::codegen::plugin_languages(&app.session) {
+            for (id, g) in bellcraft_engine::codegen::plugin_languages(&app.session) {
                 if menu_item(ui, &g.language, id) {
                     app.ui.dev.code_plugin = Some(id.to_owned());
                     ui.close();
@@ -412,7 +412,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
         Some(Ok(code)) => code,
         None if plugin.is_none() => {
             let code = played.unwrap_or_else(|| crate::dev_mode::code(app, ui, first, lang));
-            Arc::new(if rem { figcraft_engine::codegen::px_to_rem(&code, 16.0) } else { code })
+            Arc::new(if rem { bellcraft_engine::codegen::px_to_rem(&code, 16.0) } else { code })
         }
         pending_or_failed => {
             let error = pending_or_failed.and_then(Result::err);
@@ -471,7 +471,7 @@ pub(super) fn inspect(app: &mut FigApp, ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use base64::Engine as _;
-    use figcraft_engine::Session;
+    use bellcraft_engine::Session;
     use serde_json::json;
 
     use crate::component_swap_default_tests::{centre, click, tree};
@@ -486,7 +486,7 @@ mod tests {
             }
         }
 
-        let dir = std::env::temp_dir().join(format!("figcraft-inspect-crop-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-inspect-crop-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let mut jpeg = Vec::new();
         // Only the off-center 120 x 120 region has these two colors.
@@ -502,11 +502,11 @@ mod tests {
         let data = base64::engine::general_purpose::STANDARD.encode(&jpeg);
         let id = crate::present_tests::id(&s.execute("image.place", &json!({"data": data})).unwrap());
         let mut fills = s.doc().unwrap().get(id).unwrap().fills.clone();
-        let figcraft_color::PaintKind::Image(image) = &mut fills[0].kind else { panic!("placed image") };
-        image.scale_mode = figcraft_color::ImageScaleMode::Crop;
+        let bellcraft_color::PaintKind::Image(image) = &mut fills[0].kind else { panic!("placed image") };
+        image.scale_mode = bellcraft_color::ImageScaleMode::Crop;
         image.crop = Some([0.1, 0.0, 0.0, 0.15, 0.75, 0.25]);
         s.execute("node.set", &json!({"id": id, "props": {"name": "Photo", "width": 120, "height": 120, "fills": fills}})).unwrap();
-        let path = dir.join("crop.figcraft");
+        let path = dir.join("crop.bellcraft");
         s.execute("file.save", &json!({"path": path})).unwrap();
 
         let mut s = Session::empty();

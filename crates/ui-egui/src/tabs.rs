@@ -3,9 +3,9 @@
 //! window buttons; the window's edges resize it.
 
 use egui::{Align2, Color32, CornerRadius, Key, Modifiers, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::DocState;
-use figcraft_engine::tab_groups::{COLORS, MAX_NAME, TabGroups};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::DocState;
+use bellcraft_engine::tab_groups::{COLORS, MAX_NAME, TabGroups};
 use serde_json::json;
 
 use crate::a11y::Tip;
@@ -173,7 +173,7 @@ pub fn tab_bar(app: &mut FigApp, ui: &mut Ui) {
         let mut close = None;
         // A tab dragged off the strip, or "Open in new window", moves to a window of its own.
         let mut detach = None;
-        // Copy file ID: the file's link (`figcraft://file/<id>`), which an agent's call takes as its
+        // Copy file ID: the file's link (`bellcraft://file/<id>`), which an agent's call takes as its
         // `document`.
         let mut copy_id = None;
         let mut dragging = None;
@@ -1130,7 +1130,7 @@ fn close_button(ui: &Ui, d: &DocState, r: Rect, body: &egui::Response) -> (bool,
 /// What to draw for one document tab.
 struct TabPaint<'a> {
     name: &'a str,
-    kind: figcraft_doc::FileKind,
+    kind: bellcraft_doc::FileKind,
     branch: bool,
     /// The tab, and its close target.
     rects: [Rect; 2],
@@ -1523,7 +1523,7 @@ mod layout_tests {
         strip_slots, tab_layout,
     };
     use egui::{Rect, pos2};
-    use figcraft_engine::tab_groups::TabGroups;
+    use bellcraft_engine::tab_groups::TabGroups;
 
     fn row(n: usize) -> Vec<(usize, Rect)> {
         (0..n).map(|index| (index, Rect::from_min_max(pos2(index as f32 * 120.0, 0.0), pos2((index + 1) as f32 * 120.0, 40.0)))).collect()

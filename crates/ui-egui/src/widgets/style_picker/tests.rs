@@ -2,7 +2,7 @@
 //! editor), committing a typed name when it closes.
 
 use egui::{Id, Pos2, RawInput, Rect, vec2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use super::*;
@@ -82,9 +82,9 @@ fn picker_draws_every_view_and_commits_a_typed_name_on_close() {
 }
 
 /// A session with a text layer and text styles "Type/Heading" and "Type/Body" (the layer uses Body).
-fn text_session() -> (Session, figcraft_doc::NodeId) {
+fn text_session() -> (Session, bellcraft_doc::NodeId) {
     let mut s = Session::new();
-    let t = figcraft_engine::params::id_of(&s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0})).unwrap()["id"]).unwrap();
+    let t = bellcraft_engine::params::id_of(&s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0})).unwrap()["id"]).unwrap();
     s.execute(
         "style.create",
         &json!({"type": "text", "name": "Type/Heading", "value": {"fontFamily": "Inter", "fontStyle": "Bold", "fontSize": 32}}),
@@ -117,7 +117,7 @@ fn text_styles_preview_on_hover_and_apply_on_click() {
         let p = Pos2::new(area.center().x - 40.0, y as f32);
         frame_with(&ctx, &mut app, &mut time, vec![egui::Event::PointerMoved(p)]);
         frame(&ctx, &mut app, &mut time);
-        if figcraft_engine::textpreview::active(&app.session) {
+        if bellcraft_engine::textpreview::active(&app.session) {
             over = Some(p);
             break;
         }
@@ -128,7 +128,7 @@ fn text_styles_preview_on_hover_and_apply_on_click() {
     // Away from the popover the preview ends.
     frame_with(&ctx, &mut app, &mut time, vec![egui::Event::PointerMoved(Pos2::new(600.0, 600.0))]);
     frame(&ctx, &mut app, &mut time);
-    assert!(!figcraft_engine::textpreview::active(&app.session));
+    assert!(!bellcraft_engine::textpreview::active(&app.session));
     assert_eq!(size(&app), 14.0);
     // A click applies it: one undo step, and the picker closes.
     let press = |pressed| egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -167,7 +167,7 @@ fn colour_styles_and_variables_preview_on_hover() {
     for y in (area.min.y as i32..area.max.y as i32).step_by(4) {
         frame_with(&ctx, &mut app, &mut time, vec![egui::Event::PointerMoved(Pos2::new(area.center().x - 40.0, y as f32))]);
         frame(&ctx, &mut app, &mut time);
-        if figcraft_engine::textpreview::active(&app.session) {
+        if bellcraft_engine::textpreview::active(&app.session) {
             previews.insert(fills(&app));
         }
     }
@@ -175,7 +175,7 @@ fn colour_styles_and_variables_preview_on_hover() {
     assert_eq!(app.session.ds().unwrap().history.undo.len(), undo, "a preview is no edit");
     frame_with(&ctx, &mut app, &mut time, vec![egui::Event::PointerMoved(Pos2::new(600.0, 600.0))]);
     frame(&ctx, &mut app, &mut time);
-    assert!(!figcraft_engine::textpreview::active(&app.session));
+    assert!(!bellcraft_engine::textpreview::active(&app.session));
     assert_eq!(fills(&app), before);
 }
 
@@ -188,12 +188,12 @@ fn chars_linked_to_several_styles_show_mixed() {
     assert_eq!(text_link(&app, &doc, &[t]), None, "mixed");
     let mut app = app;
     // Editing the first two chars: they link to one style.
-    figcraft_engine::textedit::begin(&mut app.session, t, Some(0), false).unwrap();
-    figcraft_engine::textedit::set_caret(&mut app.session, 2, true).unwrap();
+    bellcraft_engine::textedit::begin(&mut app.session, t, Some(0), false).unwrap();
+    bellcraft_engine::textedit::set_caret(&mut app.session, 2, true).unwrap();
     let doc = app.session.doc().unwrap().clone();
     assert_eq!(text_link(&app, &doc, &[t]), Some(doc.style("Type/Heading").map(|s| s.id.clone())));
     // The panel draws the chip ("Mixed" when the edit spans both).
-    figcraft_engine::textedit::set_caret(&mut app.session, 4, true).unwrap();
+    bellcraft_engine::textedit::set_caret(&mut app.session, 4, true).unwrap();
     let ctx = crate::framework::headless_context();
     let mut time = 0.0;
     for _ in 0..3 {
@@ -449,7 +449,7 @@ fn a_new_folder_gathers_the_picked_local_styles_in_one_undoable_step() {
     let mut linked = Vec::new();
     for (name, c) in [("Red", "#F24822"), ("Primary/Red", "#14AE5C"), ("Blue", "#0D99FF")] {
         s.execute("style.create", &json!({"type": "paint", "name": name, "value": [{"type": "solid", "color": c}]})).unwrap();
-        let r = figcraft_engine::params::id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"])
+        let r = bellcraft_engine::params::id_of(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"])
             .unwrap();
         s.execute("style.apply", &json!({"ids": [r], "style": name, "target": "fill"})).unwrap();
         linked.push(r);
@@ -539,7 +539,7 @@ fn a_new_folder_refuses_a_folder_the_list_shows_or_a_path_the_move_would_cut() {
     }
     assert!(new_folder(&shown, &picked, &styles[0], "Prim").is_ok(), "a folder name that only starts the same is free");
     // A path past the name limit would be cut inside a folder name.
-    let deep = "x".repeat(figcraft_engine::cmd::variables::NAME_MAX - 1);
+    let deep = "x".repeat(bellcraft_engine::cmd::variables::NAME_MAX - 1);
     let inner = [style("e", &format!("{deep}/Red")), style("f", &format!("{deep}/Blue"))];
     let shown: Vec<&Style> = inner.iter().collect();
     let picked = ["e".to_string(), "f".to_string()];
@@ -577,7 +577,7 @@ fn commit_text_field(def: &TextStyle, field: &str, typed: &str) -> Option<TextSt
 
 #[test]
 fn a_text_styles_list_title_takes_only_its_font_family_and_fits_its_row() {
-    use figcraft_doc::{LetterSpacing, LineHeight, TextCase, TextDecoration};
+    use bellcraft_doc::{LetterSpacing, LineHeight, TextCase, TextDecoration};
     let plain = TextStyle { font_family: "Playfair Display".into(), ..Default::default() };
     let odd = [
         TextStyle { font_style: "Bold Italic".into(), ..plain.clone() },
@@ -597,7 +597,7 @@ fn a_text_styles_list_title_takes_only_its_font_family_and_fits_its_row() {
 
 #[test]
 fn a_text_styles_sample_tile_ignores_its_line_height() {
-    use figcraft_doc::LineHeight;
+    use bellcraft_doc::LineHeight;
     for line_height in [LineHeight::Pixels(100.0), LineHeight::Percent(1000.0)] {
         let def = TextStyle { font_size: 120.0, line_height, ..Default::default() };
         let shown = sample_style(&def, 24.0);
@@ -607,7 +607,7 @@ fn a_text_styles_sample_tile_ignores_its_line_height() {
 
 #[test]
 fn text_style_editor_commits_line_height_and_letter_spacing() {
-    use figcraft_doc::{LetterSpacing, LineHeight};
+    use bellcraft_doc::{LetterSpacing, LineHeight};
     let def = TextStyle { line_height: LineHeight::Auto, letter_spacing: LetterSpacing::Percent(0.0), ..Default::default() };
     let lh = |def: &TextStyle, s: &str| commit_text_field(def, "ts_lh", s).map(|d| d.line_height);
     let ls = |def: &TextStyle, s: &str| commit_text_field(def, "ts_ls", s).map(|d| d.letter_spacing);
@@ -1181,9 +1181,9 @@ fn tabbing_to_a_hidden_field_scrolls_its_row_into_view() {
 /// (a family) and `Lib color`, saved to `dir`; a file with the text style "Body" on a text layer
 /// inside a frame, the library enabled, saved there too. Returns (the library's session, its path,
 /// the file's path, the frame, the text layer).
-fn library_type_files(dir: &std::path::Path) -> (Session, String, String, figcraft_doc::NodeId, figcraft_doc::NodeId) {
+fn library_type_files(dir: &std::path::Path) -> (Session, String, String, bellcraft_doc::NodeId, bellcraft_doc::NodeId) {
     let path = |n: &str| dir.join(n).to_string_lossy().into_owned();
-    let (library, file) = (path("type.figcraft"), path("site.figcraft"));
+    let (library, file) = (path("type.bellcraft"), path("site.bellcraft"));
     let mut lib = Session::new();
     lib.execute("variable.createCollection", &json!({"name": "Type", "modes": ["Base", "Large"]})).unwrap();
     for (name, ty, values, scope) in [
@@ -1206,13 +1206,13 @@ fn library_type_files(dir: &std::path::Path) -> (Session, String, String, figcra
     s.execute("style.apply", &json!({"ids": [t], "style": "Body"})).unwrap();
     s.execute("library.add", &json!({"path": library})).unwrap();
     s.execute("file.saveAs", &json!({"path": file})).unwrap();
-    let id = |v: &serde_json::Value| figcraft_engine::params::id_of(v).unwrap();
+    let id = |v: &serde_json::Value| bellcraft_engine::params::id_of(v).unwrap();
     (lib, library, file, id(&f), id(&t))
 }
 
 #[test]
 fn a_style_field_binds_a_library_variable_from_the_editor() {
-    let dir = std::env::temp_dir().join(format!("figcraft-style-library-var-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-style-library-var-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir(&dir).unwrap();
     let (mut lib, library, file, frame_id, text_id) = library_type_files(&dir);
@@ -1240,7 +1240,7 @@ fn a_style_field_binds_a_library_variable_from_the_editor() {
     let bound_copy = |s: &Session| -> Option<String> {
         let doc = s.doc().unwrap();
         let v = doc.style("Body")?.bound.get("fontSize")?;
-        figcraft_engine::library::is_remote_variable(doc, v).then(|| doc.variables.get_by_id(v).map(|x| x.name.clone())).flatten()
+        bellcraft_engine::library::is_remote_variable(doc, v).then(|| doc.variables.get_by_id(v).map(|x| x.name.clone())).flatten()
     };
     // Bound to a read-only linked copy; the style and its layer take the value.
     assert_eq!(bound_copy(&u.app.session).as_deref(), Some("Lib size"));
@@ -1288,7 +1288,7 @@ fn style_picker_icon_buttons_paint_16pt() {
 
 #[test]
 fn fill_opens_the_linked_style_in_its_library_and_reuses_the_tab() {
-    let path = std::env::temp_dir().join(format!("figcraft-style-source-{}.figcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-style-source-{}.bellcraft", std::process::id()));
     let mut publisher = Session::new();
     publisher.execute("style.create", &json!({"type": "paint", "name": "Sand", "value": "#ffcc00"})).unwrap();
     publisher.execute("style.create", &json!({"type": "paint", "name": "Ocean", "value": "#00ffff"})).unwrap();
@@ -1378,10 +1378,10 @@ fn fill_opens_the_linked_style_in_its_library_and_reuses_the_tab() {
 
 #[test]
 fn a_reopened_files_text_styles_picker_lists_its_librarys_styles_without_the_assets_tab() {
-    let dir = std::env::temp_dir().join(format!("figcraft-picker-library-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-picker-library-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir(&dir).unwrap();
-    let (library, file) = (dir.join("ds.figcraft"), dir.join("site.figcraft"));
+    let (library, file) = (dir.join("ds.bellcraft"), dir.join("site.bellcraft"));
     let mut publisher = Session::new();
     publisher.execute("style.create", &json!({"type": "text", "name": "Display", "value": {"fontFamily": "Inter", "fontSize": 48}})).unwrap();
     publisher.execute("library.publish", &json!({})).unwrap();
@@ -1394,7 +1394,7 @@ fn a_reopened_files_text_styles_picker_lists_its_librarys_styles_without_the_ass
 
     let mut reopened = Session::new();
     reopened.execute("file.open", &json!({"path": file})).unwrap();
-    let text = reopened.doc().unwrap().nodes().find(|n| matches!(n.kind, figcraft_doc::NodeKind::Text(_))).unwrap().id;
+    let text = reopened.doc().unwrap().nodes().find(|n| matches!(n.kind, bellcraft_doc::NodeKind::Text(_))).unwrap().id;
     reopened.execute("select.set", &json!({"ids": [text]})).unwrap();
     let mut u = crate::layers_drag_tests::Ui::new(reopened);
     open_for_selection(&mut u.app, StyleSlot::Text, None);
@@ -1427,10 +1427,10 @@ fn a_reopened_files_text_styles_picker_lists_its_librarys_styles_without_the_ass
 #[test]
 fn a_library_that_cant_be_read_is_tried_again_only_after_the_refresh_interval() {
     let mut s = Session::new();
-    s.doc_mut().unwrap().libraries_mut().enabled.push(figcraft_doc::LibraryLink {
+    s.doc_mut().unwrap().libraries_mut().enabled.push(bellcraft_doc::LibraryLink {
         id: "elsewhere".into(),
         name: "Elsewhere".into(),
-        path: "file://server/share/ds.figcraft".into(),
+        path: "file://server/share/ds.bellcraft".into(),
         relative: String::new(),
         version: 0,
     });

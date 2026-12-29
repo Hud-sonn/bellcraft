@@ -261,7 +261,7 @@ fn full(app: &mut FigApp, ui: &mut Ui, pres: &mut Presenter, host: Host) -> Opti
     }
     // Cmd/Ctrl+L copies a link to the prototype from the frame on screen.
     if !typing && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::L)) {
-        app.clipboard_set_text(&figcraft_engine::cmd::proto::present_link(pres.current));
+        app.clipboard_set_text(&bellcraft_engine::cmd::proto::present_link(pres.current));
         app.toast(tr("Link copied"));
     }
     // The comment mode shows the comments sidebar: the threads on the flow's screens. Picking one
@@ -543,7 +543,7 @@ fn poll_pads(app: &mut FigApp, p: &mut Presenter, ctx: &egui::Context) {
     let (down, up) = (held & !p.pads_held, p.pads_held & !held);
     p.pads_held = held;
     // Each release, then each press, once, in layout order.
-    let buttons = |bits: u32| (0..u32::BITS as usize).filter(move |i| bits & (1 << i) != 0).filter_map(figcraft_doc::proto::gamepad_button);
+    let buttons = |bits: u32| (0..u32::BITS as usize).filter(move |i| bits & (1 << i) != 0).filter_map(bellcraft_doc::proto::gamepad_button);
     p.pads.extend(buttons(up).map(|b| (b.to_string(), false)).chain(buttons(down).map(|b| (b.to_string(), true))));
     crate::repaint_in(ctx, PAD_POLL_SECS);
 }
@@ -593,7 +593,7 @@ fn open_link(app: &mut FigApp, url: &str, new_tab: bool) {
 }
 
 /// Whether `url` is an `http` or `https` link (of the openable URLs, the others are `mailto:`;
-/// [`figcraft_engine::doc_urls`]).
+/// [`bellcraft_engine::doc_urls`]).
 fn goes_to_a_website(url: &str) -> bool {
     url.trim().split_once(':').is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
 }
@@ -740,7 +740,7 @@ fn inspect_panel(app: &mut FigApp, ui: &mut Ui, pres: &Presenter) {
             return;
         };
         widgets::section_header(ui, &name, &[], false);
-        for section in figcraft_engine::devinspect::properties(doc, id) {
+        for section in bellcraft_engine::devinspect::properties(doc, id) {
             crate::right::inspect_section(app, ui, &section);
         }
     });
@@ -787,7 +787,7 @@ pub struct Pane {
 }
 
 /// The top-level frame of the editor's first selected layer.
-fn selected_frame(ds: &figcraft_engine::DocState) -> Option<NodeId> {
+fn selected_frame(ds: &bellcraft_engine::DocState) -> Option<NodeId> {
     ds.selection.first().and_then(|i| ds.doc.top_level_frame(*i))
 }
 
@@ -797,7 +797,7 @@ impl Pane {
         self.doc_uid
     }
 
-    pub fn new(start: NodeId, session: &figcraft_engine::Session) -> Self {
+    pub fn new(start: NodeId, session: &bellcraft_engine::Session) -> Self {
         let (doc_uid, selected) = session.ds().map(|ds| (ds.uid, selected_frame(ds))).unwrap_or((0, None));
         Pane { player: Presenter::new(start), doc_uid, selected, window: false, toast: None, follow: false, reveal_pending: false, fitting: None }
     }
@@ -829,7 +829,7 @@ impl Pane {
         let refocus = ds
             .focused()
             .filter(|f| *f != frame && ds.doc.page_of(*f) == ds.doc.page_of(frame))
-            .map(|_| figcraft_engine::devinspect::has_status(&ds.doc, frame));
+            .map(|_| bellcraft_engine::devinspect::has_status(&ds.doc, frame));
         let elsewhere = ds.doc.page_of(frame).filter(|p| *p != ds.page);
         // Tried once per screen: a refusal isn't repeated every frame.
         self.selected = Some(frame);
@@ -899,7 +899,7 @@ pub(super) fn overlaps(a: Rect, b: Rect) -> bool {
 /// The strip of `canvas` left, right, above or below the floating `pane` that shows page rectangle
 /// `b` largest, in canvas points, clear of `top` and `bottom` points at the canvas's top and bottom
 /// (Focus view's bar, the bottom toolbar). `None` when the pane covers none of that area or all of it.
-pub(super) fn beside_pane(canvas: Rect, pane: Rect, top: f32, bottom: f32, b: figcraft_geom::Rect) -> Option<Rect> {
+pub(super) fn beside_pane(canvas: Rect, pane: Rect, top: f32, bottom: f32, b: bellcraft_geom::Rect) -> Option<Rect> {
     let area = usable_canvas(canvas, top, bottom);
     if !overlaps(area, pane) {
         return None;
@@ -924,22 +924,22 @@ fn usable_canvas(canvas: Rect, top: f32, bottom: f32) -> Rect {
 }
 
 /// Whether page rectangle `b` fits whole in `free` at the smallest zoom, without margins.
-fn fits(free: Rect, b: figcraft_geom::Rect) -> bool {
+fn fits(free: Rect, b: bellcraft_geom::Rect) -> bool {
     let bare = (f64::from(free.width()) / b.width().max(1e-6)).min(f64::from(free.height()) / b.height().max(1e-6));
-    bare >= figcraft_engine::ViewState::MIN_ZOOM
+    bare >= bellcraft_engine::ViewState::MIN_ZOOM
 }
 
 /// The zoom that fits page rectangle `b` into `free` with the margin Zoom to selection keeps (a
 /// quarter of a side where that is less than 40 points), before the zoom limits.
-fn fit_zoom(free: Rect, b: figcraft_geom::Rect) -> f64 {
+fn fit_zoom(free: Rect, b: bellcraft_geom::Rect) -> f64 {
     let (w, h) = (f64::from(free.width()), f64::from(free.height()));
     let (mx, my) = ((w / 4.0).clamp(0.0, 40.0), (h / 4.0).clamp(0.0, 40.0));
     ((w - mx * 2.0) / b.width().max(1e-6)).min((h - my * 2.0) / b.height().max(1e-6))
 }
 
 /// The zoom and view centre (`view.set`) that fit page rectangle `b` into `free` (canvas points).
-pub(super) fn fit_in(view: &figcraft_engine::ViewState, b: figcraft_geom::Rect, free: Rect) -> (f64, f64, f64) {
-    use figcraft_engine::ViewState;
+pub(super) fn fit_in(view: &bellcraft_engine::ViewState, b: bellcraft_geom::Rect, free: Rect) -> (f64, f64, f64) {
+    use bellcraft_engine::ViewState;
     let zoom = fit_zoom(free, b).clamp(ViewState::MIN_ZOOM, ViewState::MAX_ZOOM);
     let (c, at) = (b.center(), free.center());
     (zoom, c.x - (f64::from(at.x) - view.vw / 2.0) / zoom, c.y - (f64::from(at.y) - view.vh / 2.0) / zoom)
@@ -1121,8 +1121,8 @@ pub fn show_pane(app: &mut FigApp, ctx: &egui::Context) {
             && overlaps(usable, covered)
             && (covered.contains_rect(usable) || fits(usable, b) && !beside_pane(canvas, covered, top, bottom, b).is_some_and(|r| fits(r, b)))
         {
-            let width = (b.width() * figcraft_engine::ViewState::MIN_ZOOM).ceil() as f32;
-            let height = (b.height() * figcraft_engine::ViewState::MIN_ZOOM).ceil() as f32;
+            let width = (b.width() * bellcraft_engine::ViewState::MIN_ZOOM).ceil() as f32;
+            let height = (b.height() * bellcraft_engine::ViewState::MIN_ZOOM).ceil() as f32;
             if usable.left() + width <= bounds.right() - min_size.x {
                 bounds.min.x = (usable.left() + width).max(usable.center().x).min(bounds.right() - min_size.x);
             } else if usable.right() - width >= bounds.left() + min_size.x {
@@ -1158,10 +1158,10 @@ pub fn show_pane(app: &mut FigApp, ctx: &egui::Context) {
         }
     }
     if let Some(shown) = copy_link {
-        app.clipboard_set_text(&figcraft_engine::cmd::proto::present_link(shown));
+        app.clipboard_set_text(&bellcraft_engine::cmd::proto::present_link(shown));
         if windowed {
             // Shown in the preview's window; the notices keep it, as they keep every toast.
-            app.ui.notices.push(tr("Link copied"), figcraft_engine::cmd::comment::now_secs());
+            app.ui.notices.push(tr("Link copied"), bellcraft_engine::cmd::comment::now_secs());
         } else {
             app.toast(tr("Link copied"));
         }

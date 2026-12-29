@@ -4,7 +4,7 @@
 use std::net::TcpStream;
 use std::sync::mpsc;
 
-use figcraft_engine::live::{Access, Event};
+use bellcraft_engine::live::{Access, Event};
 
 use super::*;
 use crate::host::Host;
@@ -38,7 +38,7 @@ fn through(host: &Host, door: u16, invite: &Invite) -> Invite {
 }
 
 fn dropped(e: &[Event]) -> bool {
-    use figcraft_engine::live::Status;
+    use bellcraft_engine::live::Status;
     e.iter().any(|e| matches!(e, Event::Ended { .. } | Event::Status(Status::Reconnecting { .. } | Status::Failed { .. })))
 }
 

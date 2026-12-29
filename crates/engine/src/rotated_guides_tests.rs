@@ -2,8 +2,8 @@
 //! frame's coordinates, a ruler guide dropped on a turned frame takes its nearer axis, and layers in
 //! the frame snap to its guides (and siblings, and edges) along those axes.
 
-use figcraft_doc::NodeId;
-use figcraft_geom::{Affine, Point, Vec2};
+use bellcraft_doc::NodeId;
+use bellcraft_geom::{Affine, Point, Vec2};
 use serde_json::json;
 
 use crate::Session;
@@ -113,7 +113,7 @@ fn layers_in_a_rotated_frame_snap_to_its_guides_along_its_axes() {
 
 #[test]
 fn a_rotated_snap_space_respects_the_page_viewport() {
-    use figcraft_geom::Rect;
+    use bellcraft_geom::Rect;
 
     let mut targets = Targets { space: Affine::rotate(std::f64::consts::FRAC_PI_4), ..Default::default() };
     // Both points are in the bounding box of the viewport in frame coordinates.
@@ -130,7 +130,7 @@ fn a_rotated_snap_space_respects_the_page_viewport() {
 #[test]
 fn a_layer_out_of_view_drops_only_its_own_share_of_lines_it_shares() {
     use crate::snap::Outline;
-    use figcraft_geom::Rect;
+    use bellcraft_geom::Rect;
 
     // A square and a diamond with the same box at the view's corner: only the square shows.
     let b = Rect::new(96.0, 96.0, 126.0, 126.0);

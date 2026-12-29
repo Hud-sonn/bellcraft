@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{Document, NodeId, NodeKind};
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{Document, NodeId, NodeKind};
 
 use crate::{Options, Retained, View, Work};
 

@@ -1,7 +1,7 @@
 //! A component's documentation link: set through `node.set`, refused unless it is a web link,
 //! shown on instances of a set's variants, and kept through save, reopen and library publish.
 
-use figcraft_doc::{NodeId, NodeKind};
+use bellcraft_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -116,9 +116,9 @@ fn the_design_context_gives_the_link_the_instance_shows() {
 
 #[test]
 fn the_link_survives_save_reopen_and_library_publish() {
-    let dir = std::env::temp_dir().join(format!("figcraft-docs-url-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-docs-url-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("kit.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("kit.bellcraft").to_string_lossy().into_owned();
     let mut lib = Session::new();
     let (set, _, inst) = button_set(&mut lib);
     let published = ok(&mut lib, "library.publish", json!({}));

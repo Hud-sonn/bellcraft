@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 fn ex(s: &mut Session, c: &str, p: Value) -> Value {
     s.execute(c, &p).unwrap_or_else(|e| panic!("{c}: {e}"))
@@ -126,7 +126,7 @@ fn copy_orders_roots_by_page_and_keeps_repeats_and_other_pages() {
     assert_eq!(siblings, [a, b, b]);
     let doc = s.doc_mut().unwrap();
     let page = doc.add_page("Other");
-    let mut other = |name| doc.create(page, figcraft_doc::NodeKind::Rectangle, name, 0., 0., 20., 20.).unwrap();
+    let mut other = |name| doc.create(page, bellcraft_doc::NodeKind::Rectangle, name, 0., 0., 20., 20.).unwrap();
     let (first, last) = (other("First"), other("Last"));
     ex(&mut s, "edit.copy", json!({"ids":[later, last, b, first, a, b]}));
     let copied: Vec<_> = s.clipboard.nodes.iter().map(|(root, _)| *root).collect();

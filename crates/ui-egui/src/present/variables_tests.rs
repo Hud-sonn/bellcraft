@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use figcraft_doc::proto::{Action, ConditionalBlock, Easing, Expr, ExprOp, Interaction, Trigger};
-use figcraft_doc::{Document, NodeId, VariableValue};
-use figcraft_engine::Session;
-use figcraft_engine::params::id_of;
+use bellcraft_doc::proto::{Action, ConditionalBlock, Easing, Expr, ExprOp, Interaction, Trigger};
+use bellcraft_doc::{Document, NodeId, VariableValue};
+use bellcraft_engine::Session;
+use bellcraft_engine::params::id_of;
 use serde_json::json;
 
 use super::Presenter;
@@ -141,7 +141,7 @@ fn set_variable_mode_retimes_bound_animations() {
 fn deeply_nested_conditionals_stop() {
     let (mut doc, a, b, button) = setup();
     let mut act = Action::Navigate { dest: b, preserve_scroll: false };
-    for _ in 0..(figcraft_doc::proto::MAX_ACTION_DEPTH * 3) {
+    for _ in 0..(bellcraft_doc::proto::MAX_ACTION_DEPTH * 3) {
         act = Action::Conditional { blocks: vec![ConditionalBlock { condition: None, actions: vec![act] }] };
     }
     on_click(&mut doc, button, vec![act]);

@@ -5,16 +5,16 @@
 
 use std::sync::{Arc, Mutex};
 
-use figcraft_collab::message::{ClientMsg, ServerMsg};
-use figcraft_collab::{Client, Outgoing, Server};
-use figcraft_doc::NodeId;
+use bellcraft_collab::message::{ClientMsg, ServerMsg};
+use bellcraft_collab::{Client, Outgoing, Server};
+use bellcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::live::{Event, PUBLISHING, Presence, Role, Signal, Status};
 use crate::live_tests::{Script, info, peer, push, relay, serve, session};
 use crate::{EngineError, Session};
 
-const LINK: &str = "figcraft://join?host=a:1&file=f&token=t";
+const LINK: &str = "bellcraft://join?host=a:1&file=f&token=t";
 
 /// Hand `events` to the session as link session `id`'s.
 fn feed(s: &mut Session, script: &Arc<Mutex<Script>>, id: u64, events: Vec<Event>) {
@@ -218,7 +218,7 @@ fn a_join_shows_where_it_started_until_its_file_opens() {
     let p = s.live_summary();
     assert_eq!((&p["sessionCode"], &p["sessions"][0]["sessionCode"]), (&Value::Null, &json!("1234 5678")));
     // Its file opens as a tab of its own, in front, with the session.
-    let mut theirs = figcraft_doc::Document::new("Team file");
+    let mut theirs = bellcraft_doc::Document::new("Team file");
     theirs.repair();
     let (_, me, welcome) = serve(&theirs);
     feed(&mut s, &script, join, vec![Event::Welcome { info: info(Role::Guest, me), peers: vec![peer(1, "Hana")] }, welcome]);
@@ -242,7 +242,7 @@ fn a_joins_code_is_under_its_own_session_beside_the_open_files() {
     let p = s.live_summary();
     assert_eq!((id_of(&p), &p["sessionCode"]), (host, &Value::Null), "the file in front shows its own session, which has no code");
     assert_eq!((code_of(&p, join), code_of(&p, host)), (Some(json!("1234 5678")), Some(Value::Null)));
-    let mut theirs = figcraft_doc::Document::new("Team file");
+    let mut theirs = bellcraft_doc::Document::new("Team file");
     theirs.repair();
     let (_, me, welcome) = serve(&theirs);
     feed(&mut s, &script, join, vec![Event::Welcome { info: info(Role::Guest, me), peers: vec![peer(1, "Hana")] }, welcome]);

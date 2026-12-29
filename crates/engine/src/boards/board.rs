@@ -6,14 +6,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_color::{BlendMode, Color, Paint};
-use figcraft_doc::{
+use bellcraft_color::{BlendMode, Color, Paint};
+use bellcraft_doc::{
     AutoLayout, BOARD_COLORS, BoardItem, BoardShape, Connector, Constraints, CrossAlign, DocError, Document, Effect, EffectKind, End, FileKind,
     HConstraint, LayoutMode, MainAlign, Node, NodeId, NodeKind, Routing, STAMP_SIZE, Shadow, Side, Sizing, Stamp, StrokeAlign, StrokeCap, StrokeJoin,
     TextAlignH, TextAutoResize, TextData, VConstraint, VectorNetwork, board_color,
 };
-use figcraft_geom::kurbo::PathEl;
-use figcraft_geom::{Affine, BezPath, Point, Rect, Shape};
+use bellcraft_geom::kurbo::PathEl;
+use bellcraft_geom::{Affine, BezPath, Point, Rect, Shape};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -49,7 +49,7 @@ pub use derived::{cuts_text, route};
 pub(crate) use derived::{refit_after_layout, settle_routes, settle_stamps, settle_text, shape_widths};
 pub use emote::{EMOTE_GAP, EMOTE_SECS, Emote, EmoteBurst};
 pub(crate) use emote::{record as record_emote, session_emote_cmd};
-pub(crate) use figcraft_doc::stamp_target;
+pub(crate) use bellcraft_doc::stamp_target;
 pub(crate) use ink_shape::{InkHold, preview_points};
 pub use link::web_address;
 pub use mention::{board_reads, count_board_read, mention_people, mention_people_with, takes_mentions};
@@ -216,7 +216,7 @@ pub struct BoardTool {
     pub eraser: EraserMode,
     pub eraser_size: f64,
     /// The pattern and colour the tape tool lays.
-    pub tape: figcraft_doc::TapePattern,
+    pub tape: bellcraft_doc::TapePattern,
     pub tape_color: Color,
 }
 
@@ -254,7 +254,7 @@ impl Default for BoardTool {
             highlighter_weight: HIGHLIGHTER.0,
             eraser: EraserMode::Stroke,
             eraser_size: ERASER_SIZES[1].1,
-            tape: figcraft_doc::TapePattern::default(),
+            tape: bellcraft_doc::TapePattern::default(),
             tape_color: board_color("pink").unwrap_or(Color::WHITE),
         }
     }
@@ -731,7 +731,7 @@ fn shapes_cmd(_: &mut Session, p: &Value) -> Result<Value> {
         Some(Value::String(q)) => q.chars().take(256).collect(),
         Some(_) => return Err(bad("board.shapes", "`query` is text")),
     };
-    let sets = figcraft_doc::ShapeSet::search(&query).into_iter().map(|(set, shapes)| {
+    let sets = bellcraft_doc::ShapeSet::search(&query).into_iter().map(|(set, shapes)| {
         let shapes: Vec<Value> = shapes.into_iter().map(|b| json!({"id": b.id(), "name": b.label()})).collect();
         json!({"set": set.id(), "name": set.label(), "shapes": shapes})
     });

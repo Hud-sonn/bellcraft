@@ -1,4 +1,4 @@
-//! The home screen's project library ([`figcraft_engine::projects`]): All projects, All folders,
+//! The home screen's project library ([`bellcraft_engine::projects`]): All projects, All folders,
 //! Favorites and each folder's own page (its files as cards or a table), the sidebar's Favorites,
 //! the dialogs that name, rename and delete folders, the library in the home search, and dragging
 //! files onto folders. Folders sit side by side, one level deep. Everything acts through the
@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::file_access::{Access, allowed};
-use figcraft_engine::projects::{Favorite, Folder, ProjectFile, Projects};
+use bellcraft_engine::file_access::{Access, allowed};
+use bellcraft_engine::projects::{Favorite, Folder, ProjectFile, Projects};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -24,7 +24,7 @@ use crate::widgets;
 /// The preferences' key for the library pages' grid or list (one for all of them).
 const VIEW: &str = "projects";
 /// The design files Locate and Add file pick.
-const PROJECT_EXTENSIONS: &[&str] = &["figcraft", "fig", "sketch"];
+const PROJECT_EXTENSIONS: &[&str] = &["bellcraft", "fig", "sketch"];
 /// How long a failed save waits before it is tried again (seconds).
 const RETRY_SECS: f64 = 10.0;
 /// How many of a folder's files its card shows the pictures of.
@@ -141,7 +141,7 @@ impl ProjectsNotSaved {
     pub fn why(&self) -> String {
         match self {
             ProjectsNotSaved::Failed(why) => why.clone(),
-            ProjectsNotSaved::Changed => tr("another FigCraft window changed them after this one read them").to_string(),
+            ProjectsNotSaved::Changed => tr("another BellCraft window changed them after this one read them").to_string(),
         }
     }
 }
@@ -355,7 +355,7 @@ enum FolderAction {
     Drop(String, String),
 }
 
-/// The folder colours ([`figcraft_engine::projects::FOLDER_COLORS`], in its order): each one's id,
+/// The folder colours ([`bellcraft_engine::projects::FOLDER_COLORS`], in its order): each one's id,
 /// name and tone in the theme. None follows the app accent (Preferences), so a saved colour keeps
 /// its look whichever accent is picked.
 pub(crate) fn palette(t: &Tokens) -> [(&'static str, &'static str, Color32); 5] {
@@ -396,9 +396,9 @@ const TILE_TINT: f32 = 0.18;
 
 /// `ink`, mixed toward `toward` only as far as it takes to reach 3:1 against every one of `on`.
 pub(crate) fn legible(ink: Color32, toward: Color32, on: &[Color32]) -> Color32 {
-    let c = |x: Color32| figcraft_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
+    let c = |x: Color32| bellcraft_color::Color::new(f32::from(x.r()) / 255.0, f32::from(x.g()) / 255.0, f32::from(x.b()) / 255.0, 1.0);
     let (from, to) = (c(ink), c(toward));
-    let worst = |m: figcraft_color::Color| on.iter().map(|b| m.contrast(c(*b))).fold(f32::INFINITY, f32::min);
+    let worst = |m: bellcraft_color::Color| on.iter().map(|b| m.contrast(c(*b))).fold(f32::INFINITY, f32::min);
     if worst(from) >= 3.0 {
         return ink;
     }
@@ -728,12 +728,12 @@ fn sort_folders(p: &Projects, mut folders: Vec<String>, sort: Sort) -> Vec<Strin
 }
 
 /// Whether a file of kind `kind` (`None`: not known yet, read as a design file) shows under `filter`.
-fn kind_matches(filter: KindFilter, kind: figcraft_doc::FileKind) -> bool {
+fn kind_matches(filter: KindFilter, kind: bellcraft_doc::FileKind) -> bool {
     match filter {
         KindFilter::All => true,
         KindFilter::Folders => false,
-        KindFilter::Design => kind == figcraft_doc::FileKind::Design,
-        KindFilter::Board => kind == figcraft_doc::FileKind::Board,
+        KindFilter::Design => kind == bellcraft_doc::FileKind::Design,
+        KindFilter::Board => kind == bellcraft_doc::FileKind::Board,
     }
 }
 
@@ -748,7 +748,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     }
     let mut folder_act = header(app, ui, t, &page);
     let time = ui.input(|i| i.time);
-    let now = figcraft_engine::cmd::comment::now_secs();
+    let now = bellcraft_engine::cmd::comment::now_secs();
     let reduce_motion = app.reduce_motion();
     let (view, sort) = (View::of_section(&app.session.prefs, VIEW), Sort::of(&app.session.prefs));
     let kind = app.ui.home_view.projects.kind;
@@ -773,7 +773,7 @@ pub(crate) fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens) {
     // be drawn under Boards, so never read as one.
     // Indexed once a frame: up to 50,000 files, looked up for each one shown.
     let by_path: HashMap<&str, &ProjectFile> = lib.files.iter().map(|f| (f.path.as_str(), f)).collect();
-    let mut learned: Vec<(String, figcraft_doc::FileKind)> = Vec::new();
+    let mut learned: Vec<(String, bellcraft_doc::FileKind)> = Vec::new();
     for path in &paths {
         let known = by_path.get(path.as_str()).and_then(|x| x.kind);
         match state.known_kind(path) {
@@ -1319,7 +1319,7 @@ pub fn dialogs(app: &mut FigApp, ctx: &egui::Context) {
             }
             Dialog::Rename { id, name } => {
                 go = name_field(ui, name, focus);
-                if figcraft_engine::projects::clean_name(name).is_empty() {
+                if bellcraft_engine::projects::clean_name(name).is_empty() {
                     problem = Some(tr("A folder needs a name.").into());
                 } else if lib.name_taken(name, Some(id)) {
                     problem = Some(tr("Another folder has this name.").into());
@@ -1382,7 +1382,7 @@ fn changed_question(app: &mut FigApp, ctx: &egui::Context) {
     crate::dialogs::window(tr("Folders changed in another window"), ctx).id(Id::unique("home_projects_changed")).show(ctx, |ui| {
         ui.set_width(400.0);
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        widgets::label(ui, tr("Another FigCraft window saved your folders and favorites after this window read them."), t.text);
+        widgets::label(ui, tr("Another BellCraft window saved your folders and favorites after this window read them."), t.text);
         widgets::label(
             ui,
             tr("Keep this window's, replacing the other window's changes, or use the other window's, giving up this window's."),

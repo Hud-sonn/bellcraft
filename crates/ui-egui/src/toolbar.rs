@@ -1,8 +1,8 @@
 //! The floating bottom toolbar (UI3): tool groups with flyouts, comments, actions.
 
 use egui::{Align2, Color32, CornerRadius, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::ToolId;
-use figcraft_engine::vectoredit::VTool;
+use bellcraft_engine::ToolId;
+use bellcraft_engine::vectoredit::VTool;
 use serde_json::json;
 
 use crate::FigApp;
@@ -195,7 +195,7 @@ pub(crate) fn kind(app: &FigApp) -> Kind {
     } else if app.session.tool.tool == ToolId::ShapeBuilder {
         Kind::Builder
     } else {
-        let board = app.session.doc().is_ok_and(figcraft_engine::board::is_board);
+        let board = app.session.doc().is_ok_and(bellcraft_engine::board::is_board);
         Kind::Main(groups_for(app, board), board)
     }
 }
@@ -283,7 +283,7 @@ pub(crate) fn clearance(covered: Option<Rect>, x: egui::Rangef, bottom: f32) -> 
 /// The main toolbar pill's width for the active file: the Actions palette matches it so the two
 /// read as one bar.
 pub(crate) fn bar_width(app: &FigApp) -> f32 {
-    let board = app.session.doc().is_ok_and(figcraft_engine::board::is_board);
+    let board = app.session.doc().is_ok_and(bellcraft_engine::board::is_board);
     main_width(groups_for(app, board), board)
 }
 
@@ -573,7 +573,7 @@ fn help_button(app: &mut FigApp, ui: &mut Ui, canvas: Rect, covered: Rect, t: &T
             (tr("Keyboard shortcuts"), "help.shortcuts"),
             (tr("Help page"), "help.page"),
             (tr("Check for updates…"), "help.checkForUpdates"),
-            (tr("About FigCraft"), "help.about"),
+            (tr("About BellCraft"), "help.about"),
         ] {
             if c == "help.checkForUpdates" && !checks {
                 continue;
@@ -594,8 +594,8 @@ fn help_button(app: &mut FigApp, ui: &mut Ui, canvas: Rect, covered: Rect, t: &T
 fn view_only_parts(why: &str) -> (&'static [(ToolId, Icon)], &'static str, Icon) {
     const MOVING: [(ToolId, Icon); 3] = [(ToolId::Move, Icon::Move), (ToolId::Hand, Icon::Hand), (ToolId::Comment, Icon::Comment)];
     match why {
-        figcraft_engine::live::PUBLISHING => (&MOVING[..2], tr("Publishing…"), Icon::Eye),
-        figcraft_engine::live::COMMENT_ONLY => (&MOVING[..], tr("Can comment"), Icon::Comment),
+        bellcraft_engine::live::PUBLISHING => (&MOVING[..2], tr("Publishing…"), Icon::Eye),
+        bellcraft_engine::live::COMMENT_ONLY => (&MOVING[..], tr("Can comment"), Icon::Comment),
         _ => (&MOVING[..2], tr("View only"), Icon::Eye),
     }
 }
@@ -620,7 +620,7 @@ fn view_only_toolbar(app: &mut FigApp, ui: &mut Ui, why: &'static str) {
     let t = Tokens::get(ui.ctx());
     // The editing tools are off: the tool falls back to moving around.
     // Still can't: the pill is the frame's, from before the canvas's input.
-    if app.session.active_read_only() == Some(why) && !figcraft_engine::live::tool_left(why, app.session.tool.tool) {
+    if app.session.active_read_only() == Some(why) && !bellcraft_engine::live::tool_left(why, app.session.tool.tool) {
         app.run("tool.set", json!({"tool": "move"}));
     }
     let (tools, label, badge_icon) = view_only_parts(why);
@@ -707,7 +707,7 @@ fn edit_toolbar(app: &mut FigApp, ui: &mut Ui, current: VTool) {
 /// The shape builder pill's hint: what a click or drag does now.
 fn builder_hint(ctx: &egui::Context, app: &FigApp) -> std::sync::Arc<egui::Galley> {
     let t = Tokens::get(ctx);
-    let has_regions = figcraft_engine::shapebuilder::current(&app.session).is_some_and(|a| !a.regions.is_empty());
+    let has_regions = bellcraft_engine::shapebuilder::current(&app.session).is_some_and(|a| !a.regions.is_empty());
     let alt = pretty_shortcut("Alt");
     let hint = if !has_regions {
         tr("Select overlapping shapes").to_string()
@@ -933,7 +933,7 @@ fn standing_art(p: &egui::Painter, t: &Tokens, cx: f32, y: f32, end: f32, active
         Point::Lead(ink) => {
             let (left, right) = match ink {
                 Some(c) => (c, c),
-                None => (crate::theme::c32(figcraft_engine::tools::PENCIL_STROKE.0), Color32::WHITE),
+                None => (crate::theme::c32(bellcraft_engine::tools::PENCIL_STROKE.0), Color32::WHITE),
             };
             let wood = t.panel.lerp_to_gamma(Color32::from_rgb(0xe4, 0xb7, 0x7d), if t.dark { 0.76 } else { 0.54 });
             let flank = body.lerp_to_gamma(Color32::BLACK, if active { 0.16 } else { 0.11 });
@@ -1109,7 +1109,7 @@ fn flyout_id(key: &str) -> egui::Id {
 
 /// "Shift+Cmd+K" → "⇧⌘K" on macOS, "Ctrl+Shift+K" elsewhere.
 pub fn pretty_shortcut(s: &str) -> String {
-    figcraft_engine::keymap::display(s, crate::shortcuts::platform())
+    bellcraft_engine::keymap::display(s, crate::shortcuts::platform())
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 use crate::Error;
 use crate::change::{Change, DocProp, Entry, Family, Json, Prop, Target};
@@ -281,7 +281,7 @@ impl Step {
     /// [`page_anchors`](Self::page_anchors) (a layer moved off a page belongs to that page too);
     /// a layer `doc` doesn't have counts on the page of the parent the step would bring it back
     /// under.
-    pub fn pages(&self, doc: &figcraft_doc::Document) -> BTreeSet<NodeId> {
+    pub fn pages(&self, doc: &bellcraft_doc::Document) -> BTreeSet<NodeId> {
         let page_in = |mut id: NodeId| {
             for _ in 0..=self.nodes.len() {
                 if let Some(p) = doc.page_of(id) {
@@ -308,8 +308,8 @@ impl Step {
     /// The main components of the instances the step creates, brings back or turns layers into:
     /// a step that changed one of them can't be taken back without this one.
     fn mains(&self) -> BTreeSet<NodeId> {
-        let main = |kind: &Json| match kind.read::<figcraft_doc::NodeKind>("kind") {
-            Ok(figcraft_doc::NodeKind::Instance { component, .. }) => Some(component),
+        let main = |kind: &Json| match kind.read::<bellcraft_doc::NodeKind>("kind") {
+            Ok(bellcraft_doc::NodeKind::Instance { component, .. }) => Some(component),
             _ => None,
         };
         let made = self.nodes.values().flat_map(|s| s.iter().flatten()).filter_map(|c| match c {

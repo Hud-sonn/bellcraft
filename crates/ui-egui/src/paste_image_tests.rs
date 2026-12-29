@@ -7,8 +7,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::{FigApp, Services};
@@ -16,7 +16,7 @@ use crate::{FigApp, Services};
 /// What the system clipboard holds when a paste chord is pressed (#716).
 #[derive(Clone, Copy, Debug)]
 enum Held {
-    /// FigCraft's own copy (its SVG text).
+    /// BellCraft's own copy (its SVG text).
     Ours,
     /// Text copied in another app.
     Text,
@@ -139,7 +139,7 @@ impl Win {
         self.frame(vec![Event::ModifiersChanged(Modifiers::NONE)]);
     }
 
-    /// A red rectangle A copied in FigCraft, and a grey rectangle B selected; then `held` on the
+    /// A red rectangle A copied in BellCraft, and a grey rectangle B selected; then `held` on the
     /// system clipboard. Returns (A, B).
     fn copy_a_select_b(&mut self, held: Held) -> (NodeId, NodeId) {
         let s = &mut self.app.session;
@@ -160,7 +160,7 @@ impl Win {
     }
 
     fn fill(&self, id: NodeId) -> String {
-        let n = figcraft_engine::inspect::node_json(self.app.session.doc().unwrap(), id, 0);
+        let n = bellcraft_engine::inspect::node_json(self.app.session.doc().unwrap(), id, 0);
         n["fills"][0]["color"].as_str().unwrap_or_default().to_string()
     }
 
@@ -182,7 +182,7 @@ impl Win {
     }
 
     fn texts(&self) -> usize {
-        self.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Text(_))).count()
+        self.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Text(_))).count()
     }
 
     fn rects(&self) -> usize {
@@ -211,9 +211,9 @@ fn cmd_v_pastes_an_image_copied_elsewhere() {
 #[test]
 fn a_copied_image_file_pastes_its_contents_even_when_the_clipboard_offers_a_filename_and_icon() {
     let mut w = Win::new();
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/figcraft-48.png");
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/bellcraft-48.png");
     *w.clip.borrow_mut() =
-        Clip { file: Some(file.clone()), text: Some("figcraft-48.png".into()), image: Some((2, 2, vec![255; 16])), ..Clip::default() };
+        Clip { file: Some(file.clone()), text: Some("bellcraft-48.png".into()), image: Some((2, 2, vec![255; 16])), ..Clip::default() };
     w.cmd_v();
     let doc = w.app.session.doc().unwrap();
     assert_eq!(w.named("Pasted image"), 1);
@@ -234,14 +234,14 @@ fn cmd_v_fills_a_selected_oval_without_adding_a_layer() {
     let doc = w.app.session.doc().unwrap();
     let node = doc.node(oval).unwrap();
     assert_eq!(doc.node_count(), before);
-    assert!(matches!(node.kind, figcraft_doc::NodeKind::Ellipse { .. }));
+    assert!(matches!(node.kind, bellcraft_doc::NodeKind::Ellipse { .. }));
     // Added on top: the oval's own fill stays under it.
     assert_eq!(node.fills.len(), original_fill.len() + 1);
     assert_eq!(node.fills[..original_fill.len()], original_fill[..]);
-    assert!(matches!(node.fills.last().unwrap().kind, figcraft_color::PaintKind::Image(_)));
+    assert!(matches!(node.fills.last().unwrap().kind, bellcraft_color::PaintKind::Image(_)));
     assert_eq!((node.width, node.height), (120.0, 80.0));
     assert_eq!(w.app.session.selection(), vec![oval]);
-    let png = figcraft_engine::cmd::file::export_bytes(doc, &[oval], figcraft_doc::ExportFormat::Png, 1.0).unwrap();
+    let png = bellcraft_engine::cmd::file::export_bytes(doc, &[oval], bellcraft_doc::ExportFormat::Png, 1.0).unwrap();
     let pixels = image::load_from_memory(&png).unwrap().to_rgba8();
     assert_eq!(pixels.get_pixel(0, 0)[3], 0, "the picture stays inside the oval");
     assert_eq!(pixels.get_pixel(60, 40)[3], 255, "the oval contains the picture");
@@ -263,14 +263,14 @@ fn pasting_an_image_keeps_the_other_fills_variables() {
     w.copy_image_elsewhere();
     w.cmd_v();
     let node = w.app.session.doc().unwrap().node(oval).unwrap();
-    assert!(matches!(node.fills.last().unwrap().kind, figcraft_color::PaintKind::Image(_)));
-    assert!(matches!(node.fills[0].kind, figcraft_color::PaintKind::Solid { .. }));
+    assert!(matches!(node.fills.last().unwrap().kind, bellcraft_color::PaintKind::Image(_)));
+    assert!(matches!(node.fills[0].kind, bellcraft_color::PaintKind::Solid { .. }));
     assert!(!node.bound.is_empty(), "the colour fill under the image keeps its variable");
 }
 
-/// An image layer copied in FigCraft pastes as a layer, a selected shape or not.
+/// An image layer copied in BellCraft pastes as a layer, a selected shape or not.
 #[test]
-fn an_image_layer_copied_in_figcraft_pastes_as_a_layer() {
+fn an_image_layer_copied_in_bellcraft_pastes_as_a_layer() {
     let mut w = Win::new();
     w.copy_image_elsewhere();
     w.cmd_v();
@@ -288,7 +288,7 @@ fn an_image_layer_copied_in_figcraft_pastes_as_a_layer() {
     assert!(doc.contains(source));
     assert_eq!(doc.node(oval).unwrap().fills, fills);
     assert_ne!(w.app.session.selection(), vec![oval]);
-    assert_eq!(w.clip.borrow().svg_reads, 0, "FigCraft's copy stays in the layer clipboard");
+    assert_eq!(w.clip.borrow().svg_reads, 0, "BellCraft's copy stays in the layer clipboard");
 }
 
 #[test]
@@ -600,7 +600,7 @@ fn a_clipboard_png_with_a_cut_off_body_falls_back_to_the_decoded_image() {
 /// the code wins and pastes as editable layers, not as a flat image (#2195).
 #[test]
 fn svg_code_copied_with_a_picture_of_it_pastes_as_vectors() {
-    let vectors = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Vector { .. })).count();
+    let vectors = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Vector { .. })).count();
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><path d="M0 0H24V24Z" fill="#f00"/></svg>"##;
     for (image, png) in [(Some((2, 2, vec![255; 16])), None), (None, Some(retina_screenshot(48, 48)))] {
         let mut w = Win::new();
@@ -615,9 +615,9 @@ fn svg_code_copied_with_a_picture_of_it_pastes_as_vectors() {
 /// Tab-indented SVG code pasted on a board imports as vectors: its tabs don't make it a table (#2195).
 #[test]
 fn tab_indented_svg_code_on_a_board_pastes_as_vectors() {
-    let vectors = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, figcraft_doc::NodeKind::Vector { .. })).count();
+    let vectors = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| matches!(n.kind, bellcraft_doc::NodeKind::Vector { .. })).count();
     let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\">\n\t<path d=\"M0 0H24V24Z\" fill=\"#f00\"/>\n\t<path d=\"M0 0H12V12Z\" fill=\"#00f\"/>\n</svg>\n";
-    assert!(figcraft_engine::board_table::spreadsheet_cells(svg).is_some(), "the markup alone reads as cells");
+    assert!(bellcraft_engine::board_table::spreadsheet_cells(svg).is_some(), "the markup alone reads as cells");
     let mut w = Win::new();
     w.app.session.execute("file.newBoard", &json!({})).unwrap();
     w.frame(vec![]);
@@ -644,8 +644,8 @@ fn broken_svg_code_copied_with_a_picture_pastes_the_picture() {
 /// Tab-indented SVG code that doesn't import still makes the table its cells read as on a board (#2195).
 #[test]
 fn broken_tab_indented_svg_code_on_a_board_still_makes_a_table() {
-    assert!(figcraft_engine::board_table::spreadsheet_cells(BROKEN_SVG).is_some(), "the markup reads as cells");
-    let tables = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| n.board == Some(figcraft_doc::BoardItem::Table)).count();
+    assert!(bellcraft_engine::board_table::spreadsheet_cells(BROKEN_SVG).is_some(), "the markup reads as cells");
+    let tables = |w: &Win| w.app.session.doc().unwrap().nodes().filter(|n| n.board == Some(bellcraft_doc::BoardItem::Table)).count();
     let mut w = Win::new();
     w.app.session.execute("file.newBoard", &json!({})).unwrap();
     w.frame(vec![]);
@@ -660,7 +660,7 @@ fn broken_tab_indented_svg_code_on_a_board_still_makes_a_table() {
 #[test]
 fn a_multi_megabyte_svg_paste_keeps_the_raster_and_its_pattern_fill() {
     use base64::Engine as _;
-    use figcraft_color::PaintKind;
+    use bellcraft_color::PaintKind;
     let mut seed = 19u32;
     let raster = image::RgbImage::from_fn(1024, 640, |_, _| {
         seed ^= seed << 13;
@@ -794,13 +794,13 @@ fn a_damaged_svg_in_dev_mode_never_reads_the_repair_flavor() {
 
 #[test]
 fn native_cut_and_paste_preserves_a_tree_too_deep_for_svg() {
-    use figcraft_doc::{Node, NodeKind};
+    use bellcraft_doc::{Node, NodeKind};
     let mut w = Win::new();
     let doc = w.app.session.doc_mut().unwrap();
     let root = doc.alloc_id();
     doc.insert(Node::new(root, NodeKind::Frame, "Deep cut", 4., 4.), doc.pages[0], None).unwrap();
     let mut parent = root;
-    for _ in 0..=figcraft_render::MAX_EXPORT_DEPTH {
+    for _ in 0..=bellcraft_render::MAX_EXPORT_DEPTH {
         let id = doc.alloc_id();
         doc.insert(Node::new(id, NodeKind::Frame, "Level", 4., 4.), parent, None).unwrap();
         parent = id;
@@ -808,8 +808,8 @@ fn native_cut_and_paste_preserves_a_tree_too_deep_for_svg() {
     w.app.session.execute("select.set", &json!({"ids":[root.0]})).unwrap();
     crate::menus::invoke(&mut w.app, "edit.cut");
     assert!(!w.app.session.doc().unwrap().contains(root));
-    assert!(w.clip.borrow().text.as_deref().unwrap().starts_with("figcraft://clipboard/"));
+    assert!(w.clip.borrow().text.as_deref().unwrap().starts_with("bellcraft://clipboard/"));
     w.cmd_v();
     assert_eq!(w.named("Deep cut"), 1);
-    assert_eq!(w.named("Level"), figcraft_render::MAX_EXPORT_DEPTH + 1);
+    assert_eq!(w.named("Level"), bellcraft_render::MAX_EXPORT_DEPTH + 1);
 }

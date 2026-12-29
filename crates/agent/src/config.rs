@@ -19,6 +19,8 @@ pub enum ApiKind {
     Codex,
     /// The person's own OpenCode install (`opencode`), with the providers it is signed in to.
     OpenCode,
+    /// The person's own Antigravity install (`agy`), signed in with their Google account.
+    Antigravity,
 }
 
 impl ApiKind {
@@ -29,12 +31,13 @@ impl ApiKind {
             ApiKind::ClaudeCode => "Claude Code",
             ApiKind::Codex => "Codex",
             ApiKind::OpenCode => "OpenCode",
+            ApiKind::Antigravity => "Antigravity",
         }
     }
 
     /// Whether requests go through an installed command-line agent rather than an HTTP endpoint.
     pub fn is_cli(self) -> bool {
-        matches!(self, ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode)
+        matches!(self, ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode | ApiKind::Antigravity)
     }
 
     /// The command-line agent this connection runs (craft-agent's name for it).
@@ -43,6 +46,7 @@ impl ApiKind {
             ApiKind::ClaudeCode => Some(craft_agent::CliKind::ClaudeCode),
             ApiKind::Codex => Some(craft_agent::CliKind::Codex),
             ApiKind::OpenCode => Some(craft_agent::CliKind::OpenCode),
+            ApiKind::Antigravity => Some(craft_agent::CliKind::Antigravity),
             ApiKind::OpenAiCompletions | ApiKind::AnthropicMessages => None,
         }
     }
@@ -53,6 +57,7 @@ impl ApiKind {
             ApiKind::ClaudeCode => Some("claude"),
             ApiKind::Codex => Some("codex"),
             ApiKind::OpenCode => Some("opencode"),
+            ApiKind::Antigravity => Some("agy"),
             ApiKind::OpenAiCompletions | ApiKind::AnthropicMessages => None,
         }
     }
@@ -64,6 +69,7 @@ impl From<craft_agent::CliKind> for ApiKind {
             craft_agent::CliKind::ClaudeCode => ApiKind::ClaudeCode,
             craft_agent::CliKind::Codex => ApiKind::Codex,
             craft_agent::CliKind::OpenCode => ApiKind::OpenCode,
+            craft_agent::CliKind::Antigravity => ApiKind::Antigravity,
         }
     }
 }
@@ -218,7 +224,7 @@ impl Provider {
         match self.kind {
             ApiKind::OpenAiCompletions => format!("{root}/chat/completions"),
             ApiKind::AnthropicMessages => format!("{root}/messages"),
-            ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode => String::new(),
+            ApiKind::ClaudeCode | ApiKind::Codex | ApiKind::OpenCode | ApiKind::Antigravity => String::new(),
         }
     }
 
@@ -374,6 +380,15 @@ pub const SUBSCRIPTIONS: &[CliPreset] = &[
         install: "curl -fsSL https://opencode.ai/install | bash",
         install_windows: None,
         login: "opencode auth login",
+        models: &[],
+    },
+    CliPreset {
+        name: "Antigravity",
+        kind: ApiKind::Antigravity,
+        blurb: "Use your Google Antigravity account",
+        install: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        install_windows: Some(r#"powershell -ExecutionPolicy ByPass -c "irm https://antigravity.google/cli/install.ps1 | iex""#),
+        login: "agy login",
         models: &[],
     },
 ];
@@ -552,11 +567,20 @@ mod tests {
         assert!(!windows.contains("brew"));
         let claude = SUBSCRIPTIONS.iter().find(|s| s.kind == ApiKind::ClaudeCode).expect("Claude Code");
         assert_eq!(claude.install_command(true), claude.install, "no Windows command of its own");
+        let antigravity = SUBSCRIPTIONS.iter().find(|s| s.kind == ApiKind::Antigravity).expect("Antigravity");
+        assert_eq!(antigravity.kind.label(), "Antigravity");
+        assert_eq!(antigravity.kind.program(), Some("agy"));
+        assert_eq!(antigravity.kind.cli_kind(), Some(craft_agent::CliKind::Antigravity));
+        assert_eq!(ApiKind::from(craft_agent::CliKind::Antigravity), ApiKind::Antigravity);
+        assert_eq!(antigravity.login, "agy login");
+        assert_eq!(antigravity.install_command(false), "curl -fsSL https://antigravity.google/cli/install.sh | bash");
+        assert!(antigravity.install_command(true).contains("https://antigravity.google/cli/install.ps1"));
+        assert_eq!(Provider::from_cli(antigravity).endpoint(), "");
     }
 
     #[test]
     fn settings_round_trip_through_a_private_file() {
-        let dir = std::env::temp_dir().join(format!("figcraft-agent-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-agent-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("agents.json");
         let mut f = AgentsFile::default();
@@ -588,7 +612,7 @@ mod tests {
 
     #[test]
     fn a_damaged_file_is_reported_not_fatal() {
-        let dir = std::env::temp_dir().join(format!("figcraft-agent-bad-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bellcraft-agent-bad-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("agents.json");
         std::fs::write(&path, b"{not json").expect("write");

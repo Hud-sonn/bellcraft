@@ -3,8 +3,8 @@
 //! transparency checkerboard next to a correct export. And its setting rows: a size only for
 //! images, and advanced options named as the reference app names them.
 
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::Session;
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::assets_panel::thumbnail_pixmap;
@@ -17,8 +17,8 @@ fn doc_after(commands: &[(&str, Value)]) -> (Document, Vec<NodeId>) {
 }
 
 /// Whether the pixmap paints anything (any pixel not fully transparent).
-fn paints(pix: &figcraft_render::Pixmap) -> bool {
-    figcraft_render::to_rgba8(pix).as_chunks::<4>().0.iter().any(|p| p.get(3).copied().unwrap_or(0) > 0)
+fn paints(pix: &bellcraft_render::Pixmap) -> bool {
+    bellcraft_render::to_rgba8(pix).as_chunks::<4>().0.iter().any(|p| p.get(3).copied().unwrap_or(0) > 0)
 }
 
 #[test]
@@ -122,7 +122,7 @@ pub(crate) fn click(u: &mut crate::layers_drag_tests::Ui, p: egui::Pos2) {
 /// Android Vector Drawable is in the format dropdown as "XML", and choosing it sets the format.
 #[test]
 fn the_format_dropdown_offers_android_vector_drawable() {
-    assert!(figcraft_doc::ExportFormat::ALL.contains(&figcraft_doc::ExportFormat::VectorDrawable));
+    assert!(bellcraft_doc::ExportFormat::ALL.contains(&bellcraft_doc::ExportFormat::VectorDrawable));
     let mut s = Session::new();
     let r = crate::present_tests::id(&s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 100, "height": 80})).unwrap());
     s.execute("select.set", &json!({"ids": [r]})).unwrap();
@@ -136,7 +136,7 @@ fn the_format_dropdown_offers_android_vector_drawable() {
     let xml = nodes.iter().find(|(l, _)| l == "XML").map(|n| n.1).unwrap_or_else(|| panic!("no XML row in {nodes:?}"));
     click(&mut u, xml);
     let doc = u.app.session.doc().unwrap();
-    assert_eq!(doc.node(r).unwrap().exports[0].format, figcraft_doc::ExportFormat::VectorDrawable);
+    assert_eq!(doc.node(r).unwrap().exports[0].format, bellcraft_doc::ExportFormat::VectorDrawable);
 }
 
 /// The File > Export dialog has an XML preset.
@@ -391,7 +391,7 @@ fn a_jpg_previews_on_white_and_a_png_keeps_transparency() {
     // The empty corner and the middle of the half-transparent black rectangle.
     let pixels = |i: usize| {
         let pix = crate::assets_panel::thumbnail_pixmap_for_setting(doc, f, &doc.node(f).unwrap().exports[i], 200.0).unwrap();
-        let rgba = figcraft_render::to_rgba8(&pix);
+        let rgba = bellcraft_render::to_rgba8(&pix);
         let at = |x: u32, y: u32| rgba[((y * pix.width() + x) * 4) as usize..][..4].to_vec();
         (at(0, 0), at(pix.width() / 2, pix.height() / 2))
     };
@@ -479,7 +479,7 @@ fn a_jpg_setting_has_a_quality_field() {
     u.app.run("edit.redo", json!({}));
 
     // Saved with the file and read back.
-    let path = std::env::temp_dir().join(format!("figcraft-jpg-quality-{}.figcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-jpg-quality-{}.bellcraft", std::process::id()));
     u.app.session.execute("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let mut t = Session::new();
     t.execute("file.open", &json!({"path": path.to_string_lossy()})).unwrap();

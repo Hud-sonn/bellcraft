@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use base64::Engine as _;
 use egui::{Event, Pos2, RawInput};
-use figcraft_color::{ImageScaleMode, PaintKind};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_color::{ImageScaleMode, PaintKind};
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use super::{PickerTarget, set_image_pending, window_id};
@@ -71,14 +71,14 @@ fn drop_png(u: &mut Ui, at: Option<Pos2>, bytes: Vec<u8>) {
 fn drop_file(u: &mut Ui, at: Option<Pos2>, name: &str, bytes: Vec<u8>) {
     let events: Vec<Event> = at.map_or(vec![Event::PointerGone], |p| vec![Event::PointerMoved(p)]);
     u.frame_raw(RawInput { events: events.clone(), ..Default::default() });
-    let file = Arc::new(Dropped(Path::new("figcraft-picker-drop").join(name), bytes)) as egui::DroppedFileHandle;
+    let file = Arc::new(Dropped(Path::new("bellcraft-picker-drop").join(name), bytes)) as egui::DroppedFileHandle;
     u.frame_raw(RawInput { events, dropped_files: vec![file], ..Default::default() });
     for _ in 0..6 {
         u.frame(vec![]);
     }
 }
 
-fn top_image(u: &Ui, id: NodeId, index: usize) -> figcraft_color::ImagePaint {
+fn top_image(u: &Ui, id: NodeId, index: usize) -> bellcraft_color::ImagePaint {
     let paint = u.app.session.doc().unwrap().node(id).unwrap().fills[index].clone();
     let PaintKind::Image(img) = paint.kind else { panic!("not an image: {paint:?}") };
     img
@@ -244,7 +244,7 @@ fn double_click_resets_only_the_selected_image_adjustment() {
     press(&mut u, track);
     assert_ne!(top_image(&u, id, 1).filters.contrast, adjusted.contrast);
     press(&mut u, track);
-    assert_eq!(top_image(&u, id, 1).filters, figcraft_color::ImageFilters { contrast: 0.0, ..adjusted });
+    assert_eq!(top_image(&u, id, 1).filters, bellcraft_color::ImageFilters { contrast: 0.0, ..adjusted });
     assert_eq!(u.app.session.undo_depth().0, depth + 1);
     u.app.session.undo().unwrap();
     assert_eq!(top_image(&u, id, 1).filters, adjusted);
@@ -271,7 +271,7 @@ fn double_click_on_neutral_exposure_preserves_the_fill_style_and_history() {
 
 #[test]
 fn resetting_a_text_ranges_image_adjustment_preserves_typing() {
-    use figcraft_engine::textedit;
+    use bellcraft_engine::textedit;
     let mut s = Session::new();
     let paint = fit_image(&mut s);
     let text = crate::present_tests::id(&s.execute("text.create", &json!({"text": "Hi", "x": 0, "y": 0})).unwrap());
@@ -321,7 +321,7 @@ fn double_click_in_one_input_batch_resets_only_contrast_in_one_undo_step() {
     // The runtime holds events after each press for the next repaint.
     u.frame(vec![]);
     u.frame(vec![]);
-    assert_eq!(top_image(&u, id, 1).filters, figcraft_color::ImageFilters { contrast: 0.0, ..before });
+    assert_eq!(top_image(&u, id, 1).filters, bellcraft_color::ImageFilters { contrast: 0.0, ..before });
     assert_eq!(u.app.session.undo_depth().0, depth + 1);
     u.app.session.undo().unwrap();
     assert_eq!(top_image(&u, id, 1).filters, before);
@@ -339,7 +339,7 @@ fn double_click_on_contrast_after_an_exposure_click_resets_contrast_in_one_step(
     press(&mut u, track("Contrast"));
     assert_ne!(top_image(&u, id, 1).filters.contrast, before.contrast);
     press(&mut u, track("Contrast"));
-    assert_eq!(top_image(&u, id, 1).filters, figcraft_color::ImageFilters { contrast: 0.0, ..before });
+    assert_eq!(top_image(&u, id, 1).filters, bellcraft_color::ImageFilters { contrast: 0.0, ..before });
     u.app.session.undo().unwrap();
     assert_eq!(top_image(&u, id, 1).filters, before);
 }
@@ -417,7 +417,7 @@ fn dragging_after_a_track_click_keeps_two_undo_steps() {
 }
 
 fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("figcraft-upload-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-upload-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -515,14 +515,14 @@ fn upload_from_computer_on_a_regions_fill_puts_the_image_in_the_region() {
     let doc = u.app.session.doc().unwrap();
     let n = doc.node(id).unwrap();
     assert_eq!(n.fills, layer_fills, "the layer's fills are untouched");
-    let figcraft_doc::NodeKind::Vector { network } = &n.kind else { panic!("not a vector") };
+    let bellcraft_doc::NodeKind::Vector { network } = &n.kind else { panic!("not a vector") };
     let region = network.regions[1].fills.clone().unwrap();
     assert!(matches!(region.last().map(|p| &p.kind), Some(PaintKind::Image(_))), "{region:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// An image paint in Fit mode with an adjustment, its image held by `s`'s document.
-fn fit_image(s: &mut Session) -> figcraft_color::Paint {
+fn fit_image(s: &mut Session) -> bellcraft_color::Paint {
     let r = s.execute("shape.rectangle", &json!({"x": 0, "y": 400, "width": 20, "height": 20})).unwrap();
     let id = crate::present_tests::id(&r);
     let data = base64::engine::general_purpose::STANDARD.encode(png(1));
@@ -532,7 +532,7 @@ fn fit_image(s: &mut Session) -> figcraft_color::Paint {
     fills.pop().unwrap()
 }
 
-fn image_of(paint: Option<figcraft_color::Paint>) -> figcraft_color::ImagePaint {
+fn image_of(paint: Option<bellcraft_color::Paint>) -> bellcraft_color::ImagePaint {
     match paint.map(|p| p.kind) {
         Some(PaintKind::Image(img)) => img,
         other => panic!("not an image: {other:?}"),
@@ -560,7 +560,7 @@ fn open(u: &mut Ui, target: &PickerTarget) {
 /// The open picker on `target`'s solid paint: choosing Image shows the placeholder (Upload from
 /// computer, no preview) and changes nothing; a file dropped on it becomes the paint, filling,
 /// and the well previews it, with the picker still open.
-fn placeholder_fills(u: &mut Ui, target: &PickerTarget, read: &impl Fn(&Ui) -> Option<figcraft_color::Paint>) {
+fn placeholder_fills(u: &mut Ui, target: &PickerTarget, read: &impl Fn(&Ui) -> Option<bellcraft_color::Paint>) {
     let before = read(u);
     assert!(matches!(before.as_ref().map(|p| &p.kind), Some(PaintKind::Solid { .. })), "{target:?}: {before:?}");
     assert!(!has_text(&flat(&u.frame_output(vec![]).shapes), "Upload from computer"), "{target:?}: a solid paint has no well");
@@ -581,7 +581,7 @@ fn placeholder_fills(u: &mut Ui, target: &PickerTarget, read: &impl Fn(&Ui) -> O
 /// The picker for `target` shows the image well like a layer's: its asset preview, and a file
 /// dropped on it replaces the image keeping the fill mode and adjustments, as one undo step, with
 /// the picker still open; and Upload from computer does the same.
-fn image_well_replaces(name: &str, u: &mut Ui, target: PickerTarget, read: impl Fn(&Ui) -> Option<figcraft_color::Paint>) {
+fn image_well_replaces(name: &str, u: &mut Ui, target: PickerTarget, read: impl Fn(&Ui) -> Option<bellcraft_color::Paint>) {
     open(u, &target);
     let before = image_of(read(u));
     assert_eq!(before.scale_mode, ImageScaleMode::Fit);

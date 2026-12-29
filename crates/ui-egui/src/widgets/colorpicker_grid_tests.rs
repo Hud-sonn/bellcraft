@@ -5,7 +5,7 @@
 use super::*;
 use crate::layers_drag_tests::Ui;
 use egui::{Event, Key, Modifiers};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 
 /// A selected frame with two grids, the second's settings open in the Design panel.
 fn framed() -> (Ui, NodeId) {
@@ -25,7 +25,7 @@ fn framed() -> (Ui, NodeId) {
     (u, f)
 }
 
-fn grids(u: &Ui, f: NodeId) -> Vec<figcraft_doc::LayoutGrid> {
+fn grids(u: &Ui, f: NodeId) -> Vec<bellcraft_doc::LayoutGrid> {
     u.app.session.doc().unwrap().node(f).unwrap().grids.clone()
 }
 

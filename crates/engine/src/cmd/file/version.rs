@@ -39,12 +39,12 @@ const AUTOSAVE: &str = "Autosave";
 /// never dropped, so a history full of them takes nothing (None).
 pub(crate) fn add_version(ds: &mut DocState, name: &str, description: &str, auto: bool) -> Option<Value> {
     let autos = ds.versions.iter().filter(|v| v.auto).count();
-    if ((auto && autos >= MAX_AUTOSAVES) || ds.versions.len() >= figcraft_format::MAX_VERSIONS)
+    if ((auto && autos >= MAX_AUTOSAVES) || ds.versions.len() >= bellcraft_format::MAX_VERSIONS)
         && let Some(oldest) = ds.versions.iter().position(|v| v.auto)
     {
         ds.versions_mut().remove(oldest);
     }
-    if ds.versions.len() >= figcraft_format::MAX_VERSIONS {
+    if ds.versions.len() >= bellcraft_format::MAX_VERSIONS {
         return None;
     }
     let mut v = snapshot_version(ds, name, description);
@@ -67,13 +67,13 @@ pub(crate) fn keep_in_history(ds: &mut DocState) {
 /// The oldest autosaves a merge can drop to fit both designs, excluding main's checkpoint.
 pub(crate) fn merge_evictions(ds: &DocState) -> Result<Vec<usize>> {
     let checkpoint = ds.current_version();
-    let needed = (ds.versions.len() + 1 + usize::from(checkpoint.is_none())).saturating_sub(figcraft_format::MAX_VERSIONS);
+    let needed = (ds.versions.len() + 1 + usize::from(checkpoint.is_none())).saturating_sub(bellcraft_format::MAX_VERSIONS);
     let evict: Vec<_> =
         ds.versions.iter().enumerate().filter(|(_, v)| v.auto && checkpoint.is_none_or(|c| c.id != v.id)).take(needed).map(|(i, _)| i).collect();
     if evict.len() < needed {
         return Err(EngineError::Disabled(
             "branch.merge".into(),
-            format!("the version history is full ({} versions): delete old versions first", figcraft_format::MAX_VERSIONS),
+            format!("the version history is full ({} versions): delete old versions first", bellcraft_format::MAX_VERSIONS),
         ));
     }
     Ok(evict)
@@ -152,10 +152,10 @@ pub(super) fn save_version(s: &mut Session, p: &Value) -> Result<Value> {
     let full = || {
         EngineError::Disabled(
             "file.saveVersion".into(),
-            format!("the version history is full ({} versions): delete old versions first", figcraft_format::MAX_VERSIONS),
+            format!("the version history is full ({} versions): delete old versions first", bellcraft_format::MAX_VERSIONS),
         )
     };
-    if shared && ds.versions.len() >= figcraft_format::MAX_VERSIONS {
+    if shared && ds.versions.len() >= bellcraft_format::MAX_VERSIONS {
         return Err(full());
     }
     let name =

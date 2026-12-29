@@ -6,9 +6,9 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind, pressure_profile};
-use figcraft_doc::{NodeId, NodeKind};
-use figcraft_geom::Point;
-use figcraft_geom::kurbo::{BezPath, PathEl, Shape as _, Vec2};
+use bellcraft_doc::{NodeId, NodeKind};
+use bellcraft_geom::Point;
+use bellcraft_geom::kurbo::{BezPath, PathEl, Shape as _, Vec2};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -24,9 +24,9 @@ fn line(s: &mut Session) -> NodeId {
 /// The alpha of the page's layers at page point (`x`, `y`), rendered at 1x without the page colour.
 fn alpha(s: &Session, x: f64, y: f64) -> u8 {
     let doc = s.doc().unwrap();
-    let view = figcraft_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
-    let mut pix = figcraft_render::Pixmap::new(3, 3).unwrap();
-    figcraft_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
+    let view = bellcraft_render::View { origin: (x - 1.0, y - 1.0), scale: 1.0, width: 3, height: 3 };
+    let mut pix = bellcraft_render::Pixmap::new(3, 3).unwrap();
+    bellcraft_render::render_nodes_into(doc, &doc.node(s.page().unwrap()).unwrap().children, &view, &mut pix);
     pix.data()[(3 + 1) * 4 + 3]
 }
 
@@ -61,8 +61,8 @@ fn brushes_draw_along_the_stroke_and_outline_to_vectors() {
     // Exports draw it too.
     s.execute("stroke.brush", &json!({"ids": [v], "preset": "stars"})).unwrap();
     let doc = s.doc().unwrap();
-    assert!(figcraft_svg::export_svg(doc, &[v], &figcraft_svg::SvgOptions::default()).unwrap().contains("<path"));
-    assert!(figcraft_pdf::export_nodes_pdf(doc, &[v]).is_ok());
+    assert!(bellcraft_svg::export_svg(doc, &[v], &bellcraft_svg::SvgOptions::default()).unwrap().contains("<path"));
+    assert!(bellcraft_pdf::export_nodes_pdf(doc, &[v]).is_ok());
 }
 
 #[test]
@@ -71,17 +71,17 @@ fn a_reversed_brush_draws_from_the_end_and_survives_a_reopen() {
     let v = line(&mut s);
     // The ink brush starts blunt and ends in a long thin tail.
     s.execute("node.set", &json!({"id": v, "props": {"brush": "ink"}})).unwrap();
-    let svg = |s: &Session| figcraft_svg::export_svg(s.doc().unwrap(), &[v], &figcraft_svg::SvgOptions::default()).unwrap();
+    let svg = |s: &Session| bellcraft_svg::export_svg(s.doc().unwrap(), &[v], &bellcraft_svg::SvgOptions::default()).unwrap();
     let forward = svg(&s);
     assert!(alpha(&s, 4.0, 1.0) > 200 && alpha(&s, 196.0, 1.0) == 0, "forward: blunt at the start");
     s.execute("node.set", &json!({"id": v, "props": {"brush": {"preset": "ink", "reversed": true}}})).unwrap();
     assert!(alpha(&s, 196.0, 1.0) > 200 && alpha(&s, 4.0, 1.0) == 0, "reversed: blunt at the end");
     assert_eq!(s.execute("node.get", &json!({"id": v})).unwrap()["brush"]["reversed"], json!(true));
     assert_ne!(svg(&s), forward, "SVG draws it reversed too");
-    assert!(figcraft_pdf::export_nodes_pdf(s.doc().unwrap(), &[v]).is_ok());
+    assert!(bellcraft_pdf::export_nodes_pdf(s.doc().unwrap(), &[v]).is_ok());
     // Saved and opened again: still reversed.
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    let (doc, _) = figcraft_format::load_bytes(&bytes).unwrap();
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    let (doc, _) = bellcraft_format::load_bytes(&bytes).unwrap();
     assert!(doc.node(v).and_then(|n| n.stroke.brush.as_ref()).is_some_and(|b| b.reversed));
     // `stroke.brush` takes it as well.
     s.execute("stroke.brush", &json!({"ids": [v], "preset": "ink"})).unwrap();
@@ -285,11 +285,11 @@ fn the_pencil_picks_up_only_what_the_canvas_shows() {
     line(&mut s, json!({"path": "M0 0 L400 0", "x": 0, "y": 90}), json!("#AA0000"));
     let fade = json!({"type": "linearGradient", "stops": ["#FFFFFF", "#FFFFFF", "#FFFFFF00"]});
     create(&mut s, json!({"type": "rectangle", "x": 80, "y": 0, "width": 40, "height": 100, "props": {"fills": [fade], "strokes": []}}));
-    let mut png = figcraft_render::Pixmap::new(40, 100).unwrap();
+    let mut png = bellcraft_render::Pixmap::new(40, 100).unwrap();
     for (i, px) in png.data_mut().chunks_exact_mut(4).enumerate() {
         px.copy_from_slice(if i < 40 * 50 { &[255; 4] } else { &[0; 4] });
     }
-    let data = base64::engine::general_purpose::STANDARD.encode(figcraft_render::encode_png(&png).unwrap());
+    let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_render::encode_png(&png).unwrap());
     s.execute("image.place", &json!({"data": data, "x": 300, "y": 0})).unwrap();
     // A line under an opaque rectangle, both in a frame at half opacity.
     let faint = create(&mut s, json!({"type": "frame", "x": 0, "y": 300, "width": 200, "height": 100, "props": {"fills": [], "opacity": 0.5}}));
@@ -428,7 +428,7 @@ fn the_pencil_picks_up_the_stroke_shown_on_top() {
 /// frame"), and the stroke in progress previews in that colour.
 #[test]
 fn the_pencil_draws_white_on_a_dark_background() {
-    use figcraft_color::Color;
+    use bellcraft_color::Color;
     let mut s = Session::new();
     s.execute("tool.set", &json!({"tool": "pencil"})).unwrap();
     // A stroke from (x, y); its colour, and the preview colour the overlay carried while drawing.
@@ -499,12 +499,12 @@ fn the_pencil_keeps_its_stroke_where_it_was_drawn() {
             s.pointer(&PointerEvent::at(PointerKind::Up, last.0, last.1, 1.0)).unwrap();
             // The layer the stroke made, and only it.
             let doc = s.doc().unwrap();
-            let made: Vec<&figcraft_doc::Node> =
+            let made: Vec<&bellcraft_doc::Node> =
                 doc.nodes().filter(|n| !before.contains(&n.id) && matches!(n.kind, NodeKind::Vector { .. })).collect();
             let [n] = made[..] else { panic!("{what}: {} vectors made", made.len()) };
             let NodeKind::Vector { network } = &n.kind else { panic!("{what}: not a vector") };
             let drawn = doc.world_transform(n.id) * network.stroke_path();
-            let polyline = figcraft_geom::BezPath::from_vec(
+            let polyline = bellcraft_geom::BezPath::from_vec(
                 samples
                     .iter()
                     .enumerate()
@@ -513,7 +513,7 @@ fn the_pencil_keeps_its_stroke_where_it_was_drawn() {
             );
             let d = crate::vector_behaviour_tests::strays(&drawn, &polyline);
             assert!(d <= 1.5, "{what}: the stroke strays {d} from the samples: {}", drawn.to_svg());
-            let samples_box = figcraft_geom::points_bounds(samples.iter().map(|(x, y)| Point::new(*x, *y))).unwrap();
+            let samples_box = bellcraft_geom::points_bounds(samples.iter().map(|(x, y)| Point::new(*x, *y))).unwrap();
             let node_box = doc.world_bounds(n.id).unwrap();
             if tool == "pencil" {
                 assert!(samples_box.inflate(1.5, 1.5).contains_rect(node_box), "{what}: the layer {node_box:?}, the samples {samples_box:?}");
@@ -603,10 +603,10 @@ fn a_brush_draws_its_points_caps_and_joins_everywhere() {
             assert_eq!(alpha(&s, q.x, q.y) == 0, !styled, "canvas {what}, styled {styled}");
         }
         let doc = s.doc().unwrap();
-        let svg = figcraft_svg::export_svg(doc, &[v], &figcraft_svg::SvgOptions::default()).unwrap();
+        let svg = bellcraft_svg::export_svg(doc, &[v], &bellcraft_svg::SvgOptions::default()).unwrap();
         let d = svg.split(" d=\"").nth(1).and_then(|x| x.split('"').next()).unwrap();
         let svg_path = BezPath::from_svg(d).unwrap();
-        let pdf = pdf_paths(&figcraft_pdf::export_nodes_pdf(doc, &[v]).unwrap());
+        let pdf = pdf_paths(&bellcraft_pdf::export_nodes_pdf(doc, &[v]).unwrap());
         for (q, what) in [(join, "join"), (cap, "cap")] {
             assert!(want(svg_path.winding(q)), "SVG {what}, styled {styled}");
             assert!(want(pdf.winding(q)), "PDF {what}, styled {styled}");

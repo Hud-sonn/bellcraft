@@ -4,7 +4,7 @@
 //! whole selection in one undo step.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;

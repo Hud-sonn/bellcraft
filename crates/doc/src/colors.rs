@@ -3,7 +3,7 @@
 //! backdrops, styles, colour variables and the document colours. Image pixels are not values and
 //! are left alone.
 
-use figcraft_color::{Color, ColorProfile, ImageFilters, Paint};
+use bellcraft_color::{Color, ColorProfile, ImageFilters, Paint};
 use serde::{Deserialize, Serialize};
 
 use crate::proto::Action;
@@ -181,7 +181,7 @@ impl Document {
     }
 
     /// This document as the exporters draw it: fills hidden from exports
-    /// ([`figcraft_color::Paint::show_in_export`] off) turned off, a layer's own, a vector region's
+    /// ([`bellcraft_color::Paint::show_in_export`] off) turned off, a layer's own, a vector region's
     /// and a text's or its runs' alike. A copy only when there are any, with only those layers
     /// changed.
     pub fn for_export(&self) -> std::borrow::Cow<'_, Document> {

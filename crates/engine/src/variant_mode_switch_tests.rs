@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use crate::Session;
-use figcraft_doc::{NodeId, NodeKind, Sizing};
+use bellcraft_doc::{NodeId, NodeKind, Sizing};
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     match s.execute(cmd, &p) {
@@ -445,9 +445,9 @@ fn boolean_and_number_variables_select_variants_when_the_mode_switches() {
     let want = vec![("On=true".to_string(), "Typed On".to_string()), ("Size=2".to_string(), "Typed Size".to_string())];
     assert_eq!(screen_shows(&s), want);
     use base64::Engine as _;
-    let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap());
+    let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap());
     let mut reopened = Session::new();
-    ex(&mut reopened, "file.open", json!({"data": data, "name": "typed-variants.figcraft"}));
+    ex(&mut reopened, "file.open", json!({"data": data, "name": "typed-variants.bellcraft"}));
     assert_eq!(screen_shows(&reopened), want, "the reopened file shows the same variants and labels");
 }
 

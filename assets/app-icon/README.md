@@ -1,64 +1,69 @@
-# FigCraft app icon
+# BellCraft app icon
 
-A **chameleon**: an engraving portrait in profile with a curled tail, in the Crafting Apps'
-owl-template framing (full-bleed field, head and body filling the tile, body running off the edges).
+The owner's black-and-white portrait, cropped square and shown as a rounded tile.
 
 ## Palette
 
-Exactly three colours:
+Stable builds use the grayscale photograph directly. Nightly builds multiply every colour channel
+by BellCraft's deep green (`#019668`) at 35% strength, leaving alpha unchanged: 65% of the original
+channel plus 35% of the channel multiplied by the tint. This keeps the two builds distinguishable
+at 16 px without a badge, crescent or letter.
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Ink | `#0b0b0c` | line work and contours |
-| Paper | `#efe9dc` | the figure |
-| FigCraft green (app colour) | `#02da96` | the full-bleed field |
+| Ink | `#0b0b0c` | darkest portrait tones |
+| Paper | `#efe9dc` | lightest portrait tones |
+| Deep green (Nightly tint) | `#019668` | Nightly colour channels at 35% |
 
 ## Geometry
 
 A 512-unit tile (`viewBox="0 0 512 512"`), rounded square with `rx=112`, no border. The macOS
-renders pad it onto Apple's 824/1024 icon grid; Windows and Linux use the tile edge to edge, with
-its rounded corners, like the other Crafting Apps.
+renders pad the rounded tile onto Apple's 824/1024 icon grid; Windows and Linux use the rounded tile
+edge to edge, like the other Crafting Apps.
 
 ## Provenance
 
-The owner's original engraving-style drawing (1500 px, keyed to the palette), supplied for
-FigCraft and vectorised. The source
-image is not kept in this repo. License: see `LICENSE.txt`.
+The owner's original black-and-white photographic portrait, supplied for BellCraft. It was cropped
+to the square `(135, 300, 575, 740)` of the `607x1080` source and resampled with Lanczos to
+1024x1024. The uncropped source is not kept in this repo. License: see `LICENSE.txt`.
 
 ## Files
 
-- `figcraft.svg`: canonical master (traced at 1500 px, the source's size).
-- `figcraft-small.svg`: lighter trace (traced at 1024 px); source trace, no longer the hicolor icon.
-- `figcraft-<size>.png` (16–1024): renders on the macOS grid; `packaging/macos/package.sh` builds
-  the `.icns` from them.
-- `figcraft.ico`: Windows icon, 16–256 px, embedded in the `.exe` by `apps/figcraft/build.rs`.
-- `hicolor/<size>/apps/ai.storyteller.figcraft.png` (16–512) and `hicolor/scalable/...svg`:
-  Linux icon theme; the 256 px one is also the runtime window icon off macOS. The scalable slot
-  wraps the 512 px render (same artwork) because QtSvg drops the trace's 459 KB ink path and draws
-  only the silhouette in Qt-based launchers. The wrapper carries both `href` and `xlink:href` so
-  Qt 5 and Qt 6 renderers load it.
+- `bellcraft-master.png`: the 1024x1024 full-bleed grayscale crop with square corners; canonical
+  input for `cargo xtask icon`.
+- `bellcraft.svg`: self-contained 512-unit wrapper around the 1024 px rounded render, canonical for
+  packagers. It carries both `href` and `xlink:href` so older SVG renderers load it.
+- `bellcraft-small.svg`: the same wrapper around the 512 px render.
+- `bellcraft-<size>.png` (16–1024): rounded renders on the macOS grid; `packaging/macos/package.sh`
+  builds the `.icns` from them.
+- `bellcraft.ico`: Windows icon with PNG frames at 16, 20, 24, 32, 40, 48, 64, 128 and 256 px,
+  embedded in the `.exe` by `apps/bellcraft/build.rs`.
+- `hicolor/<size>/apps/ai.storyteller.bellcraft.png` (16–512) and `hicolor/scalable/...svg`:
+  Linux icon theme; the 256 px one is also the runtime window icon off macOS. The scalable slot is
+  a self-contained wrapper around the 512 px render.
 
 ## Regenerate
 
-Replace `figcraft.svg` (and `figcraft-small.svg`), then run `cargo xtask icon`. It needs `resvg`
-(`cargo install resvg`).
+Replace `bellcraft-master.png` with a square full-bleed 1024x1024 image, then run `cargo xtask
+icon`. The task uses the workspace `image` crate and needs no external renderer; it writes the SVG
+wrappers, PNGs, `.ico` and hicolor tree.
 
 ## Nightly icons
 
-The Nightly build ships the same chameleon on a deeper field (`#019668`), so the two icons are
-told apart at 16 px without a badge, crescent or letter. Nothing is upscaled: `figcraft-1024.png`
-is the only input, each frame is an area average of it, and only the field's contribution to each
-pixel moves (ink, paper, shading and alpha are untouched).
+The Nightly build ships the same portrait with the deep green tint above. Nothing is upscaled:
+`bellcraft-1024.png` is the only input, each frame is a premultiplied area average of it, and only
+the colour channels change; alpha is untouched.
 
-- `figcraft-nightly.png`: the 512 px frame the Linux packages use.
-- `figcraft-nightly-<size>.png` (16–1024): the frames; `packaging/macos/nightly.sh` copies the
-  committed `figcraft-nightly.icns` into the bundle instead of building one on the runner.
-- `figcraft-nightly.ico`: 32bpp DIB frames for 16–128 px and a PNG frame for 256; embedded in the
-  Nightly `.exe` by `apps/figcraft/build.rs`.
-- `figcraft-nightly.icns`: PNG slots for 16–1024, including the @2x ones.
-- `nightly-provenance.json`: the input and output hashes, the palette, the method and the
-  generator's own hash.
+- `bellcraft-nightly.png`: the 512 px frame the Linux packages use.
+- `bellcraft-nightly-<size>.png` (16–1024): the frames; `packaging/macos/nightly.sh` copies the
+  committed `bellcraft-nightly.icns` into the bundle instead of building one on the runner.
+- `bellcraft-nightly.ico`: 32bpp DIB frames for 16, 32, 48, 64 and 128 px and a PNG frame for 256;
+  embedded in the Nightly `.exe` by `apps/bellcraft/build.rs`.
+- `bellcraft-nightly.icns`: PNG slots for 16–1024, including the @2x ones.
+- `nightly-provenance.json`: the source commit, input and output hashes, the tint, the method and
+  the generator's own hash.
 
-Regenerate with `python3 packaging/nightly-icons.py` (no image tool needed); `--check` reports
-whether the committed files still match. `packaging/nightly-icon-tests.py` checks both containers,
-the PNG CRCs and the provenance record.
+Regenerate the stable icons first, then run `python3 packaging/nightly-icons.py` (no image tool
+needed); `--check` reports whether the committed files still match. When the input, generator or
+outputs change, refresh `nightly-provenance.json` too. `packaging/nightly-icon-tests.py` checks the
+containers, PNG CRCs, hashes and provenance record.

@@ -3,8 +3,8 @@
 //! real hit test and drag, Delete removes it, and a build without sound says so on its row.
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2};
-use figcraft_doc::anim::motion::AudioTrack;
-use figcraft_engine::Session;
+use bellcraft_doc::anim::motion::AudioTrack;
+use bellcraft_engine::Session;
 
 use crate::devmode_tail_tests::DroppedBytes;
 use crate::layers_drag_tests::Ui;
@@ -30,7 +30,7 @@ fn open(s: Session) -> Ui {
 
 fn tracks(u: &Ui) -> Vec<AudioTrack> {
     let page = u.app.session.page().unwrap();
-    figcraft_doc::anim::motion::audio_of(u.app.session.doc().unwrap().node(page).unwrap()).to_vec()
+    bellcraft_doc::anim::motion::audio_of(u.app.session.doc().unwrap().node(page).unwrap()).to_vec()
 }
 
 /// A 1 s sound file added at 0.
@@ -42,7 +42,7 @@ fn with_track() -> Ui {
 fn with_track_of(ms: u32) -> Ui {
     use base64::Engine as _;
     let mut s = Session::new();
-    let data = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav(ms, 8000));
+    let data = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav(ms, 8000));
     s.execute("motion.audio", &serde_json::json!({"data": data, "name": "Tune.wav"})).unwrap();
     open(s)
 }
@@ -78,7 +78,7 @@ fn a_sound_file_dropped_on_the_timeline_becomes_a_track_where_it_was_let_go() {
     let mut u = open(Session::new());
     let (body, x_of) = lane();
     let at = pos2(x_of(500.0), body.center().y);
-    let file = std::sync::Arc::new(DroppedBytes("figcraft-motion-audio/Tune.wav".into(), figcraft_format::audio::test_wav(1000, 8000)));
+    let file = std::sync::Arc::new(DroppedBytes("bellcraft-motion-audio/Tune.wav".into(), bellcraft_format::audio::test_wav(1000, 8000)));
     u.frame(vec![Event::PointerMoved(at)]);
     u.frame_raw(RawInput { events: vec![Event::PointerMoved(at)], dropped_files: vec![file as egui::DroppedFileHandle], ..Default::default() });
     for _ in 0..4 {

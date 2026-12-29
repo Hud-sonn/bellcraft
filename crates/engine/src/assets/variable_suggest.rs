@@ -8,8 +8,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use figcraft_color::{Color, Paint, PaintKind};
-use figcraft_doc::{
+use bellcraft_color::{Color, Paint, PaintKind};
+use bellcraft_doc::{
     CollectionId, Document, ImportedRecord, LayoutMode, LetterSpacing, LibraryLink, LineHeight, ModeId, Node, NodeId, NodeKind, PublishedLibrary,
     Style, StyleKind, TextStyle, Variable, VariableValue,
 };

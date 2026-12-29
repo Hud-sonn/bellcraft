@@ -1,8 +1,8 @@
 //! Islands (`vector_islands.rs`): connected networks stay whole, disconnected pieces split with
 //! their regions, holes stay with the shape around them, and empty or damaged networks don't crash.
 
-use figcraft_color::Paint;
-use figcraft_geom::Point;
+use bellcraft_color::Paint;
+use bellcraft_geom::Point;
 
 use crate::vector::{Region, Segment, VectorNetwork, Vertex, WindingRule};
 
@@ -39,7 +39,7 @@ fn disconnected_squares_split_with_their_own_loops_and_fills() {
     n.vertices.push(Vertex::new(0.0, 300.0));
     n.vertices.push(Vertex::new(80.0, 300.0));
     n.segments.push(Segment::line(8, 9));
-    let fills = Some(vec![Paint::solid(figcraft_color::Color::DEFAULT_SHAPE)]);
+    let fills = Some(vec![Paint::solid(bellcraft_color::Color::DEFAULT_SHAPE)]);
     n.regions.push(Region { loops: vec![a, b], winding: WindingRule::EvenOdd, fills: fills.clone(), ..Default::default() });
 
     let pieces = n.islands();

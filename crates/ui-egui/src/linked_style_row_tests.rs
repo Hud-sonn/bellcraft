@@ -4,8 +4,8 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::layers_drag_tests::Ui;
@@ -135,7 +135,7 @@ fn a_variable_picked_from_a_rows_chip_binds_that_paint_only() {
     let row = controls(&mut u).into_iter().find(|(role, l, _, _)| *role == Role::RadioButton && l == "brand").expect("the variable's row");
     click(&mut u, row.3);
     let n = u.app.session.doc().unwrap().node(r).unwrap().clone();
-    let bound = |i| figcraft_engine::cmd::lists::paint_binding_key(&n, true, i).and_then(|k| n.bound.get(k)).is_some();
+    let bound = |i| bellcraft_engine::cmd::lists::paint_binding_key(&n, true, i).and_then(|k| n.bound.get(k)).is_some();
     assert!(bound(1), "the row's paint is bound: {:?}", n.bound);
     assert!(!bound(0), "the first paint is left alone: {:?}", n.bound);
 }
@@ -144,7 +144,7 @@ fn a_variable_picked_from_a_rows_chip_binds_that_paint_only() {
 /// `variable`, the colour variable "brand" bound to it as well, whose characters were all
 /// coloured red while editing, as the selected text's Fill row does it: they have a fill of their
 /// own. Returns the text as it is then and the red's hex code.
-fn overridden_text(variable: bool) -> (Ui, figcraft_doc::Node, String) {
+fn overridden_text(variable: bool) -> (Ui, bellcraft_doc::Node, String) {
     let mut s = Session::new();
     let t = NodeId(s.execute("text.create", &json!({"text": "Hello", "x": 0, "y": 0})).unwrap()["id"].as_u64().unwrap());
     s.execute("style.create", &json!({"type": "paint", "name": "Brand/primary", "value": "#00FF00"})).unwrap();
@@ -160,8 +160,8 @@ fn overridden_text(variable: bool) -> (Ui, figcraft_doc::Node, String) {
     s.execute("text.edit.end", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [t]})).unwrap();
     let n = s.doc().unwrap().node(t).unwrap().clone();
-    let red = figcraft_color::Color::from_hex("#FF0000").unwrap().to_hex();
-    let shown = figcraft_engine::cmd::lists::character_fills(&n).and_then(|f| f.first().and_then(|p| p.solid_color()).map(|c| c.to_hex()));
+    let red = bellcraft_color::Color::from_hex("#FF0000").unwrap().to_hex();
+    let shown = bellcraft_engine::cmd::lists::character_fills(&n).and_then(|f| f.first().and_then(|p| p.solid_color()).map(|c| c.to_hex()));
     assert_eq!(shown.as_deref(), Some(red.as_str()), "the setup: the characters show red");
     let u = Ui::new(s);
     u.ctx.enable_accesskit();
@@ -240,10 +240,10 @@ fn a_texts_characters_image_fill_keeps_crop_and_alt_text() {
     // the default solid one.
     let doc = u.app.session.doc_mut().unwrap();
     let mut paint = doc.node(image).unwrap().fills[0].clone();
-    if let figcraft_color::PaintKind::Image(img) = &mut paint.kind {
+    if let bellcraft_color::PaintKind::Image(img) = &mut paint.kind {
         img.alt = "Sky".into();
     }
-    if let figcraft_doc::NodeKind::Text(td) = &mut doc.get_mut(t).unwrap().kind {
+    if let bellcraft_doc::NodeKind::Text(td) = &mut doc.get_mut(t).unwrap().kind {
         td.style.fills = Some(vec![paint]);
     }
     u.app.run("select.set", json!({"ids": [t]}));

@@ -103,7 +103,7 @@ fn aliases_follow_their_target_and_refuse_loops_and_other_types() {
     // Stored by id, resolved through the target.
     let sm = s.doc().unwrap().variables.get("space/sm").unwrap().id.clone();
     let md = s.doc().unwrap().variables.get("space/md").cloned().unwrap();
-    assert!(md.values.values().any(|v| *v == figcraft_doc::VariableValue::Alias(sm.clone())));
+    assert!(md.values.values().any(|v| *v == bellcraft_doc::VariableValue::Alias(sm.clone())));
     assert_eq!(s.doc().unwrap().node(f).unwrap().width, 8.0);
     ex(&mut s, "variable.set", json!({"variable": "space/sm", "value": 12}));
     assert_eq!(s.doc().unwrap().node(f).unwrap().width, 12.0);
@@ -186,7 +186,7 @@ fn stored_variable_ids_keep_collection_edits_on_the_resolved_collection() {
     let coll = doc.variables.collection_by_id(theme["id"].as_str().unwrap()).unwrap();
     let mode = coll.find_mode("Dark").unwrap().id.clone();
     let modes = std::collections::BTreeMap::from([(coll.id.clone(), mode)]);
-    assert_eq!(doc.variables.resolve(surface["id"].as_str().unwrap(), &modes), Some(figcraft_doc::VariableValue::Number(7.0)));
+    assert_eq!(doc.variables.resolve(surface["id"].as_str().unwrap(), &modes), Some(bellcraft_doc::VariableValue::Number(7.0)));
 
     // Mode commands resolve the user's collection argument before checking its stored id.
     let doc = s.doc_mut().unwrap();
@@ -337,7 +337,7 @@ fn deleting_local_variables_reaches_library_copies_using_them() {
 }
 
 /// The names and values (default mode) of `collection`'s variables in the active file.
-fn values_of(s: &Session, collection: &str) -> Vec<(String, Option<figcraft_doc::VariableValue>)> {
+fn values_of(s: &Session, collection: &str) -> Vec<(String, Option<bellcraft_doc::VariableValue>)> {
     let vars = &s.doc().unwrap().variables;
     let c = vars.collection(collection).unwrap();
     vars.variables.iter().filter(|v| v.collection == c.id).map(|v| (v.name.clone(), v.values.get(&c.modes[0].id).cloned())).collect()
@@ -361,7 +361,7 @@ fn copied_variables_paste_into_another_files_collection_as_one_undo_step() {
     assert_eq!(ids.as_array().map(Vec::len), Some(2));
     let pasted = values_of(&s, "Target");
     assert_eq!(pasted[1..], [source[0].clone(), source[2].clone()], "exactly the copied pair, with their names and values");
-    assert_eq!(s.doc().unwrap().variables.get("brand").unwrap().kind, figcraft_doc::VariableType::Color);
+    assert_eq!(s.doc().unwrap().variables.get("brand").unwrap().kind, bellcraft_doc::VariableType::Color);
     ex(&mut s, "edit.undo", json!({}));
     assert_eq!(values_of(&s, "Target"), before, "one undo takes the whole paste away");
     s.active = 0;
@@ -395,7 +395,7 @@ fn a_paste_maps_modes_by_name_resolves_aliases_and_renames_a_taken_name() {
     let value = |name: &str, mode: usize| {
         vars.variables.iter().find(|v| v.collection == theme.id && v.name == name).and_then(|v| v.values.get(&theme.modes[mode].id)).cloned()
     };
-    use figcraft_doc::VariableValue::Number;
+    use bellcraft_doc::VariableValue::Number;
     // Dark takes the copied Dark value; Contrast, which the copy lacks, the copied default mode's.
     assert_eq!((value("gap", 0), value("gap", 1)), (Some(Number(20.0)), Some(Number(16.0))), "the alias pastes as the values it showed");
     assert_eq!(value("space/sm", 0), Some(Number(1.0)), "the variable already there is untouched");
@@ -407,7 +407,7 @@ fn a_paste_refuses_text_that_isnt_copied_variables_and_leaves_nothing_of_a_bad_o
     let mut s = Session::new();
     tokens(&mut s);
     assert!(s.execute("variable.paste", &json!({"collection": "Tokens", "variables": "{\"name\": \"x\"}"})).is_err());
-    let bad = json!({"figcraftVariables": [
+    let bad = json!({"bellcraftVariables": [
         {"name": "ok", "type": "number", "default": "Light", "values": {"Light": 1}},
         {"name": "wrong", "type": "number", "default": "Light", "values": {"Light": "red"}},
     ]});

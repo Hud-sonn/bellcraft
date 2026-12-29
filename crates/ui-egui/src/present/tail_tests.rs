@@ -2,15 +2,15 @@
 //! buttons play key/gamepad triggers (from the system's controllers and injected through the
 //! control channel; no physical controller needed), and widgets react to clicks in a presented
 //! prototype. Each case states the rule and a one-line derivation; "docs silent" cases pin what
-//! FigCraft does. The model's side is the engine's `proto_tail_tests`.
+//! BellCraft does. The model's side is the engine's `proto_tail_tests`.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 
 use base64::Engine as _;
 use egui::{Event, PointerButton, Rect, pos2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use crate::Services;
@@ -131,11 +131,11 @@ fn widget_module() -> Vec<u8> {
     // Clicked when the input holds `"tar` (the event's target), read as one little-endian i32.
     let wat = format!(
         r#"(module
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "widget_render" (func $render (param i32 i32) (result i32)))
+          (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_render" (func $render (param i32 i32) (result i32)))
           (memory (export "memory") 2)
           (data (i32.const 1000) "{}") (data (i32.const 5000) "{}")
-          (func (export "figcraft_run") (param $n i32) (result i32) (local $i i32)
+          (func (export "bellcraft_run") (param $n i32) (result i32) (local $i i32)
             (drop (call $reply_read (i32.const 20000) (local.get $n)))
             (block $done (loop $scan
               (br_if $done (i32.gt_s (i32.add (local.get $i) (i32.const 4)) (local.get $n)))
@@ -162,15 +162,15 @@ fn widget_setup() -> (Harness, NodeId, NodeId) {
     let w = id(&ex(&mut s, "widget.insert", json!({"plugin": "org.test.tally", "x": 40, "y": 40})));
     ex(&mut s, "node.reparent", json!({"ids": [w], "parent": a}));
     let doc = s.doc().unwrap();
-    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("figcraft.widget.target"))).unwrap();
+    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("bellcraft.widget.target"))).unwrap();
     let mut u = Harness::new(s);
     u.run("proto.present", json!({"start": a}));
     u.frames(2, Vec::new);
     (u, w, square)
 }
 
-fn state(doc: &figcraft_doc::Document, w: NodeId) -> String {
-    doc.node(w).and_then(|n| n.plugin_data.get("figcraft.widget.state").cloned()).unwrap_or_default()
+fn state(doc: &bellcraft_doc::Document, w: NodeId) -> String {
+    doc.node(w).and_then(|n| n.plugin_data.get("bellcraft.widget.state").cloned()).unwrap_or_default()
 }
 
 /// Where layer `id` shows in the presenter.
@@ -252,9 +252,9 @@ fn form_module(look: &Value, redraws: bool, timer: Option<&Value>) -> Vec<u8> {
     let q = |s: &str| s.replace('"', "\\\"");
     let wat = format!(
         r#"(module
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "widget_render" (func $render (param i32 i32) (result i32)))
-          (import "figcraft" "widget_timer" (func $timer (param i32 i32) (result i32)))
+          (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_render" (func $render (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_timer" (func $timer (param i32 i32) (result i32)))
           (memory (export "memory") 2)
           (data (i32.const 1000) "{}") (data (i32.const 13000) "{}")
           (func $has (param $n i32) (param $needle i32) (result i32) (local $i i32)
@@ -264,7 +264,7 @@ fn form_module(look: &Value, redraws: bool, timer: Option<&Value>) -> Vec<u8> {
               (local.set $i (i32.add (local.get $i) (i32.const 1)))
               (br $scan)))
             (i32.const 0))
-          (func (export "figcraft_run") (param $n i32) (result i32)
+          (func (export "bellcraft_run") (param $n i32) (result i32)
             (drop (call $reply_read (i32.const 20000) (local.get $n)))
             (if (call $has (local.get $n) (i32.const {edits})) (then (return (i32.const 0))))
             (drop (call $render (i32.const 1000) (i32.const {})))
@@ -304,9 +304,9 @@ fn timer_module() -> Vec<u8> {
     // `"tim` (a timer's event) and `"tar` (a click's), each read as one little-endian i32.
     let wat = format!(
         r#"(module
-          (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-          (import "figcraft" "widget_render" (func $render (param i32 i32) (result i32)))
-          (import "figcraft" "widget_timer" (func $timer (param i32 i32) (result i32)))
+          (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_render" (func $render (param i32 i32) (result i32)))
+          (import "bellcraft" "widget_timer" (func $timer (param i32 i32) (result i32)))
           (memory (export "memory") 2)
           (data (i32.const 1000) "{}") (data (i32.const 5000) "{}") (data (i32.const 9000) "{}")
           (data (i32.const 13000) "{}") (data (i32.const 13200) "{}")
@@ -317,7 +317,7 @@ fn timer_module() -> Vec<u8> {
               (local.set $i (i32.add (local.get $i) (i32.const 1)))
               (br $scan)))
             (i32.const 0))
-          (func (export "figcraft_run") (param $n i32) (result i32)
+          (func (export "bellcraft_run") (param $n i32) (result i32)
             (drop (call $reply_read (i32.const 20000) (local.get $n)))
             (if (call $has (local.get $n) (i32.const 0x6d697422))
               (then (drop (call $render (i32.const 9000) (i32.const {}))) (return (i32.const 0))))
@@ -369,7 +369,7 @@ fn form_setup(module: Vec<u8>) -> (Harness, NodeId) {
         .children
         .iter()
         .copied()
-        .filter(|c| figcraft_engine::widgets::field_of(s.doc().unwrap(), *c).is_some())
+        .filter(|c| bellcraft_engine::widgets::field_of(s.doc().unwrap(), *c).is_some())
         .collect();
     for field in fields {
         ex(&mut s, "node.set", json!({"id": field, "props": {"textAutoResize": "none", "width": 160, "height": 20}}));
@@ -397,7 +397,7 @@ fn key(key: egui::Key) -> Vec<Event> {
 fn typed(u: &Harness, field: NodeId) -> (String, String) {
     let doc = u.app.ui.present.as_ref().unwrap().doc.as_ref().unwrap();
     let shown = doc.node(field).unwrap().kind.text().unwrap().characters.clone();
-    (figcraft_engine::widgets::field_value(doc, field).unwrap(), shown)
+    (bellcraft_engine::widgets::field_value(doc, field).unwrap(), shown)
 }
 
 #[test]
@@ -623,7 +623,7 @@ fn restarting_the_prototype_drops_the_timers_of_its_run() {
     // Presented with no frame in between: the file's own timer waits for the presentation.
     let w = insert_ticker(&mut u, a);
     let doc = u.app.session.doc().unwrap();
-    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("figcraft.widget.target"))).unwrap();
+    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("bellcraft.widget.target"))).unwrap();
     u.run("proto.present", json!({"start": a}));
     u.frames(2, Vec::new);
     let player = |u: &Harness| state(u.app.ui.present.as_ref().unwrap().doc.as_ref().unwrap(), w);
@@ -727,7 +727,7 @@ fn the_last_timer_of_a_prototype_redraws_it_at_once() {
     let w = insert_ticker(&mut u, a);
     ex(&mut u.app.session, "widget.fireTimers", json!({"all": true}));
     let doc = u.app.session.doc().unwrap();
-    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("figcraft.widget.target"))).unwrap();
+    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("bellcraft.widget.target"))).unwrap();
     u.run("proto.present", json!({"start": a}));
     u.frames(2, Vec::new);
     let r = on_screen(&u, square);
@@ -802,7 +802,7 @@ fn a_widget_clicked_in_the_prototype_keeps_its_presenting_timers_on_the_copy() {
     let r = ex(&mut u.app.session, "widget.fireTimers", json!({"all": true}));
     assert_eq!((r["fired"].as_array().map(Vec::len), &r["pending"]), (Some(1), &json!([])));
     let doc = u.app.session.doc().unwrap();
-    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("figcraft.widget.target"))).unwrap();
+    let square = doc.subtree(w).into_iter().find(|i| doc.node(*i).is_some_and(|n| n.plugin_data.contains_key("bellcraft.widget.target"))).unwrap();
     u.run("proto.present", json!({"start": a}));
     u.frames(2, Vec::new);
     let player = |u: &Harness| state(u.app.ui.present.as_ref().unwrap().doc.as_ref().unwrap(), w);
@@ -851,5 +851,5 @@ fn the_interaction_editor_picks_a_controller_button() {
     }
     at(&mut u, "Gamepad Menu");
     let trigger = u.app.session.doc().unwrap().node(layer).unwrap().interactions[0].trigger.clone();
-    assert_eq!(trigger, figcraft_doc::proto::Trigger::KeyPress { key: "Gamepad Menu".into() });
+    assert_eq!(trigger, bellcraft_doc::proto::Trigger::KeyPress { key: "Gamepad Menu".into() });
 }

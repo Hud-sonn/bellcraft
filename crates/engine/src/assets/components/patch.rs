@@ -8,7 +8,7 @@ use super::{
     BTreeMap, BTreeSet, Document, MAX_DEPTH, Node, NodeGuid, NodeId, NodeKind, Sizing, default_instance_name, holds_content, inside_instance,
     owning_component, owning_instance, root_instance, scope, slot_def, slot_edited, slot_scope,
 };
-use figcraft_doc::LayoutMode;
+use bellcraft_doc::LayoutMode;
 
 type OverrideGroups = (Vec<&'static str>, Vec<&'static str>, Vec<&'static str>);
 
@@ -273,7 +273,7 @@ fn patchable(doc: &Document, b: &Node, n: &Node) -> Option<Vec<&'static str>> {
     let mut groups = diff_groups(b, n);
     // A name marked as given by hand (or no longer) travels with the name to the copies. Only for
     // carrying the edit over: an instance's name override is still judged on the name alone.
-    let key = figcraft_doc::NAMED_BY_HAND_KEY;
+    let key = bellcraft_doc::NAMED_BY_HAND_KEY;
     if b.plugin_data.get(key) != n.plugin_data.get(key) && !groups.contains(&"name") {
         groups.push("name");
     }
@@ -519,10 +519,10 @@ fn patch_copies(doc: &mut Document, before: &Document, seeds: &[(NodeId, Vec<&'s
                 }
             }
             if (geometry || gs.iter().any(|g| text(g)))
-                && let Some((w, h)) = doc.node(c).and_then(figcraft_text::auto_size)
+                && let Some((w, h)) = doc.node(c).and_then(bellcraft_text::auto_size)
                 && doc.node(c).is_some_and(|n| (n.width - w).abs() > 1e-6 || (n.height - h).abs() > 1e-6)
             {
-                figcraft_layout::set_size(doc, c, w, h);
+                bellcraft_layout::set_size(doc, c, w, h);
             }
             work.push((c, gs));
         }

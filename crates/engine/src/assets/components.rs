@@ -35,11 +35,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use figcraft_doc::{
+use bellcraft_doc::{
     ChildLayout, ContentAlign, CrossAlign, DocError, Document, MainAlign, Node, NodeGuid, NodeId, NodeKind, PropDef, Sizing, SlotSettings,
     TextAutoResize, TextData,
 };
-use figcraft_geom::Affine;
+use bellcraft_geom::Affine;
 use serde_json::Value;
 
 mod cycles;
@@ -120,7 +120,7 @@ pub(crate) fn holds_content(n: &Node) -> bool {
 /// Detaching an instance is an explicit choice. Its frame must not be relinked by a later
 /// design paste or an enabled component library.
 pub(crate) fn forget_pasted_main(n: &mut Node) {
-    for key in ["fig.main", "fig.mainFile", figcraft_doc::FIGMA_MAIN_KEY, figcraft_doc::FIGMA_MAIN_PROPS] {
+    for key in ["fig.main", "fig.mainFile", bellcraft_doc::FIGMA_MAIN_KEY, bellcraft_doc::FIGMA_MAIN_PROPS] {
         n.plugin_data.remove(key);
     }
 }
@@ -370,11 +370,11 @@ pub(crate) fn swapped_kind(doc: &Document, instance: NodeId, main: NodeId) -> Op
     Some(NodeKind::Instance { component: main, props: values })
 }
 
-/// Component `c`'s property definitions, in the order they show ([`figcraft_doc::ordered_props`]).
+/// Component `c`'s property definitions, in the order they show ([`bellcraft_doc::ordered_props`]).
 pub fn prop_list(doc: &Document, c: NodeId) -> Vec<(String, PropDef)> {
     match doc.node(c).map(|n| &n.kind) {
         Some(NodeKind::Component { props, prop_order, .. }) => {
-            figcraft_doc::ordered_props(props, prop_order).into_iter().map(|(k, d)| (k.clone(), d.clone())).collect()
+            bellcraft_doc::ordered_props(props, prop_order).into_iter().map(|(k, d)| (k.clone(), d.clone())).collect()
         }
         _ => Vec::new(),
     }

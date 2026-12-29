@@ -2,8 +2,8 @@
 //! layer / property / clip rows, and the ruler and tracks beside it.
 
 use egui::{Align2, CornerRadius, Key, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
-use figcraft_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::anim::motion::{self, AnimProperty, Ease, TimelineSettings};
+use bellcraft_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use std::collections::HashSet;
@@ -1142,7 +1142,7 @@ fn audio_dragged(orig: &motion::AudioTrack, edge: ClipEdge, dx_ms: i64) -> motio
 
 /// Whether `path` names a sound file the timeline takes.
 pub(crate) fn is_audio(path: &std::path::Path) -> bool {
-    path.extension().and_then(|e| e.to_str()).is_some_and(|e| figcraft_format::audio::EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| bellcraft_format::audio::EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// The timeline, while sound files are dragged over it: the canvas shows its drop overlay there.
@@ -1711,9 +1711,9 @@ mod tests {
         assert!((shown(58.4) - 58.0).abs() < f64::EPSILON, "{}", fps_text(Some(58.4), 24));
     }
     use crate::motion::ClipEdge;
-    use figcraft_doc::Document;
-    use figcraft_doc::anim::motion;
-    use figcraft_doc::anim::motion::{AnimProperty, AnimValue};
+    use bellcraft_doc::Document;
+    use bellcraft_doc::anim::motion;
+    use bellcraft_doc::anim::motion::{AnimProperty, AnimValue};
 
     #[test]
     fn stretching_a_zero_width_layer_span_keeps_the_motion() {
@@ -1721,7 +1721,7 @@ mod tests {
         // it has nothing to scale, and trimming its start would clamp to `hi - 1`, whose bounds
         // cross at `hi == 0` and panic.
         let mut m = motion::NodeMotion::default();
-        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(figcraft_geom::Vec2::new(4.0, 6.0)), None);
+        m.ensure_track(AnimProperty::Position).set_key(0, AnimValue::Vec2(bellcraft_geom::Vec2::new(4.0, 6.0)), None);
         for edge in [ClipEdge::TrimStart, ClipEdge::TrimEnd] {
             assert_eq!(layer_dragged(&m, 0, 0, edge, 40), m, "{edge:?}: nothing to stretch");
             assert_eq!(layer_dragged(&m, 0, 0, edge, -40), m, "{edge:?}: nor backwards");
@@ -1732,9 +1732,9 @@ mod tests {
     /// whatever order they were keyed in.
     #[test]
     fn text_tracks_list_under_a_text_group_in_inspector_order() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let created = s.execute("text.create", &serde_json::json!({"text": "Hello", "x": 0, "y": 0})).unwrap();
-        let layer = figcraft_doc::NodeId(created["id"].as_u64().unwrap());
+        let layer = bellcraft_doc::NodeId(created["id"].as_u64().unwrap());
         s.execute("select.set", &serde_json::json!({"ids": [layer]})).unwrap();
         let mut u = crate::layers_drag_tests::Ui::new(s);
         crate::motion::set_open(&mut u.app, true);
@@ -1756,15 +1756,15 @@ mod tests {
 
     #[test]
     fn property_rows_follow_the_inspector_with_the_gradient_under_fill() {
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         let made = s.execute("node.create", &serde_json::json!({"type": "rectangle", "x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
-        let layer = figcraft_doc::NodeId(made["id"].as_u64().unwrap());
+        let layer = bellcraft_doc::NodeId(made["id"].as_u64().unwrap());
         let page = s.page().unwrap();
         {
             let n = s.doc_mut().unwrap().node_mut(layer).unwrap();
             // Keyed out of order: stroke, a stop's colour, the end handle, the solid fill, a stop's position.
-            let c = AnimValue::Color(figcraft_color::Color::BLACK);
-            let v = AnimValue::Vec2(figcraft_geom::Vec2::ZERO);
+            let c = AnimValue::Color(bellcraft_color::Color::BLACK);
+            let v = AnimValue::Vec2(bellcraft_geom::Vec2::ZERO);
             for (p, val) in [
                 (AnimProperty::StrokeColor, c),
                 (AnimProperty::GradientStopColor(1), c),
@@ -1786,8 +1786,8 @@ mod tests {
 
     #[test]
     fn a_colour_value_shows_its_alpha() {
-        let half = AnimValue::Color(figcraft_color::Color::new(1.0, 1.0, 1.0, 0.5));
-        let opaque = AnimValue::Color(figcraft_color::Color::new(1.0, 1.0, 1.0, 1.0));
+        let half = AnimValue::Color(bellcraft_color::Color::new(1.0, 1.0, 1.0, 0.5));
+        let opaque = AnimValue::Color(bellcraft_color::Color::new(1.0, 1.0, 1.0, 1.0));
         let stop = AnimProperty::GradientStopColor(0);
         assert_eq!(super::value_text(stop, opaque), "#FFFFFF");
         assert_eq!(super::value_text(stop, half), "#FFFFFF80", "a fade in alpha alone still reads");
@@ -1879,7 +1879,7 @@ mod tests {
 
     /// A frame named `name`, `width` wide at `x`, whose rectangle moves over the first second of
     /// the page's timeline; its id.
-    fn animated_frame(s: &mut figcraft_engine::Session, x: f64, width: f64, name: &str) -> serde_json::Value {
+    fn animated_frame(s: &mut bellcraft_engine::Session, x: f64, width: f64, name: &str) -> serde_json::Value {
         use serde_json::json;
         let frame = s.execute("frame.create", &json!({"x": x, "y": 0, "width": width, "height": 40})).unwrap()["id"].clone();
         s.execute("node.set", &json!({"ids": [frame], "props": {"name": name}})).unwrap();
@@ -1892,14 +1892,14 @@ mod tests {
     }
 
     /// A page with one [`animated_frame`].
-    fn moving_rectangle() -> figcraft_engine::Session {
-        let mut s = figcraft_engine::Session::new();
+    fn moving_rectangle() -> bellcraft_engine::Session {
+        let mut s = bellcraft_engine::Session::new();
         animated_frame(&mut s, 0.0, 100.0, "Slide");
         s
     }
 
     /// The GIF `motion.export` makes with `params`.
-    fn gif_of(s: &mut figcraft_engine::Session, params: serde_json::Value) -> Vec<u8> {
+    fn gif_of(s: &mut bellcraft_engine::Session, params: serde_json::Value) -> Vec<u8> {
         use base64::Engine as _;
         let r = s.execute("motion.export", &params).unwrap();
         base64::engine::general_purpose::STANDARD.decode(r["data"].as_str().unwrap()).unwrap()
@@ -1925,7 +1925,7 @@ mod tests {
         let mut s = moving_rectangle();
         let expected = gif_of(&mut s, json!({"fps": 30}));
 
-        let path = std::env::temp_dir().join(format!("figcraft-timeline-export-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-timeline-export-{}.gif", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.services = Box::new(SaveTo(path.clone()));
@@ -1958,7 +1958,7 @@ mod tests {
         let expected = gif_of(&mut s, json!({"loop": false}));
         assert_ne!(expected, gif_of(&mut s, json!({})), "the timeline's own GIF repeats");
 
-        let path = std::env::temp_dir().join(format!("figcraft-menu-gif-export-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-menu-gif-export-{}.gif", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.services = Box::new(SaveTo(path.clone()));
@@ -1984,14 +1984,14 @@ mod tests {
     #[test]
     fn the_export_asks_which_animated_frame() {
         use serde_json::json;
-        let mut s = figcraft_engine::Session::new();
+        let mut s = bellcraft_engine::Session::new();
         animated_frame(&mut s, 0.0, 100.0, "Intro");
         let outro = animated_frame(&mut s, 200.0, 140.0, "Outro");
         s.execute("motion.timeline", &json!({"duration": 1000, "fps": 30})).unwrap();
         let expected = gif_of(&mut s, json!({"node": outro}));
         assert_ne!(expected, gif_of(&mut s, json!({})), "the frames' GIFs differ");
 
-        let path = std::env::temp_dir().join(format!("figcraft-gif-pick-frame-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-gif-pick-frame-{}.gif", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.services = Box::new(SaveTo(path.clone()));
@@ -2017,7 +2017,7 @@ mod tests {
         let mut s = moving_rectangle();
         let expected = gif_of(&mut s, json!({"fps": 30}));
         let first = s.ds().unwrap().uid;
-        let path = std::env::temp_dir().join(format!("figcraft-gif-other-tab-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-gif-other-tab-{}.gif", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.services = Box::new(SaveTo(path.clone()));
@@ -2046,7 +2046,7 @@ mod tests {
         let mut s = moving_rectangle();
         let expected = gif_of(&mut s, json!({"fps": 30}));
         let first = s.ds().unwrap().uid;
-        let path = std::env::temp_dir().join(format!("figcraft-gif-moved-tab-{}.gif", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bellcraft-gif-moved-tab-{}.gif", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let mut u = crate::layers_drag_tests::Ui::new(s);
         u.app.services = Box::new(SaveTo(path.clone()));

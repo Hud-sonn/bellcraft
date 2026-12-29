@@ -1,0 +1,16 @@
+[package]
+name = "bellcraft-figma-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Figma plugin compatibility: run Figma plugin JavaScript against BellCraft through a figma.* API shim"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+boa_engine = "0.22"

@@ -4,7 +4,7 @@
 
 use egui::accesskit::{Action, ActionRequest, NodeId, Role, TreeId};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
-use figcraft_engine::Session;
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::present_tests::Ui;
@@ -312,7 +312,7 @@ fn a_shift_click_run_across_a_folded_group_leaves_its_hidden_tabs_out() {
     click(&mut u, new, PointerButton::Primary);
     let groups = &u.app.session.tab_groups.list;
     assert_eq!(groups.len(), 2);
-    let names = |g: &figcraft_engine::tab_groups::TabGroup| {
+    let names = |g: &bellcraft_engine::tab_groups::TabGroup| {
         let mut n: Vec<String> = g.tabs.iter().filter_map(|t| u.app.session.docs.iter().find(|d| d.uid == *t)).map(|d| d.doc.name.clone()).collect();
         n.sort();
         n
@@ -323,9 +323,9 @@ fn a_shift_click_run_across_a_folded_group_leaves_its_hidden_tabs_out() {
 
 #[test]
 fn a_file_moved_to_a_new_window_by_its_path_leaves_its_group() {
-    let dir = std::env::temp_dir().join(format!("figcraft-tab-group-window-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-tab-group-window-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("two.figcraft").to_string_lossy().into_owned();
+    let path = dir.join("two.bellcraft").to_string_lossy().into_owned();
     let mut u = Ui::new(Session::new());
     u.run("file.new", json!({"name": "Two"}));
     u.run("file.saveAs", json!({"path": path}));

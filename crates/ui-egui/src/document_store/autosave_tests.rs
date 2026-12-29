@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use figcraft_engine::{Session, textedit};
+use bellcraft_engine::{Session, textedit};
 use serde_json::{Value, json};
 
 use super::autosave::{SAVE_AFTER_IDLE_SECS, SAVE_AT_LEAST_EVERY_SECS};
@@ -133,7 +133,7 @@ type Docs = Rc<RefCell<HashMap<String, (String, Vec<u8>, Stamp)>>>;
 const UNSTAMPED: Stamp = Stamp { id: None, revision: 0 };
 
 fn new_id() -> String {
-    figcraft_engine::doc::NodeGuid::fresh().to_string()
+    bellcraft_engine::doc::NodeGuid::fresh().to_string()
 }
 
 /// A document's name and file.
@@ -193,8 +193,8 @@ impl MemoryStore {
         self.tab.borrow().waiting.iter().filter(|(_, _, save)| save.is_some()).count()
     }
 
-    fn kept(&self, key: &str) -> Option<figcraft_format::Loaded> {
-        figcraft_format::load_bytes_with_versions(&self.docs.borrow().get(key)?.1).ok()
+    fn kept(&self, key: &str) -> Option<bellcraft_format::Loaded> {
+        bellcraft_format::load_bytes_with_versions(&self.docs.borrow().get(key)?.1).ok()
     }
 
     fn pages_kept(&self, key: &str) -> Option<usize> {
@@ -227,7 +227,7 @@ fn store_with_three_pages(key: &str) -> MemoryStore {
     s.execute("page.add", &json!({})).unwrap();
     s.execute("page.add", &json!({})).unwrap();
     s.execute("file.rename", &json!({"name": "Old name"})).unwrap();
-    let bytes = figcraft_engine::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
+    let bytes = bellcraft_engine::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
     let store = MemoryStore::default();
     store.docs.borrow_mut().insert(key.to_string(), ("Old name".to_string(), bytes, UNSTAMPED));
     store
@@ -301,7 +301,7 @@ impl Page {
     }
 }
 
-fn has_text(doc: &figcraft_doc::Document, text: &str) -> bool {
+fn has_text(doc: &bellcraft_doc::Document, text: &str) -> bool {
     serde_json::to_string(doc).unwrap().contains(text)
 }
 
@@ -382,8 +382,8 @@ fn typing_in_a_widgets_field_waits_for_its_plugin() {
     let id = page.s.docs[0].text_edit.as_ref().unwrap().id;
     let doc = page.s.docs[0].doc_mut();
     doc.reparent(id, widget, None).unwrap();
-    doc.node_mut(widget).unwrap().plugin_data.insert("figcraft.widget".into(), "test.plugin".into());
-    doc.node_mut(id).unwrap().plugin_data.insert("figcraft.widget.field".into(), "name".into());
+    doc.node_mut(widget).unwrap().plugin_data.insert("bellcraft.widget".into(), "test.plugin".into());
+    doc.node_mut(id).unwrap().plugin_data.insert("bellcraft.widget.field".into(), "name".into());
     page.until_due();
     store.settle();
     assert!(!has_text(&store.kept("u/d").unwrap().doc, "sentence"), "the plugin hasn't taken it yet");
@@ -414,7 +414,7 @@ fn an_archived_branch_is_archived_in_the_store_too() {
     page.frame();
     assert_eq!(page.state(), SaveState::Saving, "shown as saved");
     page.save();
-    assert_eq!(store.kept("u/d").unwrap().branches[0].state, figcraft_format::BranchState::Archived);
+    assert_eq!(store.kept("u/d").unwrap().branches[0].state, bellcraft_format::BranchState::Archived);
 }
 
 #[test]
@@ -473,7 +473,7 @@ fn another_tabs_save_is_never_written_over() {
     assert!(!b.autosave.stored());
     assert_eq!(b.s.docs[0].doc.pages.len(), 5);
     let copy = b.autosave.copy().unwrap().unwrap();
-    assert!(has_text(&figcraft_format::load_bytes(&copy).unwrap().0, "Only here"));
+    assert!(has_text(&bellcraft_format::load_bytes(&copy).unwrap().0, "Only here"));
 }
 
 #[test]
@@ -692,16 +692,16 @@ fn a_kept_file_that_cannot_be_opened_is_never_written_over() {
 }
 
 /// More tiny images than are read from one file, put in `doc`.
-fn too_many_images(doc: &mut figcraft_doc::Document) {
-    let image = figcraft_doc::ImageData::new(std::sync::Arc::new(vec![0]), 1, 1);
-    doc.images.extend((0..=figcraft_format::IMAGE_BUDGET.images).map(|i| (format!("image-{i}"), image.clone())));
+fn too_many_images(doc: &mut bellcraft_doc::Document) {
+    let image = bellcraft_doc::ImageData::new(std::sync::Arc::new(vec![0]), 1, 1);
+    doc.images.extend((0..=bellcraft_format::IMAGE_BUDGET.images).map(|i| (format!("image-{i}"), image.clone())));
 }
 
 /// A document's file whose branch "Try" is damaged.
 fn file_with_a_damaged_branch() -> Vec<u8> {
     let mut s = Session::new();
     let id = s.execute("branch.create", &json!({"name": "Try"})).unwrap()["id"].as_str().unwrap().to_string();
-    let mut bytes = figcraft_engine::cmd::file::file_bytes(&s.docs[0]).unwrap();
+    let mut bytes = bellcraft_engine::cmd::file::file_bytes(&s.docs[0]).unwrap();
     let member = format!("branches/{id}/head.json");
     let at = bytes.windows(member.len()).position(|w| w == member.as_bytes()).unwrap() + member.len();
     // Past any extra field of the member's header, in its data.
@@ -730,10 +730,10 @@ fn is_left_as_it_is(store: &MemoryStore) {
 
 #[test]
 fn a_kept_file_with_more_images_than_are_read_is_never_written_over() {
-    let mut doc = figcraft_doc::Document::new("Poster");
+    let mut doc = bellcraft_doc::Document::new("Poster");
     too_many_images(&mut doc);
     let store = MemoryStore::default();
-    store.docs.borrow_mut().insert("u/d".into(), ("Poster".into(), figcraft_format::save_bytes(&doc, None).unwrap(), UNSTAMPED));
+    store.docs.borrow_mut().insert("u/d".into(), ("Poster".into(), bellcraft_format::save_bytes(&doc, None).unwrap(), UNSTAMPED));
     is_left_as_it_is(&store);
 }
 
@@ -780,13 +780,13 @@ fn a_history_the_page_could_not_read_again_is_not_stored_and_stays_unsaved() {
     let store = store_with_three_pages("u/d");
     let mut page = Page::open(&store);
     // Each version lists its images in the history's index, which passes what is read of one.
-    let mut doc = figcraft_doc::Document::new("Poster");
-    let image = figcraft_doc::ImageData::new(std::sync::Arc::new(vec![0]), 1, 1);
-    let listed = figcraft_format::MAX_VERSION_INDEX as usize / figcraft_format::MAX_VERSIONS / 128 + 1;
+    let mut doc = bellcraft_doc::Document::new("Poster");
+    let image = bellcraft_doc::ImageData::new(std::sync::Arc::new(vec![0]), 1, 1);
+    let listed = bellcraft_format::MAX_VERSION_INDEX as usize / bellcraft_format::MAX_VERSIONS / 128 + 1;
     doc.images = (0..listed).map(|i| (format!("{i:0128}"), image.clone())).collect();
     let doc = std::sync::Arc::new(doc);
-    let version = |i| figcraft_format::Version::new(format!("v{i}"), "Listed", "", 0, doc.clone());
-    page.s.docs[0].versions = (0..figcraft_format::MAX_VERSIONS).map(version).collect();
+    let version = |i| bellcraft_format::Version::new(format!("v{i}"), "Listed", "", 0, doc.clone());
+    page.s.docs[0].versions = (0..bellcraft_format::MAX_VERSIONS).map(version).collect();
     page.until_due();
     assert_eq!(store.saves_waiting(), 0, "a file that won't open again was on its way over the kept one");
     assert_eq!(page.state(), SaveState::Failing(Trouble::TooMuchContent));
@@ -806,7 +806,7 @@ fn the_files_size_is_known_before_it_is_made() {
     page.add_page();
     page.save();
     assert_eq!(page.autosave.file_size(), kept(&store), "as it was saved");
-    let photo = figcraft_doc::ImageData::new(std::sync::Arc::new(vec![0; 1 << 20]), 1, 1);
+    let photo = bellcraft_doc::ImageData::new(std::sync::Arc::new(vec![0; 1 << 20]), 1, 1);
     page.s.docs[0].doc_mut().images.insert("photo".into(), photo);
     page.frame();
     assert_eq!(page.autosave.file_size(), kept(&store) + (1 << 20), "with an image no save has taken yet");

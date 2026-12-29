@@ -2,7 +2,7 @@
 //! accompany an editable source image when another application supplies both representations.
 use std::collections::BTreeMap;
 
-use figcraft_doc::{
+use bellcraft_doc::{
     ImageData,
     color::{ImageFilters, ImageRendition},
 };

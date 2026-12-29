@@ -1,12 +1,12 @@
 //! `.sketch` files through the file commands. The importer's own tests (fixtures built in code)
-//! are in `figcraft_format::sketch`.
+//! are in `bellcraft_format::sketch`.
 
 use std::io::Write;
 
 use base64::Engine;
 use serde_json::{Value, json};
 
-use figcraft_doc::NodeKind;
+use bellcraft_doc::NodeKind;
 
 use crate::Session;
 
@@ -48,7 +48,7 @@ fn sketch_with_doc(app_version: &str, pages: &[(&str, &str)], layers: &[Value], 
 }
 
 fn temp(name: &str, bytes: &[u8]) -> (std::path::PathBuf, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("figcraft-sketch-test-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bellcraft-sketch-test-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
@@ -137,7 +137,7 @@ fn sketch_masks_show_their_content() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let icon = doc.nodes().find(|n| n.name == "Icon").unwrap().id;
-    let pix = figcraft_render::render_node(doc, icon, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, icon, 1.0).unwrap();
     let px = |x: u32, y: u32| pix.pixel(x, y).unwrap();
     // The square in the middle, dark grey.
     let c = px(30, 30);
@@ -168,7 +168,7 @@ fn sketch_borders_of_different_widths_all_draw() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-    let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
     let px = |x: u32, y: u32| pix.pixel(x, y).unwrap();
     // The thin border inside the edge (x 20–22), the thick one outside it (x 12–20).
     let inside = px(21, 40);
@@ -231,7 +231,7 @@ fn sketch_translucent_layers_fade_their_borders_together() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-    let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
     // x 20–22: the inside red border under the centred blue one. As one layer at half opacity:
     // half blue over white (about 128, 128, 255); faded one by one, red would tint it and green
     // fall to about a quarter.
@@ -260,7 +260,7 @@ fn sketch_blurred_layers_blur_their_borders_together() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-    let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
     // Blue over white has as much red as green; red blurred on its own would show through the
     // blurred blue's soft edges.
     let mut bluest = 255;
@@ -297,7 +297,7 @@ fn sketch_bordered_layers_cast_shadows_from_all_their_borders() {
         s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
         let doc = s.doc().unwrap();
         let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-        let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+        let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
         let c = pix.pixel(x, 40).unwrap();
         assert!(c.red() < 60 && c.blue() < 60, "spread {spread}: the outside border's shadow at {x}: {c:?}");
         // The layer itself still draws over its shadow: its inside border is red.
@@ -321,7 +321,7 @@ fn sketch_alpha_masks_clip_by_all_their_borders() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-    let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
     let px = |x: u32| pix.pixel(x, 40).unwrap();
     // The black layer shows through the inside border (x 20–22) and the outside one (x 12–20).
     for x in [15, 21] {
@@ -356,7 +356,7 @@ fn sketch_shape_group_alpha_masks_clip_by_all_their_borders() {
     s.execute("file.open", &json!({"data": data, "name": "x.sketch"})).unwrap();
     let doc = s.doc().unwrap();
     let board = doc.nodes().find(|n| n.name == "Board").unwrap().id;
-    let pix = figcraft_render::render_node(doc, board, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, board, 1.0).unwrap();
     let px = |x: u32| pix.pixel(x, 40).unwrap();
     // The black layer shows through the inside border (x 20–22) and the outside one (x 12–20).
     for x in [15, 21] {
@@ -490,8 +490,8 @@ fn sketch_library_symbols_draw_all_their_borders() {
             })
             .unwrap_or_else(|| panic!("no {kind}"));
         let b = doc.world_bounds(n.id).unwrap();
-        let area = figcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 20.0, b.y1 + 20.0);
-        let pix = figcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
+        let area = bellcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 20.0, b.y1 + 20.0);
+        let pix = bellcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
         // The edge is 20 px into the area: blue outside at 12–20, red inside at 20–22.
         let (outside, inside) = (pix.pixel(15, 40).unwrap(), pix.pixel(21, 40).unwrap());
         assert!(outside.alpha() > 200 && outside.blue() > 200 && outside.red() < 60, "{kind} outside: {outside:?}");
@@ -558,8 +558,8 @@ fn sketch_clipped_symbols_draw_all_their_borders() {
             .unwrap_or_else(|| panic!("no {kind}"));
         let b = doc.world_bounds(n.id).unwrap();
         assert!((b.width() - 40.0).abs() < 1e-6 && (b.height() - 40.0).abs() < 1e-6, "{kind} still hugs its layers: {b:?}");
-        let area = figcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 20.0, b.y1 + 20.0);
-        let pix = figcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
+        let area = bellcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 20.0, b.y1 + 20.0);
+        let pix = bellcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
         let px = |x: u32| pix.pixel(x, 40).unwrap();
         // The edge is 20 px into the area. Bottom to top: blue outside at 12–20, yellow outside at
         // 17–20, green centred at 19–21, red inside at 20–22.
@@ -605,8 +605,8 @@ fn sketch_clipped_symbols_spread_shadows_from_all_their_borders() {
             })
             .unwrap_or_else(|| panic!("no {kind}"));
         let b = doc.world_bounds(n.id).unwrap();
-        let area = figcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 40.0, b.y1 + 20.0);
-        let pix = figcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
+        let area = bellcraft_doc::geom::Rect::new(b.x0 - 20.0, b.y0 - 20.0, b.x1 + 40.0, b.y1 + 20.0);
+        let pix = bellcraft_render::render_area(doc, &[n.id], area, 1.0).unwrap();
         // The right edge is at 60 in the area, the outside border's to 68: its shadow 20 to the
         // right reaches 88, and 92 with the spread. The inside border's ends at 84 spread.
         let c = pix.pixel(90, 40).unwrap();
@@ -749,16 +749,16 @@ fn sketch_instances_stay_live() {
     s.execute("node.set", &json!({"id": main_tag, "props": {"fill": "#ff0000"}})).unwrap();
     let doc = s.doc().unwrap();
     let fill = &doc.node(inst_tag).unwrap().fills;
-    assert!(fill.iter().any(|p| matches!(p.kind, figcraft_doc::color::PaintKind::Solid { color } if color.r > 0.99 && color.g < 0.01)), "{fill:?}");
+    assert!(fill.iter().any(|p| matches!(p.kind, bellcraft_doc::color::PaintKind::Solid { color } if color.r > 0.99 && color.g < 0.01)), "{fill:?}");
     let b = doc.world_bounds(inst_tag).unwrap();
     assert!((b.x0 - 180.0).abs() < 1e-6, "{b:?}");
 }
 
-/// Local only (`FIGCRAFT_SKETCH_SAMPLES` names a folder of `.sketch` files): each opens (Sketch 48
+/// Local only (`BELLCRAFT_SKETCH_SAMPLES` names a folder of `.sketch` files): each opens (Sketch 48
 /// and newer) with its instances linked and finite geometry, or is refused as too old.
 #[test]
 fn local_sketch_samples_open() {
-    let Ok(dir) = std::env::var("FIGCRAFT_SKETCH_SAMPLES") else { return };
+    let Ok(dir) = std::env::var("BELLCRAFT_SKETCH_SAMPLES") else { return };
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok().map(|e| e.path())).collect();
     files.retain(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("sketch")));
     files.sort();
@@ -798,15 +798,15 @@ fn local_sketch_samples_open() {
     }
 }
 
-/// Local only (`FIGCRAFT_SKETCH_SAMPLES` and `FIGCRAFT_SKETCHTOOL`, the path of Sketch's
-/// `sketchtool`): every artboard of each sample (Sketch 48 and newer) drawn by FigCraft is compared
+/// Local only (`BELLCRAFT_SKETCH_SAMPLES` and `BELLCRAFT_SKETCHTOOL`, the path of Sketch's
+/// `sketchtool`): every artboard of each sample (Sketch 48 and newer) drawn by BellCraft is compared
 /// with Sketch's own export of it. Prints the share of pixels that differ per artboard (a channel
 /// off by more than 40, on white); fails past 10% (a broken artboard, not antialiasing or fonts).
 #[test]
 fn local_sketch_samples_match_sketch() {
-    let (Ok(dir), Ok(tool)) = (std::env::var("FIGCRAFT_SKETCH_SAMPLES"), std::env::var("FIGCRAFT_SKETCHTOOL")) else { return };
+    let (Ok(dir), Ok(tool)) = (std::env::var("BELLCRAFT_SKETCH_SAMPLES"), std::env::var("BELLCRAFT_SKETCHTOOL")) else { return };
     // Text draws in the fonts Sketch uses only once the system fonts are known.
-    figcraft_text::fontdb::scan_system_fonts();
+    bellcraft_text::fontdb::scan_system_fonts();
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok().map(|e| e.path())).collect();
     files.retain(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("sketch")));
     files.sort();
@@ -816,7 +816,7 @@ fn local_sketch_samples_match_sketch() {
         if s.execute("file.open", &json!({"path": path.to_string_lossy()})).is_err() {
             continue;
         }
-        let out = std::env::temp_dir().join(format!("figcraft-sketch-ref-{}", std::process::id()));
+        let out = std::env::temp_dir().join(format!("bellcraft-sketch-ref-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&out);
         let status = std::process::Command::new(&tool)
             .args(["export", "artboards"])
@@ -846,15 +846,15 @@ fn local_sketch_samples_match_sketch() {
                 .filter(|l| l["_class"] == "artboard")
                 .map(|l| l["do_objectID"].as_str().unwrap().to_string())
                 .collect();
-            let frames: Vec<figcraft_doc::NodeId> =
+            let frames: Vec<bellcraft_doc::NodeId> =
                 doc.node(*page_id).unwrap().children.iter().copied().filter(|c| matches!(doc.node(*c).unwrap().kind, NodeKind::Frame)).collect();
             assert_eq!(boards.len(), frames.len(), "{}: artboards of {page_ref}", path.display());
             for (id, frame) in boards.iter().zip(frames) {
                 let Ok(reference) = image::open(out.join(format!("{id}.png"))) else { continue };
                 let reference = reference.to_rgba8();
-                let ours = figcraft_render::render_node(doc, frame, 1.0).unwrap();
+                let ours = bellcraft_render::render_node(doc, frame, 1.0).unwrap();
                 let (w, h) = (reference.width().min(ours.width()), reference.height().min(ours.height()));
-                let ours_rgba = figcraft_render::to_rgba8(&ours);
+                let ours_rgba = bellcraft_render::to_rgba8(&ours);
                 // Both on white, straight alpha.
                 let on_white = |c: &[u8], i: usize| {
                     let a = f64::from(c[3]) / 255.0;
@@ -890,7 +890,7 @@ fn sketch_text_keeps_the_platform_tracking() {
     if !std::path::Path::new("/System/Library/Fonts/SFNS.ttf").exists() {
         return;
     }
-    figcraft_text::fontdb::scan_system_fonts();
+    bellcraft_text::fontdb::scan_system_fonts();
     let font = json!({"name": "SFUIText-Regular", "size": 13});
     let run = json!({"location": 0, "length": 2, "attributes": {"MSAttributedStringFontAttribute": {"attributes": font}}});
     let t = shape("text", "Label", [0.0, 0.0, 100.0, 20.0], json!({"attributedString": {"string": "Hi", "attributes": [run]}, "textBehaviour": 0}));
@@ -902,7 +902,7 @@ fn sketch_text_keeps_the_platform_tracking() {
     let ls = td.style.letter_spacing.resolve(13.0);
     assert!((ls - (-12.0 * 13.0 / 2048.0)).abs() < 1e-6, "{ls}");
     // A named style's optical size follows the size there: the text carries it.
-    let f = figcraft_text::fontdb::find_face(&td.style.font_family, &td.style.font_style).unwrap();
+    let f = bellcraft_text::fontdb::find_face(&td.style.font_family, &td.style.font_style).unwrap();
     let named = f.axis("opsz").is_some() && f.instance(&td.style.font_style).is_some();
     assert_eq!(td.style.variations.get("opsz").copied(), named.then_some(13.0), "{:?}", td.style);
 }
@@ -989,12 +989,12 @@ fn sketch_resized_stack_instances_reflow() {
 fn sketch_natural_line_rule() {
     use crate::cmd::file::sketch_line;
     // Helvetica Neue Medium (975 + 217 of 1000, a gap of 29 left out) at 17 px: 16.575 → 17 and
-    // 3.689 → 4, a line of 21 with the baseline at 17. FigCraft puts the baseline at
+    // 3.689 → 4, a line of 21 with the baseline at 17. BellCraft puts the baseline at
     // (21 − 20.264) / 2 + 16.575 = 16.943, so the text moves down 0.057.
     let (line, down) = sketch_line(975.0, 217.0, 1000.0, "Helvetica Neue", 17.0);
     assert!((line - 21.0).abs() < 1e-9 && (down - 0.057).abs() < 1e-9, "{line} {down}");
     // Helvetica at 100 px: 77 + 23 and a fifth more, 120, all of it above: the baseline at 97
-    // where FigCraft centres it at 87.
+    // where BellCraft centres it at 87.
     let (line, down) = sketch_line(1577.0, 471.0, 2048.0, "helvetica", 100.0);
     assert!((line - 120.0).abs() < 1e-9 && (down - 10.0).abs() < 0.05, "{line} {down}");
     assert_eq!(sketch_line(0.0, 0.0, 0.0, "X", 12.0), (0.0, 0.0), "no metrics, no change");
@@ -1008,7 +1008,7 @@ fn sketch_text_gets_sketchs_natural_line() {
     if !std::path::Path::new("/System/Library/Fonts/HelveticaNeue.ttc").exists() {
         return;
     }
-    figcraft_text::fontdb::scan_system_fonts();
+    bellcraft_text::fontdb::scan_system_fonts();
     let font = json!({"name": "HelveticaNeue", "size": 100});
     let run = json!({"location": 0, "length": 2, "attributes": {"MSAttributedStringFontAttribute": {"attributes": font}}});
     let t = shape("text", "Label", [0.0, 0.0, 200.0, 120.0], json!({"attributedString": {"string": "Hi", "attributes": [run]}, "textBehaviour": 0}));
@@ -1018,7 +1018,7 @@ fn sketch_text_gets_sketchs_natural_line() {
     let doc = s.doc().unwrap();
     let NodeKind::Text(td) = &doc.nodes().find(|n| n.name == "Label").unwrap().kind else { panic!("not text") };
     // 95.2 → 95 and 21.3 → 21: 116 px, as a share of the size.
-    let figcraft_doc::LineHeight::Percent(p) = td.style.line_height else { panic!("{:?}", td.style.line_height) };
+    let bellcraft_doc::LineHeight::Percent(p) = td.style.line_height else { panic!("{:?}", td.style.line_height) };
     assert!((p - 116.0).abs() < 1e-9, "{p}");
 }
 
@@ -1029,7 +1029,7 @@ fn sketch_text_in_a_stack_stays_put() {
     if !std::path::Path::new("/System/Library/Fonts/Helvetica.ttc").exists() {
         return;
     }
-    figcraft_text::fontdb::scan_system_fonts();
+    bellcraft_text::fontdb::scan_system_fonts();
     let font = json!({"name": "Helvetica", "size": 40});
     let run = json!({"location": 0, "length": 2, "attributes": {"MSAttributedStringFontAttribute": {"attributes": font}}});
     let label = shape(
@@ -1052,7 +1052,7 @@ fn sketch_text_in_a_stack_stays_put() {
     let stack = doc.nodes().find(|n| n.name == "Stack").unwrap().id;
     let label = doc.nodes().find(|n| n.name == "Label").unwrap().id;
     let before = doc.world_bounds(label).unwrap();
-    figcraft_layout::layout_frame(&mut doc, stack, &crate::measure::TextMeasure);
+    bellcraft_layout::layout_frame(&mut doc, stack, &crate::measure::TextMeasure);
     let after = doc.world_bounds(label).unwrap();
     assert!((before.y0 - after.y0).abs() < 1e-6, "{before:?} → {after:?}");
 }
@@ -1064,7 +1064,7 @@ fn sketch_shared_text_styles_match_their_layers() {
     if !std::path::Path::new("/System/Library/Fonts/SFNS.ttf").exists() {
         return;
     }
-    figcraft_text::fontdb::scan_system_fonts();
+    bellcraft_text::fontdb::scan_system_fonts();
     let attrs = json!({"MSAttributedStringFontAttribute": {"attributes": {"name": "SFUIText-Regular", "size": 13}}});
     let style = json!({"_class": "style", "textStyle": {"_class": "textStyle", "encodedAttributes": attrs.clone()}});
     let shared = json!({"_class": "sharedStyle", "do_objectID": "TS", "name": "Body", "value": style.clone()});
@@ -1087,7 +1087,7 @@ fn sketch_shared_text_styles_match_their_layers() {
         .styles
         .iter()
         .find_map(|st| match &st.kind {
-            figcraft_doc::StyleKind::Text { style, .. } if st.name == "Body" => Some(style.clone()),
+            bellcraft_doc::StyleKind::Text { style, .. } if st.name == "Body" => Some(style.clone()),
             _ => None,
         })
         .unwrap();

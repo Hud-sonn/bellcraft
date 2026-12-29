@@ -193,7 +193,7 @@ fn download<'a>(
         }
         let result = budget.request(MAX_BYTES, 15, |cap, timeout| request(url, cap, timeout));
         match result {
-            Ok(bytes) if !figcraft_format::fig::image_reference(&bytes).eq_ignore_ascii_case(key) => {
+            Ok(bytes) if !bellcraft_format::fig::image_reference(&bytes).eq_ignore_ascii_case(key) => {
                 problem.get_or_insert("The downloaded image did not match its clipboard reference.");
             }
             Ok(bytes) if readable(&bytes) => {
@@ -227,7 +227,7 @@ mod tests {
     #[test]
     fn signed_links_only_read_the_named_original_from_the_expected_host() {
         let bytes = raster();
-        let key = figcraft_format::fig::image_reference(&bytes);
+        let key = bellcraft_format::fig::image_reference(&bytes);
         let changed = "3".repeat(40);
         let bad_host = "4".repeat(40);
         let links = BTreeMap::from([
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn expired_links_leave_room_for_authenticated_recovery() {
         let bytes = raster();
-        let key = figcraft_format::fig::image_reference(&bytes);
+        let key = bellcraft_format::fig::image_reference(&bytes);
         let refs = vec![key.clone(), "2".repeat(40), "3".repeat(40)];
         let mut budget = RecoveryBudget::new(MAX_TOTAL);
         let mut attempted = 0;
@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn only_the_file_manifest_receives_the_token_and_a_partial_result_remains_usable() {
         let bytes = raster();
-        let key = figcraft_format::fig::image_reference(&bytes);
+        let key = bellcraft_format::fig::image_reference(&bytes);
         let absent = "1".repeat(40);
         let mut requests = Vec::new();
         let mut budget = RecoveryBudget::new(MAX_TOTAL);

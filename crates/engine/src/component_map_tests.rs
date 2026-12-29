@@ -1,7 +1,7 @@
 //! The design-system map (`component.map`): which components use which as nested instances, and
 //! which lack a description or documentation link.
 
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -68,7 +68,7 @@ fn nested_copy(s: &Session, card: NodeId, of: NodeId) -> NodeId {
     let doc = s.doc().unwrap();
     doc.nodes()
         .find(|n| {
-            matches!(n.kind, figcraft_doc::NodeKind::Instance { component, .. } if component == of)
+            matches!(n.kind, bellcraft_doc::NodeKind::Instance { component, .. } if component == of)
                 && crate::components::owning_component(doc, n.id) == Some(card)
                 && crate::components::inside_instance(doc, n.id)
         })
@@ -108,7 +108,7 @@ fn nested_copy_in(s: &Session, main: NodeId, of: NodeId) -> NodeId {
     let doc = s.doc().unwrap();
     doc.nodes()
         .find(|n| {
-            matches!(n.kind, figcraft_doc::NodeKind::Instance { component, .. } if component == of)
+            matches!(n.kind, bellcraft_doc::NodeKind::Instance { component, .. } if component == of)
                 && crate::components::owning_component(doc, n.id) == Some(main)
                 && !crate::components::inside_instance(doc, n.id)
         })

@@ -9,15 +9,15 @@
 use std::sync::{Arc, mpsc};
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_doc::{Annotation, AnnotationCategory, CodeLink, DevStatus, Document, NodeId};
-use figcraft_engine::annotations::{self, PINNABLE, Pinnable};
-use figcraft_engine::code_connect;
-use figcraft_engine::codegen::{CodeLang, code_for};
-use figcraft_engine::dev_measurements::{self, Placed};
-use figcraft_engine::devinspect::{self, DevItem, Prop};
-use figcraft_engine::plugins::Access;
-use figcraft_engine::snap::Guide;
-use figcraft_engine::{components, dev_resources, responsive};
+use bellcraft_doc::{Annotation, AnnotationCategory, CodeLink, DevStatus, Document, NodeId};
+use bellcraft_engine::annotations::{self, PINNABLE, Pinnable};
+use bellcraft_engine::code_connect;
+use bellcraft_engine::codegen::{CodeLang, code_for};
+use bellcraft_engine::dev_measurements::{self, Placed};
+use bellcraft_engine::devinspect::{self, DevItem, Prop};
+use bellcraft_engine::plugins::Access;
+use bellcraft_engine::snap::Guide;
+use bellcraft_engine::{components, dev_resources, responsive};
 use serde_json::json;
 
 use crate::a11y::Tip;
@@ -224,7 +224,7 @@ pub fn refresh_measurements(app: &mut FigApp) {
 /// tab only; both layers shown; the focus view's frame only).
 pub fn saved_lines(app: &FigApp) -> impl Iterator<Item = &Guide> {
     let ds = app.session.ds().ok().filter(|_| active(app));
-    let focus = ds.and_then(figcraft_engine::DocState::focused);
+    let focus = ds.and_then(bellcraft_engine::DocState::focused);
     app.ui
         .dev
         .measured
@@ -292,8 +292,8 @@ impl Callout {
             let mid = y + 9.0;
             painter.text(pos2(x, mid), Align2::LEFT_CENTER, tr(p.label), regular(10.0), t.text_secondary);
             let mut vx = x + 84.0;
-            if let Some(c) = v.as_ref().and_then(|v| v.color.as_deref()).and_then(figcraft_color::Color::from_hex) {
-                widgets::paint_swatch(painter, Rect::from_center_size(pos2(vx + 5.0, mid), vec2(10.0, 10.0)), &figcraft_color::Paint::solid(c));
+            if let Some(c) = v.as_ref().and_then(|v| v.color.as_deref()).and_then(bellcraft_color::Color::from_hex) {
+                widgets::paint_swatch(painter, Rect::from_center_size(pos2(vx + 5.0, mid), vec2(10.0, 10.0)), &bellcraft_color::Paint::solid(c));
                 vx += 15.0;
             }
             // The style or variable reads better than its value.
@@ -339,7 +339,7 @@ pub fn plugin_code(app: &mut FigApp, ctx: &egui::Context, id: NodeId, plugin: &s
         if cfg!(target_arch = "wasm32") {
             return Err(tr("Code generators run in the desktop app").to_owned());
         }
-        let job = figcraft_engine::codegen::plugin_code_job(&app.session, id, plugin).map_err(|e| e.to_string())?;
+        let job = bellcraft_engine::codegen::plugin_code_job(&app.session, id, plugin).map_err(|e| e.to_string())?;
         spawn_codegen(ctx, job)
     };
     match start() {
@@ -357,17 +357,17 @@ pub fn plugin_code(app: &mut FigApp, ctx: &egui::Context, id: NodeId, plugin: &s
 
 fn spawn_codegen(
     ctx: &egui::Context,
-    job: impl FnOnce() -> figcraft_engine::Result<(String, String)> + Send + 'static,
+    job: impl FnOnce() -> bellcraft_engine::Result<(String, String)> + Send + 'static,
 ) -> Result<mpsc::Receiver<Snippet>, String> {
     let (tx, rx) = mpsc::channel();
     let repaint = ctx.clone();
     let viewport = ctx.viewport_id();
     let run = move || {
-        let result = figcraft_engine::guard::run("inspect.code", job).map(|(code, _)| Arc::new(code)).map_err(|e| Arc::new(e.to_string()));
+        let result = bellcraft_engine::guard::run("inspect.code", job).map(|(code, _)| Arc::new(code)).map_err(|e| Arc::new(e.to_string()));
         let _ = tx.send(result);
         repaint.request_repaint_of(viewport);
     };
-    std::thread::Builder::new().name("figcraft-codegen".into()).stack_size(figcraft_render::RENDER_STACK).spawn(run).map_err(|e| e.to_string())?;
+    std::thread::Builder::new().name("bellcraft-codegen".into()).stack_size(bellcraft_render::RENDER_STACK).spawn(run).map_err(|e| e.to_string())?;
     Ok(rx)
 }
 
@@ -438,7 +438,7 @@ pub fn code(app: &mut FigApp, ui: &Ui, id: NodeId, lang: CodeLang) -> String {
 /// tried here change the preview and the code only (returned when any is set: the Code section
 /// shows it), never the document.
 pub fn playground_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: NodeId, lang: CodeLang) -> Option<String> {
-    figcraft_engine::playground::component_of(doc, id)?;
+    bellcraft_engine::playground::component_of(doc, id)?;
     let t = Tokens::get(ui.ctx());
     let Ok((uid, revision)) = app.session.ds().map(|d| (d.uid, d.revision)) else { return None };
     let comps = crate::component_panel::local_components(app, ui, doc);
@@ -448,7 +448,7 @@ pub fn playground_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: Nod
     }
     let key: PlayKey = (uid, revision, id, serde_json::Value::Object(play.values.clone()).to_string(), lang);
     if play.shown.as_ref().is_none_or(|(k, _)| *k != key) {
-        let built = match figcraft_engine::playground::build(doc, id, &play.values) {
+        let built = match bellcraft_engine::playground::build(doc, id, &play.values) {
             Ok(b) => {
                 play.refused = None;
                 Ok(b)
@@ -457,21 +457,21 @@ pub fn playground_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: Nod
             Err(e) if play.values != play.good => {
                 play.refused = Some(e.to_string());
                 play.values = play.good.clone();
-                figcraft_engine::playground::build(doc, id, &play.values)
+                bellcraft_engine::playground::build(doc, id, &play.values)
             }
             Err(e) => Err(e),
         }
         // Values the component no longer takes (a property renamed or removed) are dropped.
         .or_else(|_| {
             play.values.clear();
-            figcraft_engine::playground::build(doc, id, &play.values)
+            bellcraft_engine::playground::build(doc, id, &play.values)
         });
         if built.is_ok() {
             play.good = play.values.clone();
         }
         let played = built.ok().map(|(copy, inst)| Played {
             preview: crate::assets_panel::thumbnail(ui.ctx(), &copy, inst, 416.0),
-            properties: figcraft_engine::playground::properties(&copy, inst)["properties"].as_array().cloned().unwrap_or_default(),
+            properties: bellcraft_engine::playground::properties(&copy, inst)["properties"].as_array().cloned().unwrap_or_default(),
             code: code_for(&copy, inst, lang),
         });
         let key = (uid, revision, id, serde_json::Value::Object(play.values.clone()).to_string(), lang);
@@ -531,10 +531,10 @@ pub fn playground_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: Nod
             }),
             "instanceSwap" => row(ui, 32.0, |ui| {
                 widgets::label(ui, name, t.text_secondary);
-                let preferred: Vec<NodeId> = p["preferred"].as_array().into_iter().flatten().filter_map(figcraft_engine::params::id_of).collect();
+                let preferred: Vec<NodeId> = p["preferred"].as_array().into_iter().flatten().filter_map(bellcraft_engine::params::id_of).collect();
                 let w = ui.available_width().max(60.0);
                 if let Some(c) =
-                    crate::component_panel::swap_dropdown(ui, doc, figcraft_engine::params::id_of(value), false, &preferred, &comps, w, name).1
+                    crate::component_panel::swap_dropdown(ui, doc, bellcraft_engine::params::id_of(value), false, &preferred, &comps, w, name).1
                 {
                     set = Some((name.to_string(), json!(c.0), kind.into()));
                 }
@@ -590,8 +590,8 @@ fn keep_fitting(
 ) {
     let kind_of = |k: &str| kinds.get(k).map(String::as_str);
     let variants: serde_json::Map<_, _> = values.iter().filter(|(k, _)| kind_of(k) == Some("variant")).map(|(k, v)| (k.clone(), v.clone())).collect();
-    let Ok((copy, inst)) = figcraft_engine::playground::build(doc, id, &variants) else { return };
-    let props = figcraft_engine::playground::properties(&copy, inst);
+    let Ok((copy, inst)) = bellcraft_engine::playground::build(doc, id, &variants) else { return };
+    let props = bellcraft_engine::playground::properties(&copy, inst);
     let props = props["properties"].as_array().cloned().unwrap_or_default();
     values.retain(|k, v| {
         if kind_of(k) == Some("variant") {
@@ -602,7 +602,7 @@ fn keep_fitting(
         let same_kind = there.peek().is_none() || kind_of(k).is_none_or(|kind| there.any(|t| t == kind));
         let mut one = variants.clone();
         one.insert(k.clone(), v.clone());
-        same_kind && figcraft_engine::playground::build(doc, id, &one).is_ok()
+        same_kind && bellcraft_engine::playground::build(doc, id, &one).is_ok()
     });
 }
 
@@ -629,7 +629,7 @@ fn slot_dropdown(
     w: f32,
     name: &str,
 ) -> Option<Option<serde_json::Value>> {
-    let tried_comp = tried.and_then(figcraft_engine::params::id_of).filter(|c| doc.contains(*c));
+    let tried_comp = tried.and_then(bellcraft_engine::params::id_of).filter(|c| doc.contains(*c));
     let label = match (tried, tried_comp) {
         (_, Some(c)) => doc.node(c).map(|n| n.name.clone()).unwrap_or_default(),
         (Some(_), None) => tr("Empty").to_string(),
@@ -643,7 +643,7 @@ fn slot_dropdown(
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(figcraft_engine::params::id_of)
+            .filter_map(bellcraft_engine::params::id_of)
             .filter_map(|c| doc.node(c).map(|n| (c, n.name.as_str())))
             .collect();
         let mut groups: crate::component_panel::CompGroups<NodeId> = vec![(Some(tr("Preferred")), preferred)];
@@ -937,7 +937,7 @@ pub fn status(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
     if let [id] = sel {
         let changed = doc.node(*id).is_some_and(|n| n.has_dev_change());
         let ds = app.session.ds().ok();
-        let focused = ds.and_then(figcraft_engine::DocState::focused) == Some(*id);
+        let focused = ds.and_then(bellcraft_engine::DocState::focused) == Some(*id);
         let has_versions = ds.is_some_and(|d| !d.versions.is_empty());
         let previewing = ds.is_some_and(|d| d.preview.is_some());
         row(ui, 32.0, |ui| {
@@ -1106,7 +1106,7 @@ pub fn dev_resources_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: 
         crate::a11y::link(&resp, name);
         // Opened only on a click, never fetched, and a dev resource's URL comes from the
         // document, so only a web link opens.
-        if resp.on_hover_text(url.as_str()).clicked() && figcraft_engine::doc_urls::openable(url) {
+        if resp.on_hover_text(url.as_str()).clicked() && bellcraft_engine::doc_urls::openable(url) {
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
         if let Some(i) = item.index {
@@ -1147,8 +1147,8 @@ pub fn dev_resources_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, id: 
 }
 
 /// The menu label of measuring along `side`.
-fn side_label(side: figcraft_doc::Side) -> &'static str {
-    use figcraft_doc::Side;
+fn side_label(side: bellcraft_doc::Side) -> &'static str {
+    use bellcraft_doc::Side;
     match side {
         Side::Top => tr("Along the top"),
         Side::Right => tr("Along the right"),
@@ -1162,7 +1162,7 @@ fn side_label(side: figcraft_doc::Side) -> &'static str {
 /// − removes it. With a layer selected, a menu places a new one: between two selected layers, to
 /// the layer around it or along one of its sides.
 pub fn measurements_section(app: &mut FigApp, ui: &mut Ui, doc: &Document, sel: &[NodeId]) {
-    use figcraft_doc::Side;
+    use bellcraft_doc::Side;
     refresh_measurements(app);
     let t = Tokens::get(ui.ctx());
     let first = sel.first().copied().filter(|id| doc.node(*id).is_some_and(|n| !n.is_page()));

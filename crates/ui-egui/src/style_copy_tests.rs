@@ -6,8 +6,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use egui::{Event, Modifiers, PointerButton, Pos2};
-use figcraft_doc::{Effect, Style};
-use figcraft_engine::Session;
+use bellcraft_doc::{Effect, Style};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -202,8 +202,8 @@ fn pasted_image_style_applies_after_reopening_the_destination() {
     let mut png = std::io::Cursor::new(Vec::new());
     image::RgbaImage::from_pixel(3, 2, image::Rgba([12, 34, 56, 255])).write_to(&mut png, image::ImageFormat::Png).unwrap();
     let bytes = png.into_inner();
-    let (hash, _, _) = figcraft_format::add_image(u.app.session.doc_mut().unwrap(), bytes.clone()).unwrap();
-    let paint = figcraft_color::Paint::image(hash, figcraft_color::ImageScaleMode::Fit);
+    let (hash, _, _) = bellcraft_format::add_image(u.app.session.doc_mut().unwrap(), bytes.clone()).unwrap();
+    let paint = bellcraft_color::Paint::image(hash, bellcraft_color::ImageScaleMode::Fit);
     u.app.run("style.create", json!({"type": "paint", "name": "Photo", "value": [paint]})).unwrap();
     copy_style(&mut u, "Photo");
     // Whitespace keeps the payload valid while taking it past the editor input limit.
@@ -211,15 +211,15 @@ fn pasted_image_style_applies_after_reopening_the_destination() {
     clip.borrow_mut().as_mut().unwrap().insert_str(crate::widgets::style_picker::STYLE_CLIP.len(), &padding);
     switch(&mut u, "Target");
     paste(&mut u, &clip);
-    let archive = figcraft_format::save_bytes(u.app.session.doc().unwrap(), None).unwrap();
-    let (doc, _) = figcraft_format::load_bytes(&archive).unwrap();
+    let archive = bellcraft_format::save_bytes(u.app.session.doc().unwrap(), None).unwrap();
+    let (doc, _) = bellcraft_format::load_bytes(&archive).unwrap();
     let mut reopened = Session::with_document(doc);
     let id = reopened.execute("shape.rectangle", &json!({})).unwrap()["id"].clone();
     reopened.execute("style.apply", &json!({"ids": [id], "style": "Photo", "target": "fill"})).unwrap();
     let doc = reopened.doc().unwrap();
     let rect = doc.node(serde_json::from_value(id).unwrap()).unwrap();
     assert_eq!(rect.fills, [paint]);
-    let figcraft_color::PaintKind::Image(img) = &rect.fills[0].kind else { panic!("expected image fill") };
+    let bellcraft_color::PaintKind::Image(img) = &rect.fills[0].kind else { panic!("expected image fill") };
     assert_eq!(doc.images[&img.image].bytes().unwrap().as_slice(), bytes);
 }
 

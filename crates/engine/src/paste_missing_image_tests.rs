@@ -20,10 +20,10 @@ fn exported() -> Vec<u8> {
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     let doc = s.doc_mut().unwrap();
-    let (hash, _, _) = figcraft_format::add_image(doc, png).unwrap();
+    let (hash, _, _) = bellcraft_format::add_image(doc, png).unwrap();
     let n = doc.get_mut(photo).unwrap();
     n.name = "Photo".into();
-    n.fills = vec![figcraft_color::Paint::image(hash, figcraft_color::ImageScaleMode::Fit)];
+    n.fills = vec![bellcraft_color::Paint::image(hash, bellcraft_color::ImageScaleMode::Fit)];
     n.fills[0].opacity = 0.65;
     doc.get_mut(plain).unwrap().name = "Plain".into();
     let r = s.execute("file.export", &json!({"format": "fig"})).unwrap();
@@ -61,7 +61,7 @@ fn supplied_pixels_follow_the_source_paint_and_undo_with_the_layers() {
     let name = archive.file_names().filter_map(Result::ok).find(|n| n.starts_with("images/") && !n.ends_with('/')).unwrap().into_owned();
     let mut image = vec![];
     archive.by_name(&name).unwrap().read_to_end(&mut image).unwrap();
-    let key = figcraft_format::fig::image_reference(&image);
+    let key = bellcraft_format::fig::image_reference(&image);
     let b64 = base64::engine::general_purpose::STANDARD;
     let mut s = Session::new();
     let mut wrong = Vec::new();
@@ -77,17 +77,17 @@ fn supplied_pixels_follow_the_source_paint_and_undo_with_the_layers() {
     assert!(result.get("missingImages").is_none(), "{result}");
     let doc = s.doc().unwrap();
     let pasted = doc.nodes().find(|n| n.name == "Photo").unwrap();
-    let (actual, _) = figcraft_format::fig::try_import_pasted(&fig, "Source").unwrap().unwrap();
+    let (actual, _) = bellcraft_format::fig::try_import_pasted(&fig, "Source").unwrap().unwrap();
     let source = actual.nodes().find(|n| n.name == "Photo").unwrap();
     assert_eq!(pasted.fills, source.fills);
-    let pixels = doc.images.get(&figcraft_format::image_hash(&image)).unwrap().bytes().unwrap();
+    let pixels = doc.images.get(&bellcraft_format::image_hash(&image)).unwrap().bytes().unwrap();
     assert_eq!(*pixels, image);
     let pasted_id = pasted.id;
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(!s.doc().unwrap().contains(pasted_id));
     s.execute("edit.redo", &json!({})).unwrap();
     assert!(s.doc().unwrap().contains(pasted_id));
-    assert_eq!(*s.doc().unwrap().images.get(&figcraft_format::image_hash(&image)).unwrap().bytes().unwrap(), image);
+    assert_eq!(*s.doc().unwrap().images.get(&bellcraft_format::image_hash(&image)).unwrap().bytes().unwrap(), image);
 }
 
 #[test]
@@ -124,9 +124,9 @@ fn repeat_keeps_layers_without_retaining_signed_urls_in_history() {
 
 #[test]
 fn a_pasted_image_is_clipped_by_an_implicit_closed_mask_outline() {
-    use figcraft_color::{Color, ImageScaleMode, Paint};
-    use figcraft_doc::{Document, MaskType, NodeKind, VectorNetwork};
-    use figcraft_geom::Point;
+    use bellcraft_color::{Color, ImageScaleMode, Paint};
+    use bellcraft_doc::{Document, MaskType, NodeKind, VectorNetwork};
+    use bellcraft_geom::Point;
     let mut source = Document::new("Clipping");
     let page = source.first_page().unwrap();
     let group = source.create(page, NodeKind::Group, "Cutout", 0., 0., 32., 32.).unwrap();
@@ -144,19 +144,19 @@ fn a_pasted_image_is_clipped_by_an_implicit_closed_mask_outline() {
     image::RgbaImage::from_pixel(2, 3, image::Rgba([190, 35, 30, 255]))
         .write_to(&mut std::io::Cursor::new(&mut image), image::ImageFormat::Png)
         .unwrap();
-    let (hash, _, _) = figcraft_format::add_image(&mut source, image.clone()).unwrap();
+    let (hash, _, _) = bellcraft_format::add_image(&mut source, image.clone()).unwrap();
     source.get_mut(photo).unwrap().fills = vec![Paint::image(hash, ImageScaleMode::Crop)];
-    let fig = figcraft_format::fig::export(&source, None).unwrap().0;
+    let fig = bellcraft_format::fig::export(&source, None).unwrap().0;
     let mut s = Session::new();
     let b64 = base64::engine::general_purpose::STANDARD;
     s.execute(
         "edit.pasteDesignLayers",
-        &json!({"data":b64.encode(canvas_only(&fig)), "imageData":{(figcraft_format::fig::image_reference(&image)):b64.encode(image)}}),
+        &json!({"data":b64.encode(canvas_only(&fig)), "imageData":{(bellcraft_format::fig::image_reference(&image)):b64.encode(image)}}),
     )
     .unwrap();
     let doc = s.doc().unwrap();
     let group = doc.nodes().find(|n| n.name == "Cutout").unwrap();
-    let pix = figcraft_render::render_node(doc, group.id, 1.0).unwrap();
+    let pix = bellcraft_render::render_node(doc, group.id, 1.0).unwrap();
     let inside = pix.pixel(4, 4).unwrap();
     assert!(inside.alpha() > 250 && inside.red() > inside.green(), "the image shows inside the outline");
     assert_eq!(pix.pixel(29, 27).unwrap().alpha(), 0, "the image outside the contour is clipped");

@@ -5,8 +5,8 @@
 
 use egui::accesskit::{Node, Role};
 use egui::{Key, Pos2};
-use figcraft_doc::{NodeId, NodeKind, PropDef};
-use figcraft_engine::Session;
+use bellcraft_doc::{NodeId, NodeKind, PropDef};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::component_swap_default_tests::{centre, click, id, tree};
@@ -125,7 +125,7 @@ fn the_slot_menu_steps_to_a_match_and_escape_closes_it_when_empty() {
 
 /// A temporary file path for test `tag`.
 fn temp_file(tag: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("figcraft-slot-lib-{tag}-{}-{:?}.figcraft", std::process::id(), std::thread::current().id()))
+    std::env::temp_dir().join(format!("bellcraft-slot-lib-{tag}-{}-{:?}.bellcraft", std::process::id(), std::thread::current().id()))
 }
 
 /// Publishes a library with a "Badge" component to `path`. Returns (library id, Badge's id there).
@@ -144,7 +144,7 @@ fn only_linked_child(s: &Session, slot: NodeId) -> (NodeId, NodeId, Option<(Stri
     let doc = s.doc().unwrap();
     let [child] = doc.node(slot).unwrap().children[..] else { panic!("not exactly one child in the slot") };
     let Some(NodeKind::Instance { component, .. }) = doc.node(child).map(|n| &n.kind) else { panic!("not an instance") };
-    (child, *component, figcraft_engine::library::library_source(doc, *component).map(|(l, k)| (l.to_string(), k)))
+    (child, *component, bellcraft_engine::library::library_source(doc, *component).map(|(l, k)| (l.to_string(), k)))
 }
 
 /// With the library at `path` enabled, selects the instance's empty Content slot, searches its
@@ -251,7 +251,7 @@ fn enter_on_reset_slot_resets_the_slot_instead_of_inserting_a_match() {
 fn enter_on_clear_slot_empties_the_slot_instead_of_inserting_a_match() {
     let (u, inst, slot) = enter_on_slot_command("Clear slot");
     assert!(slot_content(&u, inst).is_empty(), "cleared, nothing inserted");
-    assert!(figcraft_engine::components::slot_edited(u.app.session.doc().unwrap(), slot), "empty on purpose");
+    assert!(bellcraft_engine::components::slot_edited(u.app.session.doc().unwrap(), slot), "empty on purpose");
 }
 
 fn preferred(u: &Ui, card: NodeId) -> Vec<NodeId> {

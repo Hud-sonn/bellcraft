@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use figcraft_doc::{LayoutMode, NodeId, NodeKind};
+use bellcraft_doc::{LayoutMode, NodeId, NodeKind};
 
 fn id(v: &Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -108,7 +108,7 @@ fn siblings_selected_in_two_frames_each_get_their_own_layout_in_their_own_direct
     let made: Vec<NodeId> = r["ids"].as_array().unwrap().iter().filter_map(id_of).collect();
     assert_eq!(made.len(), 2, "one layout frame per screen");
 
-    let check = |doc: &figcraft_doc::Document| {
+    let check = |doc: &bellcraft_doc::Document| {
         for (screen, pair, mode) in [(a, &row, LayoutMode::Horizontal), (b, &column, LayoutMode::Vertical)] {
             let f = *made.iter().find(|f| doc.node(**f).unwrap().parent == Some(screen)).expect("a layout frame in each screen");
             let n = doc.node(f).unwrap();
@@ -119,8 +119,8 @@ fn siblings_selected_in_two_frames_each_get_their_own_layout_in_their_own_direct
         }
     };
     check(s.doc().unwrap());
-    let bytes = figcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
-    check(&figcraft_format::load_bytes(&bytes).unwrap().0);
+    let bytes = bellcraft_format::save_bytes(s.doc().unwrap(), None).unwrap();
+    check(&bellcraft_format::load_bytes(&bytes).unwrap().0);
 
     s.execute("edit.undo", &json!({})).unwrap();
     let doc = s.doc().unwrap();

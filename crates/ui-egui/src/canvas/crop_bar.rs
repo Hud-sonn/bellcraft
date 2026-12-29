@@ -4,7 +4,7 @@
 //! layer to the whole image (`image.resizeToFit`). Each change is one undo step.
 
 use egui::{Id, Rect, UiBuilder, pos2, vec2};
-use figcraft_engine::cmd::image::{CROP_ZOOM_MAX, crop_zoom_of};
+use bellcraft_engine::cmd::image::{CROP_ZOOM_MAX, crop_zoom_of};
 use serde_json::json;
 
 use crate::FigApp;

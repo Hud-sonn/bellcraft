@@ -1,4 +1,4 @@
-//! Stickers: small pictures drawn for FigCraft ([`Sticker`]), placed as a frame holding their parts
+//! Stickers: small pictures drawn for BellCraft ([`Sticker`]), placed as a frame holding their parts
 //! (vectors that scale with it), larger than a stamp, resized and turned like any layer; and the
 //! stickers of the file's enabled libraries ([`sticker_libraries`]), placed as instances of their
 //! components. Like a stamp, a sticker sticks to the object it lands on and moves with it
@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use figcraft_doc::{LibraryLink, NodeId, PublishedLibrary, STICKER_SIZE, Sticker};
+use bellcraft_doc::{LibraryLink, NodeId, PublishedLibrary, STICKER_SIZE, Sticker};
 use serde::{Deserialize, Serialize};
 
 use super::code::coord;
@@ -257,7 +257,7 @@ fn place_builtin(s: &mut Session, (x, y): (f64, f64), sticker: Sticker) -> Resul
     let doc = s.doc_mut()?;
     let half = STICKER_SIZE / 2.0;
     // It sticks to the object it lands on (it moves with it), as a stamp does.
-    let on = figcraft_doc::stamp_target(doc, page, figcraft_geom::Point::new(x, y), None);
+    let on = bellcraft_doc::stamp_target(doc, page, bellcraft_geom::Point::new(x, y), None);
     let id = add(doc, page, NodeKind::Frame, sticker.label(), (x - half, y - half), (STICKER_SIZE, STICKER_SIZE), |n| {
         n.fills.clear();
         n.clip = false;
@@ -265,7 +265,7 @@ fn place_builtin(s: &mut Session, (x, y): (f64, f64), sticker: Sticker) -> Resul
         n.board = Some(BoardItem::Sticker { sticker: Some(sticker), author, on });
     })?;
     for (i, part) in sticker.parts().iter().enumerate() {
-        let path = figcraft_geom::BezPath::from_svg(part.d).map_err(|e| EngineError::Other(format!("sticker part: {e}")))?;
+        let path = bellcraft_geom::BezPath::from_svg(part.d).map_err(|e| EngineError::Other(format!("sticker part: {e}")))?;
         let name = if i == 0 { "Backing" } else { "Part" };
         add(doc, id, NodeKind::Vector { network: VectorNetwork::from_path(&path).into() }, name, (0.0, 0.0), (STICKER_SIZE, STICKER_SIZE), |n| {
             n.fills = vec![Paint::solid(part.color)];
@@ -287,7 +287,7 @@ fn place_library_sticker(s: &mut Session, (x, y): (f64, f64), library: String, l
     let author = author(s);
     let page = s.page()?;
     let doc = s.doc_mut()?;
-    let on = figcraft_doc::stamp_target(doc, page, figcraft_geom::Point::new(x, y), None);
+    let on = bellcraft_doc::stamp_target(doc, page, bellcraft_geom::Point::new(x, y), None);
     let map = crate::library::import(doc, lib, &[k.component], false)?;
     let local = map.get(&k.component).copied().ok_or_else(|| EngineError::Other("the sticker's component didn't import".into()))?;
     let main = crate::cmd::component::main_of(doc, local).ok_or_else(|| EngineError::Other("the sticker's component didn't import".into()))?;

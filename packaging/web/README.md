@@ -1,18 +1,18 @@
-# Hosting FigCraft for the web
+# Hosting BellCraft for the web
 
-`figcraft-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
-static site in `figcraft-web-<version>/`:
+`bellcraft-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
+static site in `bellcraft-web-<version>/`:
 
 | File | What it is |
 |---|---|
 | `index.html` | The page. It loads everything through relative URLs. |
-| `figcraft-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
-| `figcraft-web-<hash>_bg.wasm.bin` | Gzip-compressed WebAssembly, with its own content hash |
+| `bellcraft-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
+| `bellcraft-web-<hash>_bg.wasm.bin` | Gzip-compressed WebAssembly, with its own content hash |
 | `_headers`, `.htaccess` | Sample header rules for Netlify/Cloudflare Pages and Apache |
 
 Upload the folder's contents to a static file server. The packaged page uses the browser's
 `DecompressionStream` to feed the module to the wasm-bindgen glue generated from the Rust app
-(`apps/figcraft-web`). No server-side code or special compression configuration is needed.
+(`apps/bellcraft-web`). No server-side code or special compression configuration is needed.
 
 The editor runs entirely on the visitor's device. The web build starts with one new document;
 there is no desktop TCP control server, and native file dialogs aren't wired up yet. A browser
@@ -21,8 +21,8 @@ with WebGPU or WebGL2 and WebAssembly SIMD is required (any current browser; Saf
 ## File and image formats
 
 Sketch import and Penpot import/export require the desktop app. To use those documents in the
-browser, open them on desktop and save as `.figcraft`. Browser conversion requests report this
-requirement instead of producing an incomplete document. Native `.figcraft`, `.fig`, SVG and PDF
+browser, open them on desktop and save as `.bellcraft`. Browser conversion requests report this
+requirement instead of producing an incomplete document. Native `.bellcraft`, `.fig`, SVG and PDF
 support is retained.
 
 The browser package keeps PNG, JPEG, WebP, GIF and the common bitmap codecs. Less-common
@@ -41,18 +41,18 @@ computer's fonts after the browser asks for permission; each is read only when t
 ## Live sessions
 
 The web build can join a live session hosted by the desktop app (File ▸ Join live session…, then
-paste the invite link), join files on a `figcraft-server`, and publish files to one (Share ▸ Online with
+paste the invite link), join files on a `bellcraft-server`, and publish files to one (Share ▸ Online with
 the server in Preferences, or Share ▸ Publish to server…); it can't host a session itself. Desktop-hosted sessions use plain `ws://`, which
 browsers block from a page served over `https://` except to the same computer. To join sessions on
 other machines, serve the site over `http://` on a trusted network (or use the desktop app);
 `wss://` comes with the standalone server.
 
-A site served beside its own `figcraft-server` can name it in `index.html`:
-`<meta name="figcraft-server" content="wss://figcraft.example.com/">` (a `ws://` or `wss://`
+A site served beside its own `bellcraft-server` can name it in `index.html`:
+`<meta name="bellcraft-server" content="wss://bellcraft.example.com/">` (a `ws://` or `wss://`
 address without a query). The page then uses it as the server for online sharing, join codes and
 the server's team list (Home ▸ Online), without anyone setting it in Preferences.
 
-Add `<meta name="figcraft-workspace" content="on">` beside it to make the page a workspace on that
+Add `<meta name="bellcraft-workspace" content="on">` beside it to make the page a workspace on that
 server: it opens on Home ▸ Online instead of a blank file, and every file made or opened in it
 (a new design, a file from the computer, one kept from a stopped page) is published to the server
 once, by itself, as File ▸ Publish to server… does. Pair it with the server's `team_publish = true`
@@ -71,9 +71,9 @@ The intermediate `dist/web` directory holds Trunk's uncompressed development sit
 
 ## Any path works
 
-All URLs in `index.html` are relative (`public_url = "./"` in `apps/figcraft-web/Trunk.toml`),
+All URLs in `index.html` are relative (`public_url = "./"` in `apps/bellcraft-web/Trunk.toml`),
 so the site works at a domain root (`https://example.com/`), under a prefix
-(`https://example.com/tools/figcraft/`) and from a CDN bucket. The asset names carry a content
+(`https://example.com/tools/bellcraft/`) and from a CDN bucket. The asset names carry a content
 hash, so they can be cached forever. Only `index.html` needs revalidation.
 
 ## Required server settings
@@ -86,7 +86,7 @@ hash, so they can be cached forever. Only `index.html` needs revalidation.
   `.js` files, and `no-cache` on `index.html`.
 - **HTTPS:** WebGPU (and the clipboard) only work in a secure context, which means `https://`
   or `http://localhost`. Over plain HTTP elsewhere, the app falls back to WebGL2.
-- **No special isolation headers:** FigCraft doesn't use `SharedArrayBuffer`, so it doesn't
+- **No special isolation headers:** BellCraft doesn't use `SharedArrayBuffer`, so it doesn't
   need `Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy`. If your site already sends
   COEP `require-corp`, also send `Cross-Origin-Resource-Policy: same-origin` (or `cross-origin`
   when the files live on a CDN) on the app's files.
@@ -94,7 +94,7 @@ hash, so they can be cached forever. Only `index.html` needs revalidation.
 nginx example:
 
 ```nginx
-location /figcraft/ {
+location /bellcraft/ {
     types { application/octet-stream bin; text/javascript js; text/html html; }
     gzip on;
     gzip_types text/javascript;
@@ -107,17 +107,17 @@ Local test: `python3 -m http.server 8767` inside the folder, then open http://lo
 
 ## Presenting a prototype from a link
 
-Put `.figcraft` files next to the web build (or anywhere on the same site) and link to
+Put `.bellcraft` files next to the web build (or anywhere on the same site) and link to
 `index.html#present=<file>&start=<frame>`: the page downloads that file, opens it and presents its
 prototype full-window, with no editor behind it. A static folder of the web build and its files is
 then a set of prototype links.
 
-- `present` is the file's path, relative to the page (`protos/App.figcraft`) or absolute on the
-  same site (`/protos/App.figcraft`); escape a `&` in it as `%26`. Only a file on the page's own
+- `present` is the file's path, relative to the page (`protos/App.bellcraft`) or absolute on the
+  same site (`/protos/App.bellcraft`); escape a `&` in it as `%26`. Only a file on the page's own
   site, over HTTP(S), is fetched; the page's cookies go with the request, as for the page itself,
   and a redirect to another site is refused.
 - `start` (optional) is the id of the frame to start at, as Cmd/Ctrl+L in the presenter gives it
-  (`figcraft://present/<id>`); without it, or when the file has no such frame (the user is told),
+  (`bellcraft://present/<id>`); without it, or when the file has no such frame (the user is told),
   the prototype starts at the first flow of the page the file opens on, else its first frame.
 - The presenter is view only: no Close (Escape and Cmd/Ctrl+W do nothing), no comments, no device
   or responsive choice. Scale, hotspot hints, Inspect, restart and stepping between frames stay.
@@ -132,7 +132,7 @@ The page at `embed` beside `index.html` (`https://example.com/app/embed`, served
 `index.html`) with `#join=<view link, escaped>` joins the file behind that view link at once and
 shows its canvas with no tabs, toolbar or panels; with `#play&join=…` (or `#play=<frame>&join=…`)
 it plays the file's prototype. Any link but a view link is left at once. This is what the embed
-codes of a `figcraft-server` point at, so serve the editor at that path too, and let other sites
+codes of a `bellcraft-server` point at, so serve the editor at that path too, and let other sites
 frame that path only: send `Content-Security-Policy: frame-ancestors 'self'` (and
 `X-Frame-Options: SAMEORIGIN`) for every other page. See
 [`docs/server.md`](../../docs/server.md#embedding-a-file-in-another-page) and the Caddy example in
@@ -145,8 +145,8 @@ only pans and zooms: no context menu, shortcuts or menus.
 
 ```html
 <iframe
-  src="https://example.com/figcraft/"
-  title="FigCraft interface design tool"
+  src="https://example.com/bellcraft/"
+  title="BellCraft interface design tool"
   style="width: 100%; height: 720px; border: 0;"
   allow="fullscreen; clipboard-read; clipboard-write"
   allowfullscreen>
@@ -161,10 +161,10 @@ only pans and zooms: no context menu, shortcuts or menus.
 
 ## Host mode (`?host=parent`, or the page's own document)
 
-A page can embed FigCraft so that it hands files over instead of downloading them and reports
+A page can embed BellCraft so that it hands files over instead of downloading them and reports
 unsaved changes. Two opt-in transports carry the same messages:
 
-- **`?host=parent`** on the iframe's URL (`https://example.com/figcraft/?host=parent`): a
+- **`?host=parent`** on the iframe's URL (`https://example.com/bellcraft/?host=parent`): a
   **same-origin** framing page talks to the app over `postMessage`. Opened outside an iframe, the
   URL gives the normal app with downloads; with a parent on another origin there is no host mode
   either (messages to another origin are dropped silently, so saves would be lost while the
@@ -175,25 +175,25 @@ unsaved changes. Two opt-in transports carry the same messages:
 
 | Message | Direction | Fields |
 |---|---|---|
-| `figcraft:ready` | app → page | `version`, `appVersion`: the app is running and listening; send a file now |
-| `figcraft:open` | page → app | `name`, `bytes` (an `ArrayBuffer` or `Uint8Array`): open like File › Open (a payload over the browser open limit of 512 MB is refused; anything malformed is ignored) |
-| `figcraft:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`), and `id` for a document save to a page that confirms saves (below): every file the app would otherwise download. The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save of the file the page sent, by the document it opened as, under its own name; `true` for File ▸ Save as… (Ctrl/Cmd+Shift+S), even when the suggested name matches the current file, or a Save of a document file (`.figcraft`, `.json`) the page does not yet own for that tab, after which the next Save carries that name with `false`; `false` for copies and exports that don't become the document (rendered images, SVG, PDF, `.fig` copies, the variables exports) |
-| `figcraft:saved` | page → app | `id`: the page stored the `figcraft:save` that carried this `id` (only with confirmed saves) |
-| `figcraft:dirty` | app → page | `dirty`: unsaved changes appeared or went away |
-| `figcraft:failed` | app → page | `error`, and `id` for a save the page didn't confirm in time: the app couldn't start (no WebGPU or WebGL2, for example), or that save counts as not stored |
-| `figcraft:publish` | page → app | `name` (optional): publish the open file to the server the page names in `<meta name="figcraft-server">` (below) |
-| `figcraft:published` | app → page | `file`, `name`, `edit`, `view` once the server has the file (its id, its name there, and the links to edit and to view it), or `error` |
+| `bellcraft:ready` | app → page | `version`, `appVersion`: the app is running and listening; send a file now |
+| `bellcraft:open` | page → app | `name`, `bytes` (an `ArrayBuffer` or `Uint8Array`): open like File › Open (a payload over the browser open limit of 512 MB is refused; anything malformed is ignored) |
+| `bellcraft:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`), and `id` for a document save to a page that confirms saves (below): every file the app would otherwise download. The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save of the file the page sent, by the document it opened as, under its own name; `true` for File ▸ Save as… (Ctrl/Cmd+Shift+S), even when the suggested name matches the current file, or a Save of a document file (`.bellcraft`, `.json`) the page does not yet own for that tab, after which the next Save carries that name with `false`; `false` for copies and exports that don't become the document (rendered images, SVG, PDF, `.fig` copies, the variables exports) |
+| `bellcraft:saved` | page → app | `id`: the page stored the `bellcraft:save` that carried this `id` (only with confirmed saves) |
+| `bellcraft:dirty` | app → page | `dirty`: unsaved changes appeared or went away |
+| `bellcraft:failed` | app → page | `error`, and `id` for a save the page didn't confirm in time: the app couldn't start (no WebGPU or WebGL2, for example), or that save counts as not stored |
+| `bellcraft:publish` | page → app | `name` (optional): publish the open file to the server the page names in `<meta name="bellcraft-server">` (below) |
+| `bellcraft:published` | app → page | `file`, `name`, `edit`, `view` once the server has the file (its id, its name there, and the links to edit and to view it), or `error` |
 
 Files reach the page through the app's download service, the path this web build saves by: Save As
 (and a Save of a document with no file yet), the `.fig` copy, the export panel and its dialog,
 Export frames as PDF, plugin output and the variables export (Variables panel ▸ Export…). In host
-mode each arrives as `figcraft:save` instead of a download. Only the document the page's file
+mode each arrives as `bellcraft:save` instead of a download. Only the document the page's file
 opened as (or the one a Save As handed over) is saved under that file's name: a new file, or another
 document opened since, saves as a Save As under its own name. Even when that name is the page's
 file's name, it goes out as `saveAs: true`, a new file, never as a Save of the page's file.
-With `control` on as well (`window.figcraft`, see `docs/control-protocol.md`), a script's
-`figcraft.execute("file.save")` with no `path` saves a document the page opened as the user's Save
-does: `figcraft:save` under the page's file name, answered with the save's `name` and `saved`
+With `control` on as well (`window.bellcraft`, see `docs/control-protocol.md`), a script's
+`bellcraft.execute("file.save")` with no `path` saves a document the page opened as the user's Save
+does: `bellcraft:save` under the page's file name, answered with the save's `name` and `saved`
 (`pending: true` while a confirmed save waits for the page), or an error when it wasn't handed over.
 Parameters `file.save` doesn't take are refused before anything is handed over.
 
@@ -208,15 +208,15 @@ must say so itself. A page that wants the app to wait opts in with `&save=manage
 `data-save="managed"` on the canvas in same-document mode). Then:
 
 - Each Save and Save As of the document carries an `id` (`save-1`, `save-2`, …, never reused on a
-  page). The document keeps its unsaved changes (`figcraft:dirty` stays `true`) until the page
-  answers `figcraft:saved` with that `id`. Edits made while the save was on its way stay unsaved
+  page). The document keeps its unsaved changes (`bellcraft:dirty` stays `true`) until the page
+  answers `bellcraft:saved` with that `id`. Edits made while the save was on its way stay unsaved
   after the answer: the document is saved as of the file the page stored.
 - A Save As (`saveAs: true`) becomes the document's file only once confirmed. If it fails, Save
   still targets the previous file, or requests a new file if the document had none.
-- One save waits at a time. A newer save replaces it, and a `figcraft:saved` for any other `id` (an
-  older save, a repeat) is ignored. A `figcraft:open` forgets the save still waiting: the user is told it wasn't saved, and the document it was for keeps its unsaved changes.
+- One save waits at a time. A newer save replaces it, and a `bellcraft:saved` for any other `id` (an
+  older save, a repeat) is ignored. A `bellcraft:open` forgets the save still waiting: the user is told it wasn't saved, and the document it was for keeps its unsaved changes.
 - A save the page doesn't confirm within 30 seconds counts as not stored: the user is told, and the
-  page gets `figcraft:failed` with that `id`.
+  page gets `bellcraft:failed` with that `id`.
 - Copies and exports (images, SVG, PDF, `.fig` copies, the variables exports) carry no `id` and
   `saveAs: false`, and count as delivered once posted, as before.
 
@@ -225,80 +225,80 @@ one, a page that can't store a file leaves it unconfirmed and the save fails at 
 
 ### Publishing to the page's server
 
-A page served beside its own `figcraft-server` (named in `<meta name="figcraft-server">`, see Live
+A page served beside its own `bellcraft-server` (named in `<meta name="bellcraft-server">`, see Live
 sessions) can ask for the open file to be put on that server, so the team finds it there: send
-`figcraft:open`, then `figcraft:publish` (`{ name }`, or `{}` for the file's own name); a publish
+`bellcraft:open`, then `bellcraft:publish` (`{ name }`, or `{}` for the file's own name); a publish
 sent while that file is still opening waits for it.
 
 - The app opens File ▸ Publish to server… for the file in front, addressed to the page's server
   and with that name. **The user still presses Publish**: the page can't publish without them, as
   in the app. The dialog asks the server whether it is open to the public and shows its terms; a
   server that needs its key takes it only when the user types it into the address.
-- The page gets `figcraft:published` with `file`, `name`, `edit` and `view` once the server has the
+- The page gets `bellcraft:published` with `file`, `name`, `edit` and `view` once the server has the
   file. A file put on an open server without the key also shows the user its owner token, once,
   as the dialog always does; the page never gets the token.
 - Otherwise it gets `{ error }`, and nothing was published to its server: `"cancelled"` when the
   user closed the dialog (or switched files) without publishing; the reason when the page names no
-  server, no file is open, another `figcraft:publish` still waits, the publish failed, or the
+  server, no file is open, another `bellcraft:publish` still waits, the publish failed, or the
   user changed the address to another server (that file's links aren't sent to the page).
 - Only the server in the page's meta tag is ever used: a server or URL in the message is ignored.
 
 ### Same-document host mode
 
-The host application loads the wasm-bindgen module itself and gives FigCraft one of its own
+The host application loads the wasm-bindgen module itself and gives BellCraft one of its own
 canvases, so there is no iframe and no `?host=parent`. It opts in with `data-host="page"` on that
 canvas — the exact value `page` — and the canvas keeps the id the app looks up
-(`id="figcraft_canvas"`):
+(`id="bellcraft_canvas"`):
 
 ```html
-<canvas id="figcraft_canvas" data-host="page" style="width: 100%; height: 720px; display: block;"></canvas>
+<canvas id="bellcraft_canvas" data-host="page" style="width: 100%; height: 720px; display: block;"></canvas>
 ```
 
 The page and the app then talk with DOM `CustomEvent`s on the canvas instead of `postMessage`. The
-app dispatches the same messages it would post to a parent — `figcraft:ready`, `figcraft:save`,
-`figcraft:dirty`, `figcraft:failed`, `figcraft:published` — with the message fields (without the
-type) as the event's `detail`, and it opens a document when the page dispatches a `figcraft:open`
-event with `detail: { name, bytes }` (and offers to publish it on `figcraft:publish` with
+app dispatches the same messages it would post to a parent — `bellcraft:ready`, `bellcraft:save`,
+`bellcraft:dirty`, `bellcraft:failed`, `bellcraft:published` — with the message fields (without the
+type) as the event's `detail`, and it opens a document when the page dispatches a `bellcraft:open`
+event with `detail: { name, bytes }` (and offers to publish it on `bellcraft:publish` with
 `detail: { name }`). Events do not bubble, so listen on the canvas itself (two editors on
 one page can't hear each other).
 
 Use the two distinct hashed filenames and the module integrity value from the packaged
-`index.html`. Add the listeners before `init`: the app announces itself with `figcraft:ready` while `init` is
+`index.html`. Add the listeners before `init`: the app announces itself with `bellcraft:ready` while `init` is
 still running, and a file sent in reply would otherwise be missed.
 
 ```js
-import init from "./figcraft-web-<hash>.js"; // the wasm-bindgen glue shipped with the app
+import init from "./bellcraft-web-<hash>.js"; // the wasm-bindgen glue shipped with the app
 
-const canvas = document.getElementById("figcraft_canvas");
+const canvas = document.getElementById("bellcraft_canvas");
 
-canvas.addEventListener("figcraft:ready", async () => {
+canvas.addEventListener("bellcraft:ready", async () => {
   // The app is listening; hand it a document now, if you have one.
   const bytes = await documentBytes(); // an ArrayBuffer or Uint8Array
-  canvas.dispatchEvent(new CustomEvent("figcraft:open", {
-    detail: { name: "Poster.figcraft", bytes },
+  canvas.dispatchEvent(new CustomEvent("bellcraft:open", {
+    detail: { name: "Poster.bellcraft", bytes },
   }));
 });
 
-// Every file FigCraft would otherwise download arrives here.
-canvas.addEventListener("figcraft:save", (event) => {
+// Every file BellCraft would otherwise download arrives here.
+canvas.addEventListener("bellcraft:save", (event) => {
   const { name, saveAs, bytes } = event.detail; // bytes is an ArrayBuffer
   // Store the file under `name`; `saveAs` says whether it becomes the document's file.
   // Report your own errors.
   storeFile(name, bytes, saveAs);
 });
-canvas.addEventListener("figcraft:dirty", (event) => {
+canvas.addEventListener("bellcraft:dirty", (event) => {
   unsaved = event.detail.dirty; // warn before leaving, as you like
 });
-canvas.addEventListener("figcraft:failed", (event) => {
+canvas.addEventListener("bellcraft:failed", (event) => {
   showError(event.detail.error); // the app couldn't start
 });
 
-const packed = await fetch("./figcraft-web-<module-hash>_bg.wasm.bin", { integrity: "sha384-<digest>" });
+const packed = await fetch("./bellcraft-web-<module-hash>_bg.wasm.bin", { integrity: "sha384-<digest>" });
 const stream = packed.body.pipeThrough(new DecompressionStream("gzip"));
 await init({ module_or_path: new Response(stream, { headers: { "Content-Type": "application/wasm" } }) });
 ```
 
-- Saves are not downloads in this mode: the `bytes` in `figcraft:save` hold the file, and the host
+- Saves are not downloads in this mode: the `bytes` in `bellcraft:save` hold the file, and the host
   decides where it goes.
 - `?author=` on the page's URL still names the user for comments and board notes.
 - An unframed page that uses `?host=parent` keeps the normal app with downloads.
@@ -306,13 +306,13 @@ await init({ module_or_path: new Response(stream, { headers: { "Content-Type": "
   present it takes precedence, so a same-origin framed page uses the parent bridge, while an
   unframed or cross-origin page gets no bridge and keeps normal downloads.
 
-The messages and both transports are the shared contract of [`craft-web-host`](https://github.com/storytold/craft-libs/tree/main/crates/web-host) (storytold/craft-libs#420), the same for every Craft app: its README lists every message, including `saved`, with the compatibility notes. In `figcraft:ready`, `version` is the contract's (`"1"`) and `appVersion` is this app's release. FigCraft reads bytes, so a host sends `bytes`, not a `File`. `figcraft:publish` and `figcraft:published` are FigCraft's own (the contract has no message for a server): they travel the same way, with the same checks.
+The messages and both transports are the shared contract of [`craft-web-host`](https://github.com/storytold/craft-libs/tree/main/crates/web-host) (storytold/craft-libs#420), the same for every Craft app: its README lists every message, including `saved`, with the compatibility notes. In `bellcraft:ready`, `version` is the contract's (`"1"`) and `appVersion` is this app's release. BellCraft reads bytes, so a host sends `bytes`, not a `File`. `bellcraft:publish` and `bellcraft:published` are BellCraft's own (the contract has no message for a server): they travel the same way, with the same checks.
 
 ### Trust and limits
 
-- **Who is trusted.** In page host mode the page and FigCraft share one document, so any script on the page can drive the app: open files in it, receive what it saves and offer to publish the open file to the page's server (the user still confirms). Use this mode only for a page you control. The iframe mode (`?host=parent`) answers only the parent window, on the page's own origin.
+- **Who is trusted.** In page host mode the page and BellCraft share one document, so any script on the page can drive the app: open files in it, receive what it saves and offer to publish the open file to the page's server (the user still confirms). Use this mode only for a page you control. The iframe mode (`?host=parent`) answers only the parent window, on the page's own origin.
 - **Files from the host are untrusted input.** An opened file goes through the same reading as one picked with File ▸ Open or dropped on the window, with the same format limits; before it is copied into the app's memory, its size is checked against the host open limit (512 MB) and a larger file is refused, and a name is cut to 255 characters.
-- **The event and message names are the interface.** `figcraft:ready`, `figcraft:open`, `figcraft:save`, `figcraft:saved`, `figcraft:dirty`, `figcraft:failed`, `figcraft:publish` and `figcraft:published`, and the fields they carry (the same as the `?host=parent` messages), stay stable; changing one is a breaking change.
+- **The event and message names are the interface.** `bellcraft:ready`, `bellcraft:open`, `bellcraft:save`, `bellcraft:saved`, `bellcraft:dirty`, `bellcraft:failed`, `bellcraft:publish` and `bellcraft:published`, and the fields they carry (the same as the `?host=parent` messages), stay stable; changing one is a breaking change.
 
 ## A page's own document (`data-document-key`)
 
@@ -321,12 +321,12 @@ saved as it changes, with no server and no host page. The page serves its own co
 and names the document on the canvas:
 
 ```html
-<canvas id="figcraft_canvas" data-document-key="user-17/design-42" data-document-name="Poster"></canvas>
+<canvas id="bellcraft_canvas" data-document-key="user-17/design-42" data-document-name="Poster"></canvas>
 ```
 
 | Attribute | Meaning |
 |---|---|
-| `data-document-key` | The key the document is kept under: 1 to 1024 bytes, no control characters. Opaque to FigCraft. An unusable key opens nothing. Without the attribute the page is the normal app |
+| `data-document-key` | The key the document is kept under: 1 to 1024 bytes, no control characters. Opaque to BellCraft. An unusable key opens nothing. Without the attribute the page is the normal app |
 | `data-document-name` | The document's name, trimmed and cut to 255 characters; `Untitled` when missing. The page's name wins on every load, so File ▸ Rename is unavailable for this document |
 
 **Keys.** Everyone who uses the same browser profile on the same origin (the same scheme, host and port)
@@ -334,14 +334,14 @@ shares its storage. Put the user in the key (`<user>/<document>`), or the next p
 gets the last one's document. The key keeps documents apart; it doesn't protect them: any script of
 the origin can read the database.
 
-**What is stored.** An IndexedDB database `figcraft-documents` with one object store, `documents`
+**What is stored.** An IndexedDB database `bellcraft-documents` with one object store, `documents`
 (out-of-line keys, no indexes). The value under a key:
 
 | Field | Type | |
 |---|---|---|
 | `name` | string | the document's name at the last save |
 | `updatedMs` | number | when it was last saved (`Date.now()`) |
-| `bytes` | `ArrayBuffer` | the whole document as a `.figcraft` file |
+| `bytes` | `ArrayBuffer` | the whole document as a `.bellcraft` file |
 | `id` | string | the document's own id, random, made with its first record; missing in one another page wrote without it |
 | `revision` | number | how many times it was saved; missing counts as 0 |
 
@@ -351,16 +351,16 @@ another must keep its `id` and count `revision` up by one from it, in the same t
 put where there is none needs a new random `id` (`crypto.randomUUID()`), never one used before: a tab
 still open on a deleted document takes a record with the same `id` and `revision` for its own and
 saves over it. Open the database
-without a version number: FigCraft raises it when it has to add the object store, and closes its
+without a version number: BellCraft raises it when it has to add the object store, and closes its
 connection when another page asks for an upgrade. Do the same in your page (`db.onversionchange = () =>
-db.close()`): until every connection is closed FigCraft can't add the store, and the document doesn't
+db.close()`): until every connection is closed BellCraft can't add the store, and the document doesn't
 open.
 
 **Saving.** A change is saved a second after the last one, and at least every 10 seconds while changes keep coming.
 The tab strip shows Saved, Saving… or why a save failed; a failed one is tried again until it works.
 Closing the page with changes that aren't stored yet hands them to the browser and asks first. The
 browser may still drop them when the user leaves at that question. Documents over 512 MB are
-neither opened nor saved, and one with more images, versions or branches than FigCraft reads from one
+neither opened nor saved, and one with more images, versions or branches than BellCraft reads from one
 file isn't saved. A kept document that can't be opened, or not in full, stays as it is; the
 page says why and, when it could read the file, offers it as a download. The browser can clear an origin's storage: ask for
 `navigator.storage.persist()` in the page if that matters.
@@ -373,8 +373,8 @@ in place of the tab's own, which goes only once the other is open.
 **Other files.** The document's tab can't be closed. Other files opened in the same window are not
 kept: they show no save state, and closing the page asks while they have unsaved changes.
 
-**When FigCraft stops on an internal error.** Files with unsaved changes go to local storage
-(`figcraft.recovery:<key>`) as far as it has room, behind those of another tab that stopped. The next
+**When BellCraft stops on an internal error.** Files with unsaved changes go to local storage
+(`bellcraft.recovery:<key>`) as far as it has room, behind those of another tab that stopped. The next
 page of the same document opens them again, unsaved. The document itself is among them until its last
 changes are stored, and stays there when they can't be: another tab changed it, for one. The page says
 what comes back, and says to keep it open while changes are only on their way to the database.
@@ -383,11 +383,11 @@ what comes back, and says to keep it open while changes are only on their way to
 `data-host`, `?host=parent`, the workspace meta tag, `#present=` and `#join=`, which are then ignored.
 
 A screen reader is told when saving fails and when it works again, through a `role="status"`
-element FigCraft adds to the page.
+element BellCraft adds to the page.
 
 ## Renderer selection and fallback flags
 
-FigCraft renders with wgpu. It uses **WebGPU** when the browser has it and falls back to
+BellCraft renders with wgpu. It uses **WebGPU** when the browser has it and falls back to
 **WebGL2** on its own. A URL query flag overrides this, and it works on the iframe `src` too:
 
 | Flag | Effect |
@@ -395,7 +395,7 @@ FigCraft renders with wgpu. It uses **WebGPU** when the browser has it and falls
 | *(none)* | WebGPU if available, otherwise WebGL2 |
 | `?webgl` | Force the WebGL2 backend (useful when a WebGPU driver misbehaves, and in headless browsers) |
 
-For example: `<iframe src="https://example.com/figcraft/?webgl" ...>`.
+For example: `<iframe src="https://example.com/bellcraft/?webgl" ...>`.
 
 A browser with neither WebGPU nor WebGL2 gets a message in place of the app.
 
@@ -407,7 +407,7 @@ on SwiftShader:
 ```sh
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
   --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1440,900 \
-  --timeout=30000 --screenshot=figcraft-web.png "http://127.0.0.1:8767/?webgl"
+  --timeout=30000 --screenshot=bellcraft-web.png "http://127.0.0.1:8767/?webgl"
 ```
 
 ## Tests in a browser
@@ -419,11 +419,11 @@ runner's version must be `wasm-bindgen`'s in `Cargo.lock`, and ChromeDriver's mu
 ```sh
 cargo install wasm-bindgen-cli --version 0.2.129
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner CHROMEDRIVER=/path/to/chromedriver
-cargo test -p figcraft-web --target wasm32-unknown-unknown
+cargo test -p bellcraft-web --target wasm32-unknown-unknown
 ```
 
 A Chrome that isn't in the usual place, or needs flags (`--no-sandbox` as root), is named in a file
 `WASM_BINDGEN_TEST_WEBDRIVER_JSON` points at:
 `{"goog:chromeOptions": {"binary": "/path/to/chrome", "args": ["--headless", "--no-sandbox"]}}`.
 `NO_HEADLESS=1` serves the tests for any browser to open instead. The other tests of the crate run
-natively, with `cargo test -p figcraft-web`.
+natively, with `cargo test -p bellcraft-web`.

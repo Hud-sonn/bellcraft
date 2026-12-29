@@ -47,7 +47,7 @@
 //! shortcut: UPnP only. PCP and NAT-PMP need the default gateway's address, which the standard
 //! library can't read; add them when a shared crate reads it natively.
 //! shortcut: a router that allows permanent mappings only (error 725) gets one, removed when
-//! sharing stops; after a crash it stays until someone removes the "FigCraft" entry. Nothing
+//! sharing stops; after a crash it stays until someone removes the "BellCraft" entry. Nothing
 //! listens behind it then. Remove it at the next start if that turns out to matter.
 
 mod queue;
@@ -60,7 +60,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use figcraft_engine::live::Kept;
+use bellcraft_engine::live::Kept;
 use queue::Leaving;
 use text::RouterUrl;
 
@@ -206,8 +206,8 @@ pub(crate) fn finish() -> Vec<Kept> {
 /// whose thread ended before it had closed its port.
 fn unfinished(leaving: &Leaving, limit: Duration) -> Vec<Kept> {
     let why = match leaving.settle(limit) {
-        true => "FigCraft failed before it closed the port",
-        false => "it didn't answer before FigCraft quit",
+        true => "BellCraft failed before it closed the port",
+        false => "it didn't answer before BellCraft quit",
     };
     let open = leaving.may_be_open();
     if !open.is_empty() {
@@ -499,7 +499,7 @@ fn add(router: &Router, port: u16, local: SocketAddrV4, lease: Duration) -> Resu
         ("NewInternalPort", inside.as_str()),
         ("NewInternalClient", client.as_str()),
         ("NewEnabled", "1"),
-        ("NewPortMappingDescription", "FigCraft"),
+        ("NewPortMappingDescription", "BellCraft"),
         ("NewLeaseDuration", lease.as_str()),
     ];
     call(router, "AddPortMapping", &args).map(drop)

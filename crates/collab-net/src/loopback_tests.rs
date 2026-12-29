@@ -7,10 +7,10 @@ use std::net::{SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use figcraft_collab::message::{self, Access, CatchUp, ClientMsg, Hello, Presence, ServerMsg, Signal};
-use figcraft_collab::{Client, Limits};
-use figcraft_doc::{Document, NodeGuid, NodeId};
-use figcraft_engine::live::{Event, PEOPLE, Status, TOO_LARGE_TO_JOIN};
+use bellcraft_collab::message::{self, Access, CatchUp, ClientMsg, Hello, Presence, ServerMsg, Signal};
+use bellcraft_collab::{Client, Limits};
+use bellcraft_doc::{Document, NodeGuid, NodeId};
+use bellcraft_engine::live::{Event, PEOPLE, Status, TOO_LARGE_TO_JOIN};
 use tungstenite::protocol::WebSocket;
 use tungstenite::{Bytes, Message};
 
@@ -200,10 +200,10 @@ fn guests_join_and_see_each_other() {
     assert!(
         ap.events.iter().any(|e| matches!(
             e,
-            Event::Sync(ServerMsg::Welcome { catch_up: figcraft_collab::CatchUp::Snapshot(snapshot), .. }) if !snapshot.is_empty()
+            Event::Sync(ServerMsg::Welcome { catch_up: bellcraft_collab::CatchUp::Snapshot(snapshot), .. }) if !snapshot.is_empty()
         ) || matches!(
             e,
-            Event::Sync(ServerMsg::Welcome { catch_up: figcraft_collab::CatchUp::DeltaSnapshot(bytes), .. }) if !bytes.is_empty()
+            Event::Sync(ServerMsg::Welcome { catch_up: bellcraft_collab::CatchUp::DeltaSnapshot(bytes), .. }) if !bytes.is_empty()
         )),
         "the welcome carries the document for the sync client"
     );
@@ -348,12 +348,12 @@ fn a_comment_token_lets_people_comment_and_not_edit() {
     let mut host = Host::start(cfg(COMMENT), probe.inbox.clone()).unwrap();
     let (access, answer) = join_and_edit(host.addr(), COMMENT);
     assert_eq!(access, Access::Comment);
-    assert!(matches!(&answer, ServerMsg::Reject { reason, .. } if reason == figcraft_collab::COMMENT_ONLY), "{answer:?}");
+    assert!(matches!(&answer, ServerMsg::Reject { reason, .. } if reason == bellcraft_collab::COMMENT_ONLY), "{answer:?}");
     let (access, answer) = join_and_change(host.addr(), COMMENT, |d| {
         let (id, page) = (d.new_comment_id(), d.first_page().unwrap());
-        let first = figcraft_doc::Message::new("Cy", "Bigger logo?", 0);
+        let first = bellcraft_doc::Message::new("Cy", "Bigger logo?", 0);
         let c =
-            figcraft_doc::Comment { id, page, x: 10.0, y: 20.0, anchor: None, area: None, first, resolved: false, replies: vec![], read_by: None };
+            bellcraft_doc::Comment { id, page, x: 10.0, y: 20.0, anchor: None, area: None, first, resolved: false, replies: vec![], read_by: None };
         d.comments.push(c);
     });
     assert_eq!(access, Access::Comment);
@@ -370,7 +370,7 @@ fn a_comment_token_lets_people_comment_and_not_edit() {
 /// would refuse the value when it reaches them. The error names the lists and the way out.
 #[test]
 fn a_file_with_review_settings_past_the_limits_is_not_shared() {
-    use figcraft_doc::{DesignReview, MAX_DISABLED, MAX_RADII};
+    use bellcraft_doc::{DesignReview, MAX_DISABLED, MAX_RADII};
 
     let probe = Probe::new();
     let mut doc = Document::new("Shared file");
@@ -681,7 +681,7 @@ fn guests_reconnect_after_a_network_failure() {
     let second = gp.me();
     assert_eq!(first, second, "a reconnect resumes as the same client");
     assert!(
-        gp.events.iter().any(|e| matches!(e, Event::Sync(ServerMsg::Welcome { catch_up: figcraft_collab::CatchUp::Delta(_), .. }))),
+        gp.events.iter().any(|e| matches!(e, Event::Sync(ServerMsg::Welcome { catch_up: bellcraft_collab::CatchUp::Delta(_), .. }))),
         "it catches up with what it missed, not the whole file"
     );
     hp.wait("it left and came back", |e| {
@@ -865,8 +865,8 @@ fn welcomes_are_packed_only_for_clients_that_read_them() {
     // Wire-level, before any replay: the plain snapshot contains no token property at all.
     assert!(
         plain.iter().all(|c| match c {
-            figcraft_collab::Change::Create { props, .. } => props.iter().all(|(p, _)| *p != figcraft_collab::Prop::Guid),
-            figcraft_collab::Change::Set { prop, .. } => *prop != figcraft_collab::Prop::Guid,
+            bellcraft_collab::Change::Create { props, .. } => props.iter().all(|(p, _)| *p != bellcraft_collab::Prop::Guid),
+            bellcraft_collab::Change::Set { prop, .. } => *prop != bellcraft_collab::Prop::Guid,
             _ => true,
         }),
         "no Guid property in the legacy snapshot: {plain:?}"
@@ -883,7 +883,7 @@ fn welcomes_are_packed_only_for_clients_that_read_them() {
     assert!(new_capable, "the capable welcome carries the token capability");
     message::unpack(&mut delta_welcome, 64 << 20).unwrap();
     let delta_doc = Client::join(delta_welcome).unwrap().document().clone();
-    let plain_doc = figcraft_collab::Replica::from_snapshot(plain).unwrap().document().clone();
+    let plain_doc = bellcraft_collab::Replica::from_snapshot(plain).unwrap().document().clone();
     // The capable peer's delta snapshot carries the layers' tokens whole; the older peer's plain
     // snapshot has them stripped, so its replay derives its own. Strict equality (tokens
     // included) is the capable peer's contract — pinned here against the packed snapshot's

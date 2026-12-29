@@ -23,12 +23,12 @@
 
 use std::collections::BTreeSet;
 
-use figcraft_color::{Color, Paint};
-use figcraft_doc::{
+use bellcraft_color::{Color, Paint};
+use bellcraft_doc::{
     AutoLayout, BoardItem, Constraints, Document, HConstraint, LayoutMode, Node, NodeId, NodeKind, Sizing, StrokeAlign, TABLE_CELL_PAD as CELL_PAD,
     TABLE_GRID as GRID, TABLE_HEADER as HEADER, TABLE_LINE_W as LINE_W, TABLE_MIN_CELL, TextAlignH, VConstraint,
 };
-use figcraft_geom::{Affine, Point};
+use bellcraft_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use crate::board::{INK, add_text, require};
@@ -234,7 +234,7 @@ pub fn csv_rows(doc: &Document, ids: &[NodeId]) -> std::result::Result<Vec<Vec<S
                     .and_then(|t| if let NodeKind::Text(t) = &t.kind { Some(t.characters.clone()) } else { None });
                 let color = n.fills.iter().rev().find_map(|f| f.solid_color()).map(|c| {
                     let hex = c.with_alpha(1.0).to_hex();
-                    figcraft_doc::BOARD_COLORS
+                    bellcraft_doc::BOARD_COLORS
                         .iter()
                         .find(|(_, b)| b.to_hex() == hex)
                         .map_or_else(|| format!("#{hex}"), |(name, _)| (*name).to_string())
@@ -922,7 +922,7 @@ fn range(doc: &Document, table: NodeId, a: NodeId, b: NodeId) -> Vec<NodeId> {
 
 /// The cells of the tables `touched` layers are in as tall as their rows: a row hugs its tallest
 /// cell, and a cell's colour reaches the row's line. A no-op outside board files.
-pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &dyn figcraft_layout::Measure) {
+pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &dyn bellcraft_layout::Measure) {
     if !crate::board::is_board(doc) {
         return;
     }
@@ -933,11 +933,11 @@ pub(crate) fn settle_cells(doc: &mut Document, touched: &BTreeSet<NodeId>, m: &d
         // its row and the table hug them.
         for row in &rows {
             for c in cells(doc, *row) {
-                figcraft_layout::layout_frame(doc, c, m);
+                bellcraft_layout::layout_frame(doc, c, m);
             }
-            figcraft_layout::layout_frame(doc, *row, m);
+            bellcraft_layout::layout_frame(doc, *row, m);
         }
-        figcraft_layout::layout_frame(doc, table, m);
+        bellcraft_layout::layout_frame(doc, table, m);
         for row in rows {
             let Some(tall) = row_content(doc, row) else { continue };
             for c in cells(doc, row) {

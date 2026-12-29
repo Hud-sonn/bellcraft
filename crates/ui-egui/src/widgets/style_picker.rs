@@ -11,12 +11,12 @@
 //! Opened from a Selection colors row ([`open_for_colors`]) it acts on that row's paints instead.
 
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
-use figcraft_color::{Paint, PaintKind};
-use figcraft_doc::{
+use bellcraft_color::{Paint, PaintKind};
+use bellcraft_doc::{
     Document, GridKind, ListStyle, Node, NodeId, ParagraphStyle, PublishedLibrary, Style, StyleKind, TextStyle, VariableType, WrapStyle, trim_num,
 };
-use figcraft_engine::library;
-use figcraft_engine::selection_colors::{self, PaintTarget};
+use bellcraft_engine::library;
+use bellcraft_engine::selection_colors::{self, PaintTarget};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -356,7 +356,7 @@ fn bound_variable(doc: &Document, ids: &[NodeId], slot: StyleSlot, paint: usize,
     let fills = slot == StyleSlot::Fill;
     let mut it = ids
         .iter()
-        .map(|id| doc.node(*id).and_then(|n| figcraft_engine::cmd::lists::paint_binding_key(n, fills, paint).and_then(|k| n.bound.get(k).cloned())));
+        .map(|id| doc.node(*id).and_then(|n| bellcraft_engine::cmd::lists::paint_binding_key(n, fills, paint).and_then(|k| n.bound.get(k).cloned())));
     let first = it.next().flatten()?;
     it.all(|v| v.as_ref() == Some(&first)).then_some(first)
 }
@@ -367,7 +367,7 @@ fn link_of(app: &FigApp, doc: &Document, ids: &[NodeId], slot: StyleSlot) -> Opt
     if slot != StyleSlot::Text {
         return crate::right::common(doc, ids, |n| slot.linked(n));
     }
-    let range = figcraft_engine::textedit::selected_range(&app.session);
+    let range = bellcraft_engine::textedit::selected_range(&app.session);
     let styles = crate::typography::target_styles(doc, ids, range);
     let mut links = styles.iter().map(|s| s.style_id.clone());
     let Some(first) = links.next() else { return Some(None) };
@@ -419,11 +419,11 @@ pub fn chip(app: &mut FigApp, ui: &mut Ui, doc: &Document, ids: &[NodeId], slot:
     let changes = match &linked {
         Some(_) if slot == StyleSlot::Text => {
             // Each layer's chars against the style as that layer's modes show it.
-            let range = figcraft_engine::textedit::selected_range(&app.session);
+            let range = bellcraft_engine::textedit::selected_range(&app.session);
             let mut all = std::collections::BTreeSet::new();
             for id in ids {
                 let own = crate::typography::target_styles(doc, std::slice::from_ref(id), range);
-                all.extend(figcraft_engine::style_vars::text_style_changes(doc, *id, &own));
+                all.extend(bellcraft_engine::style_vars::text_style_changes(doc, *id, &own));
             }
             all.len()
         }
@@ -531,7 +531,7 @@ fn pick_command(act: &Act, ids: &[NodeId], slot: StyleSlot, paint: usize, colors
 /// The binding field of paint `paint` of a Fill or Stroke `slot` (`fills/2/color`); the slot's own
 /// key (its first paint's colour) for the first paint and other slots.
 fn paint_field(slot: StyleSlot, paint: usize) -> String {
-    use figcraft_engine::cmd::lists::BoundList;
+    use bellcraft_engine::cmd::lists::BoundList;
     match slot {
         StyleSlot::Fill if paint > 0 => BoundList::Fills.key(paint, "color"),
         StyleSlot::Stroke if paint > 0 => BoundList::Strokes.key(paint, "color"),
@@ -652,7 +652,7 @@ fn text_meta(def: &TextStyle) -> String {
 /// How a text style's "Ag" sample is drawn: the style at most `max` big, on the font's natural line
 /// height, since the style's own (e.g. 100 px for a 120 px title) would push the glyphs out of the tile.
 fn sample_style(def: &TextStyle, max: f64) -> TextStyle {
-    TextStyle { font_size: def.font_size.clamp(6.0, max), line_height: figcraft_doc::LineHeight::Auto, ..def.clone() }
+    TextStyle { font_size: def.font_size.clamp(6.0, max), line_height: bellcraft_doc::LineHeight::Auto, ..def.clone() }
 }
 
 /// How a text style's name is drawn in the list: only its font family, in the regular face at one
@@ -686,7 +686,7 @@ fn preview(ui: &Ui, r: Rect, s: &Style, slot: StyleSlot) {
     let t = Tokens::get(ui.ctx());
     match &s.kind {
         StyleKind::Paint { paints } => {
-            let p = paints.last().cloned().unwrap_or_else(|| Paint::solid(figcraft_color::Color::TRANSPARENT));
+            let p = paints.last().cloned().unwrap_or_else(|| Paint::solid(bellcraft_color::Color::TRANSPARENT));
             widgets::paint_swatch(ui.painter(), r, &p);
         }
         _ => icons::paint(ui.painter(), r, slot.icon(), t.menu_text),
@@ -889,8 +889,8 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
     if slot.paints()
         && let Some(Key { library: Some(id), style }) = &applied
         && let Some(source) = doc.libraries.link(id)
-        && !figcraft_engine::library_builtin::is_builtin_link(&source.path)
-        && !figcraft_engine::library_server::is_server_link(&source.path)
+        && !bellcraft_engine::library_builtin::is_builtin_link(&source.path)
+        && !bellcraft_engine::library_server::is_server_link(&source.path)
         && menu_icon(ui, slot_rect(), Icon::Library, tr("Open style in library"), false).clicked()
     {
         out.act = Some(Act::OpenSource { library: id.clone(), style: style.clone(), path: source.path.clone() });
@@ -945,7 +945,7 @@ fn listing(app: &FigApp, ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut 
         // Variables scoped to every selected layer's fill (or stroke), as the Design panel's pickers offer.
         let scopes: Vec<_> = match &p.colors {
             Some(targets) => selection_colors::scopes(doc, targets),
-            None => p.ids.iter().filter_map(|id| figcraft_engine::cmd::variables::field_scope(doc, *id, slot.key())).collect(),
+            None => p.ids.iter().filter_map(|id| bellcraft_engine::cmd::variables::field_scope(doc, *id, slot.key())).collect(),
         };
         crate::variable_ui::groups(doc, &libs, |_, v| {
             v.kind == VariableType::Color && (q.is_empty() || v.name.to_lowercase().contains(&q)) && scopes.iter().all(|s| v.in_scope(s))
@@ -1097,7 +1097,7 @@ fn property_row(ui: &mut Ui, label: &str, paint: Option<&Paint>, slot: StyleSlot
 /// keyboard, the picker takes it, and it comes back to the field's control when the picker closes
 /// (as after a detach from the keyboard); a control that gains the keyboard scrolls its row into
 /// view.
-fn binding_cell(ui: &mut Ui, doc: &Document, style: &Style, label: &str, field: &str, kind: figcraft_doc::VariableType, out: &mut Frame) -> bool {
+fn binding_cell(ui: &mut Ui, doc: &Document, style: &Style, label: &str, field: &str, kind: bellcraft_doc::VariableType, out: &mut Frame) -> bool {
     let t = Tokens::get(ui.ctx());
     let row = ui.min_rect();
     let row = Rect::from_min_max(pos2(row.min.x, row.max.y - ROW_H), row.max);
@@ -1186,8 +1186,8 @@ fn binding_focus(ui: &Ui, resp: &Response, row: Rect, style: &str, field: &str) 
 
 /// The field of effect `fx` (item `i` of an effect style) a variable binds from its row, and its
 /// type: a shadow's colour, a blur's radius.
-fn effect_binding(fx: &figcraft_doc::Effect, i: usize) -> Option<(String, figcraft_doc::VariableType)> {
-    use figcraft_doc::{EffectKind as K, VariableType as V};
+fn effect_binding(fx: &bellcraft_doc::Effect, i: usize) -> Option<(String, bellcraft_doc::VariableType)> {
+    use bellcraft_doc::{EffectKind as K, VariableType as V};
     match fx.kind {
         K::DropShadow(_) | K::InnerShadow(_) => Some((format!("effects/{i}/color"), V::Color)),
         K::LayerBlur(_) | K::BackgroundBlur(_) => Some((format!("effects/{i}/radius"), V::Number)),
@@ -1197,8 +1197,8 @@ fn effect_binding(fx: &figcraft_doc::Effect, i: usize) -> Option<(String, figcra
 
 /// The number fields of effect `fx` (item `i`) that take a variable on rows of their own under the
 /// effect's row: a shadow's offsets, blur and spread, each with its value as shown.
-fn effect_number_fields(fx: &figcraft_doc::Effect, i: usize) -> Vec<(&'static str, String, String)> {
-    use figcraft_doc::EffectKind as K;
+fn effect_number_fields(fx: &bellcraft_doc::Effect, i: usize) -> Vec<(&'static str, String, String)> {
+    use bellcraft_doc::EffectKind as K;
     let num = widgets::fmt_num_local;
     match &fx.kind {
         K::DropShadow(s) | K::InnerShadow(s) => vec![
@@ -1216,7 +1216,7 @@ fn effect_number_fields(fx: &figcraft_doc::Effect, i: usize) -> Vec<(&'static st
 /// has no offset), each with its value as the Design panel shows it (Auto for fixed-size columns or
 /// rows that fit as many as there is room for). A square grid has none. A field the grid doesn't
 /// use shows only while bound, so its chip can detach it.
-fn grid_number_fields(style: &Style, g: &figcraft_doc::LayoutGrid, i: usize) -> Vec<(&'static str, String, String)> {
+fn grid_number_fields(style: &Style, g: &bellcraft_doc::LayoutGrid, i: usize) -> Vec<(&'static str, String, String)> {
     let lines = g.kind != GridKind::Grid;
     let num = widgets::fmt_num_local;
     // A stretched grid has at least one band.
@@ -1224,7 +1224,7 @@ fn grid_number_fields(style: &Style, g: &figcraft_doc::LayoutGrid, i: usize) -> 
     let all = [
         (tr("Count"), format!("layoutGrids/{i}/count"), count, lines),
         (tr("Gutter"), format!("layoutGrids/{i}/gutter"), num(g.gutter), lines),
-        (tr("Offset"), format!("layoutGrids/{i}/offset"), num(g.offset), lines && g.align != figcraft_doc::GridAlign::Center),
+        (tr("Offset"), format!("layoutGrids/{i}/offset"), num(g.offset), lines && g.align != bellcraft_doc::GridAlign::Center),
     ];
     all.into_iter()
         .filter(|(_, field, _, used)| *used || style.bound.contains_key(field))
@@ -1241,7 +1241,7 @@ fn field_row(ui: &mut Ui, label: &str, value: &str) {
 }
 
 /// A layout grid's summary ("Columns 12", "Grid 8").
-fn grid_label(g: &figcraft_doc::LayoutGrid) -> String {
+fn grid_label(g: &bellcraft_doc::LayoutGrid) -> String {
     match g.kind {
         GridKind::Grid => trf("Grid {size}", &[("size", &g.size)]),
         GridKind::Columns => trf("Columns {count}", &[("count", &g.count)]),
@@ -1473,7 +1473,7 @@ fn font_family_menu(ui: &Ui, doc: &Document, id: &str, def: &TextStyle, family_r
     {
         set_text(def, id, out, |d| {
             d.font_family = f.clone();
-            let styles = figcraft_text::family_styles(&f);
+            let styles = bellcraft_text::family_styles(&f);
             if !styles.is_empty() && !styles.contains(&d.font_style) {
                 d.set_font_style(styles.iter().find(|s| s.eq_ignore_ascii_case("Regular")).or(styles.first()).cloned().unwrap_or_default());
             }
@@ -1491,7 +1491,7 @@ fn font_style_menu(id: &str, def: &TextStyle, style_resp: &Response, out: &mut F
         }
         ui.separator();
         egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-            for s in figcraft_text::family_styles(&def.font_family) {
+            for s in bellcraft_text::family_styles(&def.font_family) {
                 let mark = if def.font_style == s { "✓ " } else { "   " };
                 if crate::right::menu_item(ui, &format!("{mark}{s}"), "") {
                     set_text(def, id, out, |d| d.set_font_style(s.clone()));
@@ -1602,7 +1602,7 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
                     let clicked = property_row(ui, &label, Some(paint), slot);
                     // A solid paint's colour takes a variable.
                     let on_binding = matches!(paint.kind, PaintKind::Solid { .. })
-                        && binding_cell(ui, doc, &style, &label, &format!("fills/{i}/color"), figcraft_doc::VariableType::Color, out);
+                        && binding_cell(ui, doc, &style, &label, &format!("fills/{i}/color"), bellcraft_doc::VariableType::Color, out);
                     if clicked && !on_binding {
                         out.act = Some(Act::EditPaint(style.id.clone(), i));
                     }
@@ -1617,7 +1617,7 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
                     }
                     for (label, field, value) in effect_number_fields(fx, i) {
                         field_row(ui, label, &value);
-                        binding_cell(ui, doc, &style, &format!("{name}, {label}"), &field, figcraft_doc::VariableType::Number, out);
+                        binding_cell(ui, doc, &style, &format!("{name}, {label}"), &field, bellcraft_doc::VariableType::Number, out);
                     }
                 }
             }
@@ -1626,7 +1626,7 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
                     let name = grid_label(g);
                     property_row(ui, &name, None, slot);
                     let size = format!("layoutGrids/{i}/size");
-                    binding_cell(ui, doc, &style, &name, &size, figcraft_doc::VariableType::Number, out);
+                    binding_cell(ui, doc, &style, &name, &size, bellcraft_doc::VariableType::Number, out);
                     let fields = grid_number_fields(&style, g, i);
                     // A field the grid doesn't use leaves with its chip: the keyboard goes to the size.
                     let back = ui.data(|d| d.get_temp::<(String, String)>(binding_return_id()));
@@ -1636,7 +1636,7 @@ fn editor(ui: &mut Ui, doc: &Document, p: &mut Picker, out: &mut Frame) {
                     }
                     for (label, field, value) in fields {
                         field_row(ui, label, &value);
-                        binding_cell(ui, doc, &style, &format!("{name}, {label}"), &field, figcraft_doc::VariableType::Number, out);
+                        binding_cell(ui, doc, &style, &format!("{name}, {label}"), &field, bellcraft_doc::VariableType::Number, out);
                     }
                 }
             }
@@ -1894,7 +1894,7 @@ fn drop_move(local: &[&Style], shown: &[&Style], from: usize, to: usize) -> Opti
 /// `style.move` for a new folder `name` around the `picked` styles of `shown` (display order):
 /// inside the folder of the first of them, where that one is listed.
 fn new_folder(shown: &[&Style], picked: &[String], first: &Style, name: &str) -> Result<Value, &'static str> {
-    use figcraft_engine::cmd::variables::{NAME_MAX, tidy_name};
+    use bellcraft_engine::cmd::variables::{NAME_MAX, tidy_name};
     let name = tidy_name(name);
     if name.is_empty() {
         return Err(tr("Enter a folder name"));
@@ -2075,7 +2075,7 @@ pub fn local_styles(app: &mut FigApp, ui: &mut Ui, doc: &Document) {
                 let icon_r = Rect::from_center_size(pos2(x + 8.0, r.center().y), vec2(16.0, 16.0));
                 match &s.kind {
                     StyleKind::Paint { paints } => {
-                        let p = paints.last().cloned().unwrap_or_else(|| Paint::solid(figcraft_color::Color::TRANSPARENT));
+                        let p = paints.last().cloned().unwrap_or_else(|| Paint::solid(bellcraft_color::Color::TRANSPARENT));
                         widgets::paint_swatch(ui.painter(), icon_r, &p);
                     }
                     _ => icons::paint(ui.painter(), icon_r, slot.icon(), t.icon_secondary),

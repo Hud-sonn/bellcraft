@@ -4,7 +4,7 @@
 //! here.
 
 use egui::{Id, Ui};
-use figcraft_doc::{Document, NodeId};
+use bellcraft_doc::{Document, NodeId};
 use serde_json::json;
 
 use crate::FigApp;

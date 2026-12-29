@@ -1,7 +1,7 @@
 //! #1808: what an imported stamp sits on is found through boxes filed by place, and comes out as
 //! the one-by-one search finds it.
 
-use figcraft_geom::Point;
+use bellcraft_geom::Point;
 
 use crate::{BoardItem, Document, NodeId, NodeKind, Stamp, StampTargets, stamp_search_root, stamp_target, stamp_target_of};
 

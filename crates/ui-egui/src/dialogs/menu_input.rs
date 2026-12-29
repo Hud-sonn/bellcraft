@@ -26,10 +26,10 @@ pub enum MenuInput {
     /// GIF repeats (`looping`, at first as the timeline does).
     GifExport {
         doc: u64,
-        page: figcraft_doc::NodeId,
+        page: bellcraft_doc::NodeId,
         fps: u32,
-        frames: Vec<figcraft_doc::NodeId>,
-        node: Option<figcraft_doc::NodeId>,
+        frames: Vec<bellcraft_doc::NodeId>,
+        node: Option<bellcraft_doc::NodeId>,
         looping: bool,
     },
     /// The quality and frame rate to export `page`'s timeline in the file `doc` (a document uid) at as a
@@ -39,25 +39,25 @@ pub enum MenuInput {
     #[cfg(not(target_arch = "wasm32"))]
     VideoExport {
         doc: u64,
-        page: figcraft_doc::NodeId,
+        page: bellcraft_doc::NodeId,
         format: &'static str,
         fps: u32,
         quality: u8,
-        node: Option<figcraft_doc::NodeId>,
+        node: Option<bellcraft_doc::NodeId>,
     },
 }
 
 /// The rates [`MenuInput::GifExport`] offers for a timeline at `fps`: the fastest that keeps whole
 /// frames of it, then the fastest a GIF plays, when that is another.
 pub fn gif_rates(fps: u32) -> Vec<u32> {
-    use figcraft_engine::cmd::animation::{MAX_GIF_FPS, gif_fps_for};
+    use bellcraft_engine::cmd::animation::{MAX_GIF_FPS, gif_fps_for};
     let whole = gif_fps_for(fps);
     if whole == MAX_GIF_FPS { vec![whole] } else { vec![whole, MAX_GIF_FPS] }
 }
 
 /// The selected frame `motion.fromStates` keys from: the one selected layer, when it is a top-level
 /// frame.
-fn state_frame(app: &FigApp) -> Option<figcraft_doc::NodeId> {
+fn state_frame(app: &FigApp) -> Option<bellcraft_doc::NodeId> {
     let doc = app.session.doc().ok()?;
     match app.session.selection()[..] {
         [id] if doc.top_level_frame(id) == Some(id) => Some(id),
@@ -117,10 +117,10 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
     };
     let mut open = true;
     let mut action: Option<(&str, serde_json::Value)> = None;
-    type GifAt = (u64, figcraft_doc::NodeId, Option<figcraft_doc::NodeId>, Option<u32>, bool);
+    type GifAt = (u64, bellcraft_doc::NodeId, Option<bellcraft_doc::NodeId>, Option<u32>, bool);
     let mut gif_at: Option<GifAt> = None;
     #[cfg(not(target_arch = "wasm32"))]
-    type VideoAt = (u64, figcraft_doc::NodeId, &'static str, u32, u8, Option<figcraft_doc::NodeId>);
+    type VideoAt = (u64, bellcraft_doc::NodeId, &'static str, u32, u8, Option<bellcraft_doc::NodeId>);
     #[cfg(not(target_arch = "wasm32"))]
     let mut video_at: Option<VideoAt> = None;
     let simplify = matches!(input, MenuInput::Simplify { .. });
@@ -187,7 +187,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
                         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                         let ok = !name.trim().is_empty();
                         if (crate::widgets::button(ui, tr("Save"), true, ok).clicked() || enter) && ok {
-                            if figcraft_engine::board_own_templates::has(&app.session, name) {
+                            if bellcraft_engine::board_own_templates::has(&app.session, name) {
                                 *confirm = true;
                             } else {
                                 action = Some(("board.saveTemplate", json!({"name": name.trim()})));
@@ -261,7 +261,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
             MenuInput::GifExport { doc, page, fps, frames, node, looping } => {
                 // Named from the file the export started in, whichever is in front now.
                 let file = app.session.docs.iter().find(|d| d.uid == *doc).map(|d| &d.doc);
-                let name = |f: figcraft_doc::NodeId| file.and_then(|d| d.node(f)).map_or_else(|| f.0.to_string(), |n| n.name.clone());
+                let name = |f: bellcraft_doc::NodeId| file.and_then(|d| d.node(f)).map_or_else(|| f.0.to_string(), |n| n.name.clone());
                 if frames.len() > 1 {
                     crate::widgets::label(ui, tr("Frames with animation on this page:"), t.text_secondary);
                     egui::ScrollArea::vertical().id_salt("gif_export_frames").max_height(240.0).show(ui, |ui| {
@@ -284,7 +284,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
                     *looping = i == 1;
                 }
                 let chosen = frames.len() <= 1 || node.is_some();
-                let max = figcraft_engine::cmd::animation::MAX_GIF_FPS;
+                let max = bellcraft_engine::cmd::animation::MAX_GIF_FPS;
                 let rates = if *fps > max {
                     let why = i18n::trf(
                         "A GIF plays at most {max} frames a second, so it can't keep every frame of this {fps} fps timeline. Export it at a lower rate; the frames in between are left out.",
@@ -318,7 +318,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
                         }
                     }).inner
                 };
-                let max_fps = f64::from(figcraft_doc::anim::motion::TimelineSettings::MAX_FPS);
+                let max_fps = f64::from(bellcraft_doc::anim::motion::TimelineSettings::MAX_FPS);
                 *fps = number(tr("Frames per second"), egui::Id::unique("menu_input_video_fps"), f64::from(*fps), max_fps) as u32;
                 *quality = number(tr("Quality"), egui::Id::unique("menu_input_video_quality"), f64::from(*quality), 100.0) as u8;
                 if crate::widgets::button(ui, tr("Export video"), true, true).clicked() {
@@ -347,7 +347,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
             // An image left out is said, not hidden behind "Saved".
             let warnings = out.get("warnings").and_then(serde_json::Value::as_array).into_iter().flatten().filter_map(serde_json::Value::as_str);
             // Where the preferences aren't kept (the browser), it lasts only while this runs.
-            let session = (out["kept"] == "session").then(|| tr("It lasts until FigCraft closes: preferences aren't kept here").to_string());
+            let session = (out["kept"] == "session").then(|| tr("It lasts until BellCraft closes: preferences aren't kept here").to_string());
             let msg = std::iter::once(crate::i18n::trf("Saved “{name}” as a template", &[("name", &name.trim())]))
                 .chain(session)
                 .chain(warnings.map(str::to_string))
@@ -357,7 +357,7 @@ pub(super) fn menu_input_dialog(app: &mut FigApp, ctx: &Context) {
         } else if saved.is_none() && matches!(input, MenuInput::SaveTemplate { .. }) {
             if let MenuInput::SaveTemplate { name, confirm } = &mut input {
                 // A name another window saved since this one read its templates is asked about too.
-                *confirm = !*confirm && figcraft_engine::board_own_templates::has(&app.session, name);
+                *confirm = !*confirm && bellcraft_engine::board_own_templates::has(&app.session, name);
             }
             app.ui.menu_input = Some(input);
         }

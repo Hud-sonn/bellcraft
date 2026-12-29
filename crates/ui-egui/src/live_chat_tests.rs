@@ -2,7 +2,7 @@
 //! typing, Enter, Escape), the spotlight banner and your avatar's menu.
 
 use egui::{Event, Key, Modifiers, pos2};
-use figcraft_engine::live::{Event as LiveEvent, Signal};
+use bellcraft_engine::live::{Event as LiveEvent, Signal};
 
 use crate::live_tests::{Harness, cursor, has_text, text_center, texts};
 
@@ -93,7 +93,7 @@ fn spotlight_banner_and_your_avatar_menu() {
     let page = h.page();
     h.send(vec![
         LiveEvent::Signal(1, Signal::spotlight(true)),
-        LiveEvent::Presence(1, figcraft_engine::live::Presence { viewport: Some((page, 0.0, 0.0, 600.0, 400.0)), ..Default::default() }),
+        LiveEvent::Presence(1, bellcraft_engine::live::Presence { viewport: Some((page, 0.0, 0.0, 600.0, 400.0)), ..Default::default() }),
     ]);
     let shapes = h.frames(2);
     assert_eq!(h.app.session.live().follow, Some(1));
@@ -120,7 +120,7 @@ fn spotlight_banner_and_your_avatar_menu() {
 
 #[test]
 fn holding_the_emote_key_in_a_design_files_session_plays_an_emote_for_everyone() {
-    use figcraft_engine::board::Emote;
+    use bellcraft_engine::board::Emote;
     let (mut h, _) = Harness::new();
     h.frames(3);
     let at = pos2(700.0, 500.0);
@@ -162,7 +162,7 @@ fn holding_the_emote_key_in_a_design_files_session_plays_an_emote_for_everyone()
 #[test]
 fn not_following_spotlights_from_the_keyboard_is_announced() {
     use egui::accesskit::{Live, Role};
-    let mut u = crate::layers_drag_tests::Ui::new(figcraft_engine::Session::new());
+    let mut u = crate::layers_drag_tests::Ui::new(bellcraft_engine::Session::new());
     u.ctx.enable_accesskit();
     crate::menus::set_palette(&mut u.app.ui, true);
     u.app.ui.palette = Some("Follow when someone spotlights".into());

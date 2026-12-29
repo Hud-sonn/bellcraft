@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use figcraft_color::{BlendMode, Color, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind};
-use figcraft_doc::{Document, ImageData};
+use bellcraft_color::{BlendMode, Color, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind};
+use bellcraft_doc::{Document, ImageData};
 use tiny_skia::{FilterQuality, GradientStop, Pixmap, Point, Shader, SpreadMode, Transform};
 
 pub fn ts_color(c: Color) -> tiny_skia::Color {
@@ -100,7 +100,7 @@ fn diamond_pixmap(g: &Gradient, opacity: f32) -> Option<Arc<Pixmap>> {
         let x = ((i as u32 % N) as f64 + 0.5 - half) / half;
         let y = ((i as u32 / N) as f64 + 0.5 - half) / half;
         let t = (x.abs() + y.abs()) as f32;
-        let c = figcraft_color::sample_sorted(&stops, t);
+        let c = bellcraft_color::sample_sorted(&stops, t);
         let a = c.a * opacity;
         let q = |v: f32| (v * a * 255.0).round().clamp(0.0, 255.0) as u8;
         px.copy_from_slice(&[q(c.r), q(c.g), q(c.b), (a * 255.0).round().clamp(0.0, 255.0) as u8]);
@@ -112,7 +112,7 @@ fn diamond_pixmap(g: &Gradient, opacity: f32) -> Option<Arc<Pixmap>> {
 /// `w`×`h` box placed by `to_pixmap` (local units → pixels of `pix`) would paint them if its shape
 /// covered `pix`: what anything taking that box and those fills, such as text, shows at each pixel.
 /// False, leaving `pix` as it was, when `to_pixmap` can't be inverted.
-pub fn fill_over(pix: &mut Pixmap, paints: &[Paint], w: f64, h: f64, to_pixmap: figcraft_geom::Affine, doc: &Document) -> bool {
+pub fn fill_over(pix: &mut Pixmap, paints: &[Paint], w: f64, h: f64, to_pixmap: bellcraft_geom::Affine, doc: &Document) -> bool {
     let ts = crate::draw::ts_transform(to_pixmap);
     let Some(inv) = ts.invert() else { return false };
     let (pw, ph) = (pix.width() as f32, pix.height() as f32);

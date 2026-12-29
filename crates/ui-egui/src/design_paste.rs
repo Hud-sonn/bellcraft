@@ -21,7 +21,7 @@ pub(crate) use desktop::{State, poll, preferences};
 pub fn paste(
     app: &mut FigApp,
     bytes: Vec<u8>,
-    source: Option<figcraft_engine::cmd::edit::DesignClipboardMetadata>,
+    source: Option<bellcraft_engine::cmd::edit::DesignClipboardMetadata>,
     text: String,
     at: Option<(f64, f64)>,
 ) {

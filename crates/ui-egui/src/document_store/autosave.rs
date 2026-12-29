@@ -6,10 +6,10 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use base64::Engine as _;
-use figcraft_engine::cmd::file::FileSnapshot;
-use figcraft_engine::doc::Document;
-use figcraft_engine::{DocState, EngineError, Session, branches};
-use figcraft_format::{Branch, BranchState, Version};
+use bellcraft_engine::cmd::file::FileSnapshot;
+use bellcraft_engine::doc::Document;
+use bellcraft_engine::{DocState, EngineError, Session, branches};
+use bellcraft_format::{Branch, BranchState, Version};
 use serde_json::{Value, json};
 
 use super::{Conflict, DocKey, DocumentStore, StoreError, StoreReply, Ticket};
@@ -185,7 +185,7 @@ fn retry_delay(failures: u32) -> f64 {
     (FIRST_RETRY_SECS * f64::from(1u32 << doublings)).min(LONGEST_RETRY_SECS)
 }
 
-/// What a `.figcraft` file holds of a document, as of one frame, compared by identity: the engine
+/// What a `.bellcraft` file holds of a document, as of one frame, compared by identity: the engine
 /// replaces the document (and a branch's) on every change while anything else holds the old one,
 /// and this does.
 struct Contents {
@@ -444,7 +444,7 @@ impl DocumentAutosave {
     }
 
     /// The document's file as of its last change, to keep somewhere else.
-    pub fn copy(&self) -> Option<figcraft_engine::Result<Vec<u8>>> {
+    pub fn copy(&self) -> Option<bellcraft_engine::Result<Vec<u8>>> {
         match &self.phase {
             Phase::Open { latest, .. } => Some(latest.encode()),
             _ => None,
@@ -577,7 +577,7 @@ impl DocumentAutosave {
         let result = match bytes {
             Some(bytes) => {
                 let data = base64::engine::general_purpose::STANDARD.encode(bytes);
-                s.execute("file.open", &json!({ "name": format!("{}.figcraft", self.name), "data": data, "whole": true }))
+                s.execute("file.open", &json!({ "name": format!("{}.bellcraft", self.name), "data": data, "whole": true }))
             }
             None => s.execute("file.new", &json!({ "name": self.name })),
         };
@@ -631,11 +631,11 @@ impl DocumentAutosave {
     }
 
     /// Start a save of the document as of its last change, its file made by `encode`.
-    fn save(&mut self, now: f64, encode: fn(&FileSnapshot) -> figcraft_engine::Result<Vec<u8>>) {
+    fn save(&mut self, now: f64, encode: fn(&FileSnapshot) -> bellcraft_engine::Result<Vec<u8>>) {
         let Phase::Open { latest, saving, .. } = &mut self.phase else { return };
         self.policy.started(now);
         match encode(latest) {
-            Ok(bytes) if !figcraft_format::reads_in_full(&bytes) => {
+            Ok(bytes) if !bellcraft_format::reads_in_full(&bytes) => {
                 log::warn!("opening the document again would leave some of it out; it stays unsaved");
                 *saving = None;
                 self.policy.finished(now, Ended::Failed(Trouble::TooMuchContent));

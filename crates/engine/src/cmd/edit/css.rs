@@ -10,11 +10,11 @@ mod typography;
 
 use std::collections::BTreeMap;
 
-use figcraft_color::{BlendMode, Color, Paint, PaintKind};
-use figcraft_doc::{
+use bellcraft_color::{BlendMode, Color, Paint, PaintKind};
+use bellcraft_doc::{
     AutoLayout, Blur, CrossAlign, Document, Effect, EffectKind, LayoutMode, MainAlign, Node, NodeId, NodeKind, StrokeAlign, TextAutoResize, TextData,
 };
-use figcraft_geom::{Affine, Rect};
+use bellcraft_geom::{Affine, Rect};
 use serde_json::{Value, json};
 
 use crate::params::{boolean, req_num};
@@ -307,7 +307,7 @@ fn make_text(block: &Block<'_>, name: &str, has_text: bool, notes: &mut Vec<Stri
             }
         }
     }
-    if has_text && block.props.iter().any(|(k, _)| k == "font-family") && !figcraft_text::has_family(&text.style.font_family) {
+    if has_text && block.props.iter().any(|(k, _)| k == "font-family") && !bellcraft_text::has_family(&text.style.font_family) {
         notes.push(format!("font family {} is unavailable locally", text.style.font_family.chars().take(100).collect::<String>()));
     }
     if has_text && !has_content {
@@ -570,7 +570,7 @@ fn make(
         _ => TextAutoResize::WidthAndHeight,
     };
     let natural = if has_text && (width.is_none() || height.is_none()) {
-        let layout = figcraft_text::layout_cached(&text, width, height);
+        let layout = bellcraft_text::layout_cached(&text, width, height);
         (layout.width, layout.height)
     } else {
         (100.0, 100.0)
@@ -600,7 +600,7 @@ fn make(
         node.width = node.width.max(inset_w);
     }
     if wrapped && height.is_none() && width.is_some() && get("box-sizing") == Some("border-box") {
-        node.height = figcraft_text::layout_cached(&text, Some((node.width - inset_w).max(0.0)), None).height;
+        node.height = bellcraft_text::layout_cached(&text, Some((node.width - inset_w).max(0.0)), None).height;
     }
     if get("box-sizing") != Some("border-box") || height.is_none() {
         node.height += inset_h;
@@ -629,7 +629,7 @@ fn make(
     let (x, y) = (get("left").and_then(length).unwrap_or(0.0), get("top").and_then(length).unwrap_or(fallback_y));
     let center = (size.0 / 2.0, size.1 / 2.0);
     node.transform = Affine::translate((x + center.0, y + center.1)) * transform * Affine::translate((-center.0, -center.1));
-    let bounds = figcraft_geom::transform_rect_bbox(node.transform, Rect::new(0.0, 0.0, size.0, size.1));
+    let bounds = bellcraft_geom::transform_rect_bbox(node.transform, Rect::new(0.0, 0.0, size.0, size.1));
     let id = doc.insert(node, page, None)?;
     if wrapped {
         let mut child = Node::new(doc.alloc_id(), NodeKind::Text(text.into()), name, (size.0 - inset_w).max(0.0), (size.1 - inset_h).max(0.0));

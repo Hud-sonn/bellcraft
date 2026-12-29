@@ -1,4 +1,4 @@
-use figcraft_doc::NodeKind;
+use bellcraft_doc::NodeKind;
 use serde_json::json;
 
 use crate::board_tests::{board, id, node};
@@ -109,7 +109,7 @@ fn board_sort_by_color_takes_the_colour_a_sticky_shows() {
     let mut s = board();
     let a = id(&s.execute("board.sticky", &json!({"color": "yellow"})).unwrap(), "id");
     let b = id(&s.execute("board.sticky", &json!({"x": 400, "color": "blue"})).unwrap(), "id");
-    let paint = |name| figcraft_color::Paint::solid(figcraft_doc::board_color(name).unwrap());
+    let paint = |name| bellcraft_color::Paint::solid(bellcraft_doc::board_color(name).unwrap());
     let mut hidden = paint("yellow");
     hidden.visible = false;
     // Blue covering yellow on one, a hidden yellow over blue on the other: both show blue.
@@ -146,7 +146,7 @@ fn board_sort_lets_a_stamp_dragged_into_another_group_stick_there() {
     assert_eq!((group(a), group(b)), ("0 stamps".to_string(), "1 stamp".to_string()));
 }
 
-fn on(s: &crate::Session, stamp: figcraft_doc::NodeId) -> Option<figcraft_doc::NodeId> {
+fn on(s: &crate::Session, stamp: bellcraft_doc::NodeId) -> Option<bellcraft_doc::NodeId> {
     node(s, stamp).board.and_then(|b| b.stuck_on()).flatten()
 }
 
@@ -206,7 +206,7 @@ fn board_sort_keeps_a_stamp_on_its_note_moved_past_the_groups_edge() {
 }
 
 /// Layers in paint order, bottom first.
-fn paint_order(doc: &figcraft_doc::Document, id: figcraft_doc::NodeId, out: &mut Vec<figcraft_doc::NodeId>) {
+fn paint_order(doc: &bellcraft_doc::Document, id: bellcraft_doc::NodeId, out: &mut Vec<bellcraft_doc::NodeId>) {
     out.push(id);
     for c in &doc.get(id).unwrap().children {
         paint_order(doc, *c, out);

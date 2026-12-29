@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::components::tests::{ex, idv};
 use crate::params::id_of;
-use figcraft_doc::NodeId;
+use bellcraft_doc::NodeId;
 
 /// A library file publishing "Card" (index 0) and an empty file (index 1): the session, the
 /// library's id and the Card's id.
@@ -47,7 +47,7 @@ fn a_cut_published_main_names_its_library_in_the_destination_review() {
     let f = idv(&ex(&mut s, "frame.create", json!({"x": 300, "y": 0, "width": 100, "height": 40, "name": "Card"})));
     let fresh = idv(&ex(&mut s, "component.create", json!({"ids": [f.0]})));
 
-    let path = std::env::temp_dir().join(format!("figcraft-moved-main-{}.figcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("bellcraft-moved-main-{}.bellcraft", std::process::id()));
     ex(&mut s, "file.saveAs", json!({"path": path.to_string_lossy()}));
     let mut t = Session::empty();
     ex(&mut t, "file.open", json!({"path": path.to_string_lossy()}));

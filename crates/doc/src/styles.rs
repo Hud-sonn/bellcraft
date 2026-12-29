@@ -3,7 +3,7 @@
 use crate::anim::motion::ClipStyle;
 use crate::props::{Effect, LayoutGrid};
 use crate::text::{ParagraphStyle, TextStyle};
-use figcraft_color::{Color, Paint};
+use bellcraft_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,7 +90,7 @@ pub enum VariableType {
     Number,
     String,
     Boolean,
-    /// An animation curve, for an interaction's easing (FigCraft's own: other formats have none).
+    /// An animation curve, for an interaction's easing (BellCraft's own: other formats have none).
     Easing,
 }
 

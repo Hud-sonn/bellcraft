@@ -6,14 +6,14 @@
 use std::sync::Arc;
 
 use egui::{Color32, Context, LayerId, Painter, Rect, pos2, vec2};
-use figcraft_doc::NodeId;
-use figcraft_engine::Session;
+use bellcraft_doc::NodeId;
+use bellcraft_engine::Session;
 use serde_json::{Value, json};
 
 use super::overlays::{SelectionGeometry, overlays, selection_geometry};
 use crate::theme::{Tokens, set_canvas_page};
 use crate::{FigApp, NoServices};
-use figcraft_engine::tools::{PointerEvent, PointerKind};
+use bellcraft_engine::tools::{PointerEvent, PointerKind};
 
 fn id(v: Value) -> NodeId {
     NodeId(v["id"].as_u64().unwrap())
@@ -434,7 +434,7 @@ fn a_distant_edit_keeps_surround_pixels_visible_after_a_pan() {
     use crate::render_worker::Worker;
     use std::time::{Duration, Instant};
 
-    figcraft_text::scan_system_fonts();
+    bellcraft_text::scan_system_fonts();
     let (mut app, ctx, ids) = setup();
     app.canvas.rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(40.0, 40.0));
     let view = &mut app.session.ds_mut().unwrap().view;
@@ -482,7 +482,7 @@ fn rotation_handles_follow_the_presented_frame_through_release_and_regrab() {
         app.canvas.take_render(&ctx, image, egui::TextureOptions::LINEAR);
     };
     let check = |app: &FigApp, pending| {
-        let corner = |doc| figcraft_engine::tools::selection_box(doc, &[id]).unwrap()[2];
+        let corner = |doc| bellcraft_engine::tools::selection_box(doc, &[id]).unwrap()[2];
         let shown = corner(app.canvas.tex_doc.as_deref().unwrap());
         assert_eq!(shown != corner(app.session.doc().unwrap()), pending);
         let at = app.to_screen(shown.x, shown.y);
@@ -532,7 +532,7 @@ fn resizing_a_still_displayed_corner_after_rotation_uses_only_the_drag_distance(
     send(&mut app, PointerKind::Down, 58.0, 58.0);
     send(&mut app, PointerKind::Move, 25.0, 72.0);
     send(&mut app, PointerKind::Up, 25.0, 72.0);
-    let corners = |app: &FigApp| figcraft_engine::tools::selection_box(app.session.doc().unwrap(), &[id]).unwrap();
+    let corners = |app: &FigApp| bellcraft_engine::tools::selection_box(app.session.doc().unwrap(), &[id]).unwrap();
     let rotated = corners(&app);
     // The texture hasn't caught up. Its lower right corner is still at (50, 50).
     send(&mut app, PointerKind::Down, 50.0, 50.0);

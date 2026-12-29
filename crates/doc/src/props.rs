@@ -1,6 +1,6 @@
 //! Node property types: strokes, effects, corners, constraints, auto layout, grids, exports.
 
-use figcraft_color::{BlendMode, Color, ColorProfile};
+use bellcraft_color::{BlendMode, Color, ColorProfile};
 use serde::{Deserialize, Serialize};
 
 /// Where a stroke sits relative to the shape edge.
@@ -142,7 +142,7 @@ impl DynamicStroke {
 }
 
 /// A brush stroke: the stroke drawn with a built-in brush shape (`preset`, an id of
-/// `figcraft_pathops::brush::PRESETS`), stretched along the path or scattered along it every
+/// `bellcraft_pathops::brush::PRESETS`), stretched along the path or scattered along it every
 /// `spacing` stroke weights with repeatable jitter from `seed`. A width profile scales it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -728,13 +728,13 @@ pub struct GrainAnchor {
 impl GrainAnchor {
     /// The seed of layer `layer`'s grain with `anchor`, and the map to put after the layer's
     /// transform to place the grain grid.
-    pub fn resolve(anchor: Option<GrainAnchor>, layer: crate::NodeId) -> (u32, figcraft_geom::Affine) {
+    pub fn resolve(anchor: Option<GrainAnchor>, layer: crate::NodeId) -> (u32, bellcraft_geom::Affine) {
         match anchor {
             Some(a) => {
                 let ok = |v: f64| if v.is_finite() { v } else { 0.0 };
-                (a.seed, figcraft_geom::Affine::translate((-ok(a.origin.0), -ok(a.origin.1))))
+                (a.seed, bellcraft_geom::Affine::translate((-ok(a.origin.0), -ok(a.origin.1))))
             }
-            None => (layer.0 as u32, figcraft_geom::Affine::IDENTITY),
+            None => (layer.0 as u32, bellcraft_geom::Affine::IDENTITY),
         }
     }
 }
@@ -1241,8 +1241,8 @@ impl Effect {
 pub struct Corners {
     pub radii: [f64; 4],
     pub smoothing: f64,
-    #[serde(skip_serializing_if = "figcraft_geom::CornerStyle::is_round")]
-    pub style: figcraft_geom::CornerStyle,
+    #[serde(skip_serializing_if = "bellcraft_geom::CornerStyle::is_round")]
+    pub style: bellcraft_geom::CornerStyle,
 }
 
 impl Corners {

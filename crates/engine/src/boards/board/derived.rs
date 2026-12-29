@@ -1,4 +1,4 @@
-use figcraft_doc::{BoardShape, RouteEnd, ShapeFit, Sizing, TextAutoResize, stamp_target_of};
+use bellcraft_doc::{BoardShape, RouteEnd, ShapeFit, Sizing, TextAutoResize, stamp_target_of};
 
 use super::items::{owner_of_text, shape_padding, text_of};
 use super::{
@@ -104,8 +104,8 @@ fn fit_shape(doc: &mut Document, id: NodeId, was: Option<(f64, BoardShape)>) {
     };
     let to = at(anchor, lift(shape, fit, set));
     if (fit - h).abs() > 1e-6 {
-        figcraft_layout::set_size(doc, id, w, fit);
-        figcraft_layout::apply_constraints(doc, id, w, h);
+        bellcraft_layout::set_size(doc, id, w, fit);
+        bellcraft_layout::apply_constraints(doc, id, w, h);
     }
     let cut = cut_text(doc, id, short && need > fit + 1e-6, stored.cut);
     let now = ShapeFit { set_height: Some(set), set_at: grown.then_some(anchor), short, cut, given: false };
@@ -143,7 +143,7 @@ fn text_need(doc: &Document, id: NodeId, shape: BoardShape, w: f64, cut: bool) -
     if let Some(t) = probe.kind.text_mut().filter(|t| t.auto_resize == TextAutoResize::Truncate) {
         t.auto_resize = TextAutoResize::Height;
     }
-    let (_, lines) = figcraft_text::auto_size(&probe).filter(|_| room > 0.0)?;
+    let (_, lines) = bellcraft_text::auto_size(&probe).filter(|_| room > 0.0)?;
     let need = (lines / room).ceil();
     need.is_finite().then(|| need.clamp(0.0, MAX_SHAPE_HEIGHT))
 }
@@ -186,7 +186,7 @@ pub(crate) fn shape_widths(doc: &Document) -> Vec<(NodeId, f64)> {
 /// After auto layout: a shape with text whose width the layout changed (`widths` are those before
 /// it) takes the text room and the height its text needs at its final width, and it and the auto
 /// layout frames around it lay out again.
-pub(crate) fn refit_after_layout(doc: &mut Document, widths: &[(NodeId, f64)], m: &dyn figcraft_layout::Measure) {
+pub(crate) fn refit_after_layout(doc: &mut Document, widths: &[(NodeId, f64)], m: &dyn bellcraft_layout::Measure) {
     let mut frames = BTreeSet::new();
     for &(id, w) in widths {
         let Some(n) = doc.node(id) else { continue };
@@ -202,7 +202,7 @@ pub(crate) fn refit_after_layout(doc: &mut Document, widths: &[(NodeId, f64)], m
     let mut frames: Vec<NodeId> = frames.into_iter().collect();
     frames.sort_by_key(|id| std::cmp::Reverse(doc.ancestors(*id).len()));
     for f in frames {
-        figcraft_layout::layout_frame(doc, f, m);
+        bellcraft_layout::layout_frame(doc, f, m);
     }
 }
 
@@ -325,7 +325,7 @@ pub(crate) fn settle_stamps(doc: &mut Document, before: &Document, touched: &BTr
 /// on the board).
 fn lift_above(doc: &mut Document, id: NodeId, on: NodeId) {
     let (Some(from), Some(to)) = (doc.node(id).and_then(|n| n.parent), doc.node(on).and_then(|n| n.parent)) else { return };
-    if on == from || figcraft_doc::stamp_search_root(doc, from) == from {
+    if on == from || bellcraft_doc::stamp_search_root(doc, from) == from {
         return;
     }
     let (Some(at), Some(own)) = (doc.index_in_parent(on), doc.index_in_parent(id)) else { return };
@@ -363,7 +363,7 @@ fn carry(doc: &mut Document, before: &Document, id: NodeId, on: NodeId) {
 }
 
 /// How far stamp `id`'s centre is from where object `on`'s move since `before` takes it.
-fn still_to_carry(doc: &Document, before: &Document, id: NodeId, on: NodeId) -> Option<figcraft_geom::Vec2> {
+fn still_to_carry(doc: &Document, before: &Document, id: NodeId, on: NodeId) -> Option<bellcraft_geom::Vec2> {
     before.node(on)?;
     let (was, is) = (before.world_transform(on), doc.world_transform(on));
     let c = doc.world_bounds(id)?.center();
@@ -500,7 +500,7 @@ fn route_page_points(doc: &Document, id: NodeId) -> Option<Vec<Point>> {
     let NodeKind::Vector { network } = &doc.node(id)?.kind else { return None };
     let w = doc.world_transform(id);
     let mut pts: Vec<Point> = Vec::new();
-    figcraft_geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
+    bellcraft_geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
         if let PathEl::MoveTo(p) | PathEl::LineTo(p) = el {
             pts.push(w * p);
         }
@@ -572,13 +572,13 @@ pub(super) fn place_route(doc: &mut Document, id: NodeId, pts: &[Point], routing
     }
 }
 
-/// The page points connector `c` runs through (see [`figcraft_doc::route_points`]): from the
+/// The page points connector `c` runs through (see [`bellcraft_doc::route_points`]): from the
 /// middle of the side of each attached layer facing the other end (or the side it names); an elbow
-/// goes around the objects in its way (#1707, [`figcraft_doc::route_around`]).
+/// goes around the objects in its way (#1707, [`bellcraft_doc::route_around`]).
 pub fn route(doc: &Document, c: &Connector) -> Option<Vec<Point>> {
     let (from, to) = route_ends(doc, c)?;
     let obstacles = if c.routing == Routing::Elbow && c.path.is_none() { obstacles(doc, c) } else { Vec::new() };
-    figcraft_doc::route_around(from, to, c.routing, c.path.as_ref(), &obstacles)
+    bellcraft_doc::route_around(from, to, c.routing, c.path.as_ref(), &obstacles)
 }
 
 /// What an elbow connector keeps out of besides its ends: an object on the page that takes room

@@ -15,7 +15,7 @@
 //! translucent one does not. Layers above a mask are scaled by the
 //! mask's coverage (see [`mask_paint`]), not clipped at full strength.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, notify};
 
 /// Sample grid pitch in frame pixels.
 const STEP: f64 = 2.0;

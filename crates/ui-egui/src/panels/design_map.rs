@@ -1,4 +1,4 @@
-//! The Assets panel's design-system map ([`figcraft_engine::components::dependency_map`], the
+//! The Assets panel's design-system map ([`bellcraft_engine::components::dependency_map`], the
 //! `component.map` command): a check list of this file's components missing a description or a
 //! documentation link, then every component with the components it uses as nested instances and
 //! those using it. Clicking a row (or Enter on it) selects that component, on its page, and zooms
@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use egui::{CornerRadius, Id, Rect, Sense, Ui, pos2, vec2};
-use figcraft_doc::{Document, NodeId};
-use figcraft_engine::components::{NO_DESCRIPTION, NO_DOCS_URL, dependency_map};
+use bellcraft_doc::{Document, NodeId};
+use bellcraft_engine::components::{NO_DESCRIPTION, NO_DOCS_URL, dependency_map};
 use serde_json::json;
 
 use super::assets_panel::{PAD, back_header, hint, title};

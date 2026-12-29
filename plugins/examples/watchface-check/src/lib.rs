@@ -6,7 +6,7 @@
 //! production audit (`audit_layout.py`); see this plugin's README for the limits
 //! of deriving them from inspection bounds, local size and rotation.
 
-use figcraft_plugin_sdk::{Input, Result, Value, call, entry, json, log, notify, serde_json};
+use bellcraft_plugin_sdk::{Input, Result, Value, call, entry, json, log, notify, serde_json};
 use std::collections::HashSet;
 
 /// Layers examined in one run, at most (the other examples' limit).
@@ -830,7 +830,7 @@ entry!(run);
 #[cfg(test)]
 mod tests {
     use super::EngineCall;
-    use figcraft_plugin_sdk::{Result, Value};
+    use bellcraft_plugin_sdk::{Result, Value};
     use std::collections::HashMap;
     use std::sync::Mutex;
 
@@ -879,7 +879,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![70, 62]);
                 kids.insert(70, vec![71]);
-                extras.insert(70, figcraft_plugin_sdk::json!({"visible": false}));
+                extras.insert(70, bellcraft_plugin_sdk::json!({"visible": false}));
             }
             4 => {
                 // Paintless layout container: `comp_stats` (80) is a fill-free
@@ -906,7 +906,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![80, 62, 64]);
                 kids.insert(80, vec![61]);
-                extras.insert(80, figcraft_plugin_sdk::json!({"fills": [{"type": "SOLID"}]}));
+                extras.insert(80, bellcraft_plugin_sdk::json!({"fills": [{"type": "SOLID"}]}));
             }
             6 => {
                 // A tangential 40x4 rect centred (145,145) from the dial centre,
@@ -918,7 +918,7 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(66, figcraft_plugin_sdk::json!({"rotation": 45, "width": 40, "height": 4}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"rotation": 45, "width": 40, "height": 4}));
             }
             7 => {
                 // One visible layer (61) reports no readable bounds at all.
@@ -928,7 +928,7 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![61, 62, 64]);
-                extras.insert(61, figcraft_plugin_sdk::json!({"absoluteBounds": null}));
+                extras.insert(61, bellcraft_plugin_sdk::json!({"absoluteBounds": null}));
             }
             8 => {
                 // The frame itself reports no readable bounds: no dial centre.
@@ -937,7 +937,7 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"absoluteBounds": null}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"absoluteBounds": null}));
             }
             9 => {
                 // A locally 466x466 frame rotated 30 degrees on the canvas: its
@@ -947,7 +947,7 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"rotation": 30, "width": 466, "height": 466}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"rotation": 30, "width": 466, "height": 466}));
             }
             10 => {
                 // The review's ancestor case: the dial (own rotation 0) sits
@@ -966,8 +966,8 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"width": 466, "height": 466}));
-                extras.insert(66, figcraft_plugin_sdk::json!({"rotation": 45, "width": 40, "height": 4}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"width": 466, "height": 466}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"rotation": 45, "width": 40, "height": 4}));
             }
             11 => {
                 // The review's ambiguity case: a 466x466 dial under a -30deg
@@ -983,8 +983,8 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"width": 466, "height": 466}));
-                extras.insert(66, figcraft_plugin_sdk::json!({"width": 40, "height": 4}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"width": 466, "height": 466}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"width": 40, "height": 4}));
             }
             12 => {
                 // A vertically flipped dial: inspection reports the child's
@@ -998,8 +998,8 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"width": 466, "height": 466}));
-                extras.insert(66, figcraft_plugin_sdk::json!({"rotation": 30, "width": 40, "height": 4}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"width": 466, "height": 466}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"rotation": 30, "width": 40, "height": 4}));
             }
             13 => {
                 // Mode 5's painted row, but its fill is hidden: the entry
@@ -1013,7 +1013,7 @@ mod tests {
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![80, 62, 64]);
                 kids.insert(80, vec![61]);
-                extras.insert(80, figcraft_plugin_sdk::json!({"fills": [{"type": "SOLID", "visible": false}]}));
+                extras.insert(80, bellcraft_plugin_sdk::json!({"fills": [{"type": "SOLID", "visible": false}]}));
             }
             14 => {
                 // Enclosing-box fallback: a dial under a 45deg ancestor with
@@ -1028,8 +1028,8 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"width": 466, "height": 466}));
-                extras.insert(66, figcraft_plugin_sdk::json!({"width": 22, "height": 22}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"width": 466, "height": 466}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"width": 22, "height": 22}));
             }
             15 => {
                 // Square-only dial: every sized layer is square, so no
@@ -1046,8 +1046,8 @@ mod tests {
                 nodes.insert(64, ("idx_12".to_string(), "RECTANGLE".to_string(), (328.0, 220.0, 10.0, 20.0)));
                 kids.insert(77, vec![60]);
                 kids.insert(60, vec![66, 62, 64]);
-                extras.insert(60, figcraft_plugin_sdk::json!({"width": 466, "height": 466}));
-                extras.insert(66, figcraft_plugin_sdk::json!({"rotation": 30, "width": 40, "height": 40}));
+                extras.insert(60, bellcraft_plugin_sdk::json!({"width": 466, "height": 466}));
+                extras.insert(66, bellcraft_plugin_sdk::json!({"rotation": 30, "width": 40, "height": 40}));
             }
             16 => {
                 // Long twin names (>512 chars) plus a layer whose `_arc`
@@ -1115,7 +1115,7 @@ mod tests {
                     }
                 }
                 let limit = params.get("limit").and_then(Value::as_u64).unwrap_or(100) as usize;
-                Ok(figcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
+                Ok(bellcraft_plugin_sdk::json!({"ids": found.iter().take(limit).collect::<Vec<_>>(), "total": found.len()}))
             }
             "node.get" => {
                 let id = params["id"].as_u64().unwrap_or_default();
@@ -1123,10 +1123,10 @@ mod tests {
                 let kids = FAKE_KIDS.lock().map(|g| g.get(&id).cloned().unwrap_or_default()).unwrap_or_default();
                 match found {
                     Some((name, ty, (x, y, w, h))) => {
-                        let mut reply = figcraft_plugin_sdk::json!({
+                        let mut reply = bellcraft_plugin_sdk::json!({
                             "id": id, "name": name, "type": ty, "visible": true,
                             "absoluteBounds": {"x": x, "y": y, "width": w, "height": h},
-                            "children": kids.iter().map(|k| figcraft_plugin_sdk::json!({"id": k})).collect::<Vec<_>>(),
+                            "children": kids.iter().map(|k| bellcraft_plugin_sdk::json!({"id": k})).collect::<Vec<_>>(),
                         });
                         if let Ok(guard) = FAKE_EXTRAS.lock()
                             && let Some(extra) = guard.get(&id).and_then(Value::as_object)
@@ -1414,19 +1414,19 @@ mod tests {
         let long = "N".repeat(4096);
         let frames: Vec<Value> = (0..1400)
             .map(|_| {
-                figcraft_plugin_sdk::json!({
+                bellcraft_plugin_sdk::json!({
                     "name": long,
                     "checks": [{"id": "size", "status": "warn", "detail": format!("{long} is 466x466")}],
                 })
             })
             .collect();
-        let worst = figcraft_plugin_sdk::json!({"frames": frames, "fails": 0});
+        let worst = bellcraft_plugin_sdk::json!({"frames": frames, "fails": 0});
         assert!(
-            figcraft_plugin_sdk::serde_json::to_string(&worst).expect("serializes").len() > super::MAX_REPORT_BYTES,
+            bellcraft_plugin_sdk::serde_json::to_string(&worst).expect("serializes").len() > super::MAX_REPORT_BYTES,
             "the fixture really is over budget"
         );
         let bounded = super::bounded_report(worst);
-        assert!(figcraft_plugin_sdk::serde_json::to_string(&bounded).expect("serializes").len() <= super::MAX_REPORT_BYTES, "bounded under the cap");
+        assert!(bellcraft_plugin_sdk::serde_json::to_string(&bounded).expect("serializes").len() <= super::MAX_REPORT_BYTES, "bounded under the cap");
         assert_eq!(bounded["frames"].as_array().map(Vec::len), Some(1400), "every frame survives bounding");
     }
 

@@ -12,8 +12,8 @@ use std::path::Path;
 
 use chrono::Datelike;
 use egui::{Color32, CornerRadius, Id, Key, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_engine::Prefs;
-use figcraft_format::thumbnail::{FileKind, Preview};
+use bellcraft_engine::Prefs;
+use bellcraft_format::thumbnail::{FileKind, Preview};
 use serde_json::{Value, json};
 
 use crate::FigApp;
@@ -268,7 +268,7 @@ pub struct Shown {
     /// `None` until the file has been looked at.
     pub stat: Option<Stat>,
     /// A design file or a board (design until its picture has been read).
-    pub kind: figcraft_doc::FileKind,
+    pub kind: bellcraft_doc::FileKind,
 }
 
 impl Shown {
@@ -276,7 +276,7 @@ impl Shown {
         // Shown without its extension, like a document's name; the full path is the tooltip.
         let p = Path::new(path);
         let name = p.file_stem().or_else(|| p.file_name()).map_or_else(|| path.to_string(), |f| f.to_string_lossy().into_owned());
-        Shown { path: path.to_string(), name, stat, kind: figcraft_doc::FileKind::Design }
+        Shown { path: path.to_string(), name, stat, kind: bellcraft_doc::FileKind::Design }
     }
 
     fn date(&self, key: SortKey) -> Option<u64> {
@@ -328,7 +328,7 @@ struct Ready {
     version: Option<(std::time::SystemTime, u64)>,
     page: Option<Color32>,
     texture: Option<egui::TextureHandle>,
-    kind: figcraft_doc::FileKind,
+    kind: bellcraft_doc::FileKind,
     /// When it came in (for its fade).
     arrived: f64,
 }
@@ -350,7 +350,7 @@ struct Known {
     wanted_rushed: bool,
     /// What the file is, read without its picture ([`Recents::discover_kind`]), and whether that
     /// was asked for.
-    kind: Option<figcraft_doc::FileKind>,
+    kind: Option<bellcraft_doc::FileKind>,
     kind_asked: bool,
 }
 
@@ -384,7 +384,7 @@ enum Job {
 enum Reply {
     Stat(String, Stat),
     Preview(String, Option<(std::time::SystemTime, u64)>, Preview),
-    Kind(String, figcraft_doc::FileKind),
+    Kind(String, bellcraft_doc::FileKind),
 }
 
 fn secs(t: std::io::Result<std::time::SystemTime>) -> Option<u64> {
@@ -404,11 +404,11 @@ fn run(job: Job) -> Reply {
             Reply::Stat(path, stat)
         }
         Job::Preview(path, version) => {
-            let preview = figcraft_format::thumbnail::file_preview(Path::new(&path), PICTURE_PX);
+            let preview = bellcraft_format::thumbnail::file_preview(Path::new(&path), PICTURE_PX);
             Reply::Preview(path, version, preview)
         }
         Job::Kind(path) => {
-            let kind = figcraft_format::thumbnail::file_preview(Path::new(&path), 1).kind;
+            let kind = bellcraft_format::thumbnail::file_preview(Path::new(&path), 1).kind;
             Reply::Kind(path, kind)
         }
     }
@@ -477,7 +477,7 @@ impl Loader {
             let jobs = queue.clone();
             let (done_tx, rx) = std::sync::mpsc::channel::<Reply>();
             let ctx = ctx.clone();
-            let spawned = std::thread::Builder::new().name("figcraft-recents".into()).spawn(move || {
+            let spawned = std::thread::Builder::new().name("bellcraft-recents".into()).spawn(move || {
                 while let Some(job) = next_job(&jobs) {
                     let reply = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(job)));
                     if let Ok(reply) = reply
@@ -613,7 +613,7 @@ impl Recents {
                             let image = egui::ColorImage::from_rgba_unmultiplied(size, &p.rgba);
                             ctx.load_texture(format!("recent-file:{path}"), image, egui::TextureOptions::LINEAR)
                         });
-                        let page = preview.page.map(|[r, g, b, a]| crate::theme::c32(figcraft_color::Color { r, g, b, a }));
+                        let page = preview.page.map(|[r, g, b, a]| crate::theme::c32(bellcraft_color::Color { r, g, b, a }));
                         // A changed file's new picture shows at once; a first one fades in.
                         let arrived = if k.shown.is_some() { f64::NEG_INFINITY } else { time };
                         k.shown = Some(Ready { version, page, texture, kind: preview.kind, arrived });
@@ -680,22 +680,22 @@ impl Recents {
     }
 
     /// What `path` is, once its picture or a read of its own ([`Recents::discover_kind`]) says.
-    pub(crate) fn known_kind(&self, path: &str) -> Option<figcraft_doc::FileKind> {
+    pub(crate) fn known_kind(&self, path: &str) -> Option<bellcraft_doc::FileKind> {
         let k = self.files.get(path)?;
         k.shown.as_ref().map(|r| r.kind).or(k.kind)
     }
 
     /// Find out what `path` is without waiting for its card to be drawn (a page filtered to boards
     /// draws none of the files not known yet): once, for a file known to be there. Only a
-    /// `.figcraft` file can be a board, so nothing else is read.
+    /// `.bellcraft` file can be a board, so nothing else is read.
     pub(crate) fn discover_kind(&mut self, path: &str) {
         let Some(k) = self.files.get_mut(path) else { return };
         if k.kind_asked || k.shown.is_some() || !k.stat.is_some_and(|s| s.exists) {
             return;
         }
         k.kind_asked = true;
-        if !Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("figcraft")) {
-            k.kind = Some(figcraft_doc::FileKind::Design);
+        if !Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("bellcraft")) {
+            k.kind = Some(bellcraft_doc::FileKind::Design);
         } else if let Some(loader) = self.loader.as_mut() {
             loader.submit(Job::Kind(path.to_string()), false);
         }
@@ -736,7 +736,7 @@ impl Recents {
 /// The recent files that may be listed: all of them, or, when the app runs confined to automation
 /// roots, those inside them (no name or picture of another file is shown).
 pub(crate) fn listed(recents: &[String]) -> impl Iterator<Item = &String> {
-    recents.iter().filter(|p| figcraft_engine::file_access::allowed(p, figcraft_engine::file_access::Access::Read))
+    recents.iter().filter(|p| bellcraft_engine::file_access::allowed(p, bellcraft_engine::file_access::Access::Read))
 }
 
 /// The recent files for `ui.inspect`: `{view, sort, order, files: [{path, name, exists, picture,
@@ -775,7 +775,7 @@ pub(crate) enum Action {
 
 /// What a file's context menu offers besides Open and Show in folder.
 pub(crate) struct Menu<'a> {
-    pub projects: &'a figcraft_engine::projects::Projects,
+    pub projects: &'a bellcraft_engine::projects::Projects,
     /// The files listed are the library's (Remove from projects; Type and Folder columns), not the
     /// recent files (Remove from recents).
     pub library: bool,
@@ -789,7 +789,7 @@ pub fn section(app: &mut FigApp, ui: &mut Ui, t: &Tokens, query: &str) -> usize 
     // A search reaches every recent file; the files shown without one stay known through it.
     let paths: Vec<String> = listed(&app.session.prefs.recent_files).take(if searching { usize::MAX } else { SHOWN }).cloned().collect();
     let time = ui.input(|i| i.time);
-    let now = figcraft_engine::cmd::comment::now_secs();
+    let now = bellcraft_engine::cmd::comment::now_secs();
     let reduce_motion = app.reduce_motion();
     let (view, sort) = (View::of(&app.session.prefs), Sort::of(&app.session.prefs));
     let state = &mut app.ui.home_view.recents;
@@ -950,7 +950,7 @@ fn interact(ui: &Ui, resp: &Response, recents: &mut Recents, file: &Shown, menu:
             action = Some(Action::Reveal(file.path.clone()));
             ui.close();
         }
-        if crate::home_projects::available() && figcraft_engine::cmd::projects::is_project_file(Path::new(&file.path)) {
+        if crate::home_projects::available() && bellcraft_engine::cmd::projects::is_project_file(Path::new(&file.path)) {
             ui.separator();
             if let Some(a) = crate::home_projects::file_menu(ui, menu.projects, &file.path, file.stat.is_some_and(|s| !s.exists)) {
                 action = Some(a);
@@ -1010,7 +1010,7 @@ fn arrows(ui: &Ui, recents: &mut Recents, files: &[Shown], across: usize, down: 
 fn file_icon(ui: &Ui, t: &Tokens, center: egui::Pos2, file: &Shown) {
     let r = Rect::from_center_size(center, vec2(16.0, 16.0));
     match FileKind::of(Path::new(&file.path)) {
-        FileKind::FigCraft | FileKind::Fig | FileKind::Sketch => {
+        FileKind::BellCraft | FileKind::Fig | FileKind::Sketch => {
             ui.painter().rect_filled(r, CornerRadius::same(4), t.accent);
             icons::paint(ui.painter(), r.shrink(3.0), icons::file_mark(file.kind), t.accent_on);
         }
@@ -1072,7 +1072,7 @@ pub(crate) fn grid(
             };
             let alpha = picture.as_ref().map_or(1.0, |(_, _, a)| if reduce_motion { 1.0 } else { *a });
             fading |= alpha < 1.0;
-            let favorite = menu.projects.is_favorite(&figcraft_engine::projects::Favorite::File(file.path.clone()));
+            let favorite = menu.projects.is_favorite(&bellcraft_engine::projects::Favorite::File(file.path.clone()));
             card(CardPaint { ui, tokens: t, rect, picture_h, response: &resp, selected, file, stat, picture, alpha, now, favorite });
         }
         ui.add_space(GAP);
@@ -1293,7 +1293,7 @@ pub(crate) fn list(
         }
         let fx = |x: f32| widgets::flip_x(rtl, r, x);
         file_icon(ui, t, pos2(fx(r.min.x + 20.0), r.center().y), file);
-        let favorite = menu.projects.is_favorite(&figcraft_engine::projects::Favorite::File(file.path.clone()));
+        let favorite = menu.projects.is_favorite(&bellcraft_engine::projects::Favorite::File(file.path.clone()));
         let name_w = name_end - 52.0 - if favorite { 20.0 } else { 0.0 };
         let name = widgets::elide_font(ui, &file.name, name_w, regular(12.0));
         let painted = p.text(pos2(fx(r.min.x + 40.0), r.center().y), start, name, regular(12.0), t.text);
@@ -1335,7 +1335,7 @@ pub(crate) fn type_label(file: &Shown) -> String {
     match FileKind::of(Path::new(&file.path)) {
         FileKind::Fig => tr(".fig file").into(),
         FileKind::Sketch => tr("Sketch file").into(),
-        _ if file.kind == figcraft_doc::FileKind::Board => tr("Board").into(),
+        _ if file.kind == bellcraft_doc::FileKind::Board => tr("Board").into(),
         _ => tr("Design file").into(),
     }
 }
@@ -1351,12 +1351,12 @@ mod tests {
 
         /// A file in a fresh temporary folder, and paths of files that aren't there beside it.
         fn files(tag: &str, n: usize) -> (std::path::PathBuf, String, Vec<String>) {
-            let dir = std::env::temp_dir().join(format!("figcraft-recents-{tag}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("bellcraft-recents-{tag}-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
-            let seen = dir.join("seen.figcraft");
+            let seen = dir.join("seen.bellcraft");
             std::fs::write(&seen, b"not a real file").unwrap();
             let seen = seen.to_string_lossy().into_owned();
-            let backlog = (0..n).map(|i| dir.join(format!("gone-{i}.figcraft")).to_string_lossy().into_owned()).collect();
+            let backlog = (0..n).map(|i| dir.join(format!("gone-{i}.bellcraft")).to_string_lossy().into_owned()).collect();
             (dir, seen, backlog)
         }
 

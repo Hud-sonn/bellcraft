@@ -1,6 +1,6 @@
 use super::{
     Arc, BatchScope, BatchStep, DocState, Document, EngineError, HistoryEntry, Interaction, NodeId, PREVIEW_READ_ONLY, Result, Session, UiRequest,
-    Value, cmd, components, figcraft_collab, json, normalize, textpreview,
+    Value, cmd, components, bellcraft_collab, json, normalize, textpreview,
 };
 
 /// Why undo and redo of a live session's file are refused inside a batch.
@@ -54,7 +54,7 @@ impl Session {
     /// How many undo and redo steps the active document has (the user's own in a live session).
     pub fn undo_depth(&self) -> (usize, usize) {
         match self.ds() {
-            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), figcraft_collab::Client::history_len),
+            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), bellcraft_collab::Client::history_len),
             Ok(ds) => (ds.history.undo.len(), ds.history.redo.len()),
             Err(_) => (0, 0),
         }
@@ -498,7 +498,7 @@ impl Session {
         if back && self.clipboard.source_doc == uid {
             self.clipboard.copied_components.retain(|id| {
                 doc.node(*id)
-                    .is_some_and(|n| matches!(n.kind, figcraft_doc::NodeKind::Component { .. } | figcraft_doc::NodeKind::ComponentSet { .. }))
+                    .is_some_and(|n| matches!(n.kind, bellcraft_doc::NodeKind::Component { .. } | bellcraft_doc::NodeKind::ComponentSet { .. }))
             });
             // A cut undone left its mains in their library: pasting them is no longer a move.
             if self.clipboard.undone_cut.is_none() && self.clipboard.moved_components.iter().any(|m| doc.contains(m.root)) {
@@ -937,7 +937,7 @@ fn overlaps(base: &Document, changed: &Document, onto: &Document) -> bool {
 }
 
 /// Layers `a` and `b` are the same but for their lists of layers.
-fn same_but_children(a: &figcraft_doc::Node, b: &figcraft_doc::Node) -> bool {
+fn same_but_children(a: &bellcraft_doc::Node, b: &bellcraft_doc::Node) -> bool {
     let mut a = a.clone();
     a.children.clone_from(&b.children);
     a == *b

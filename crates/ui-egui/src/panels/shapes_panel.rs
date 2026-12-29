@@ -2,11 +2,11 @@
 //! and network, UML activity and state, journey and site map) as tiles under a search field. A
 //! click places the shape in the middle of the view; dragging a tile onto the board places it
 //! where it is let go (`board.shape`). The sets and their search come from the engine
-//! (`figcraft_doc::ShapeSet`, as `board.shapes` lists them); the names are also searched as the
+//! (`bellcraft_doc::ShapeSet`, as `board.shapes` lists them); the names are also searched as the
 //! interface shows them.
 
 use egui::{Align2, CornerRadius, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
-use figcraft_doc::{BoardShape, ShapeSet};
+use bellcraft_doc::{BoardShape, ShapeSet};
 use serde_json::json;
 
 use crate::FigApp;
@@ -35,7 +35,7 @@ pub(crate) fn drag_id() -> Id {
 
 pub fn show(app: &mut FigApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    if !app.session.doc().is_ok_and(figcraft_engine::board::is_board) {
+    if !app.session.doc().is_ok_and(bellcraft_engine::board::is_board) {
         widgets::note(ui, tr("Shapes with text go on boards. Open a board to place them."), t.text_secondary);
         return;
     }
@@ -135,7 +135,7 @@ fn set_tiles(ui: &mut Ui, set: ShapeSet, shapes: &[BoardShape]) -> Option<Pick> 
 
 /// Shape `shape` made at its new size, centred on page point (`x`, `y`).
 fn place(app: &mut FigApp, shape: BoardShape, x: f64, y: f64) {
-    let half = figcraft_engine::board::SHAPE / 2.0;
+    let half = bellcraft_engine::board::SHAPE / 2.0;
     app.run("board.shape", json!({"shape": shape.id(), "x": x - half, "y": y - half}));
 }
 

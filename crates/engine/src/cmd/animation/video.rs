@@ -9,11 +9,11 @@ use super::smil::{export_setting, exported};
 use crate::cmd::file::{backdrop_layers, drawn_layers, export_area, quality_param};
 use crate::params::{boolean, num, opt_id, string};
 use crate::{EngineError, Result, Session, bad};
-use figcraft_doc::anim::motion::{self, TimelineSettings};
-use figcraft_doc::{Document, ExportSetting, ExportSize, NodeId};
-use figcraft_format::audio::Voice;
-use figcraft_format::video::{CodecId, DEFAULT_QUALITY, MAX_SIDE, Mp4Encoder, Soundtrack, WebmWriter};
-use figcraft_geom::{Affine, Rect};
+use bellcraft_doc::anim::motion::{self, TimelineSettings};
+use bellcraft_doc::{Document, ExportSetting, ExportSize, NodeId};
+use bellcraft_format::audio::Voice;
+use bellcraft_format::video::{CodecId, DEFAULT_QUALITY, MAX_SIDE, Mp4Encoder, Soundtrack, WebmWriter};
+use bellcraft_geom::{Affine, Rect};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -310,16 +310,16 @@ impl<'a> Frames<'a> {
         let drawn = drawn_layers(&frame, self.ids, &self.setting);
         // As in a raster export: layers on their own still read the page beneath them for a background blur.
         let backdrop = if self.setting.contents_only { backdrop_layers(&frame, self.ids) } else { Vec::new() };
-        let mut pix = figcraft_render::render_area_over(&frame, &drawn, &backdrop, self.area, self.scale)
+        let mut pix = bellcraft_render::render_area_over(&frame, &drawn, &backdrop, self.area, self.scale)
             .ok_or_else(|| EngineError::Other(format!("frame {i} failed to render")))?;
-        figcraft_render::to_srgb(&mut pix, frame.color_profile);
-        Ok(figcraft_render::to_rgba8(&pix))
+        bellcraft_render::to_srgb(&mut pix, frame.color_profile);
+        Ok(bellcraft_render::to_rgba8(&pix))
     }
 }
 
 /// `area`'s pixel size at `scale`, when a side and all `frames` of it are within the budgets.
 fn fits(area: Rect, scale: f64, frames: u32) -> Result<(u32, u32)> {
-    let (w, h) = figcraft_render::area_pixels(area, scale);
+    let (w, h) = bellcraft_render::area_pixels(area, scale);
     if w > f64::from(MAX_SIDE) || h > f64::from(MAX_SIDE) {
         return Err(bad(CMD, format!("the video would be {w} × {h} pixels; it can be up to {MAX_SIDE} a side: use a smaller scale")));
     }
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn tracks_playing_the_same_part_of_a_file_are_each_heard_at_their_place() {
         // A second of silence, then a second of tone.
-        let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav_after(1000, 1000, 8000));
+        let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav_after(1000, 1000, 8000));
         // The same 150 ms of the file from two places on a 500 ms timeline. From 400 ms the end of the timeline cuts the part to 100
         // ms, inside the other's; that track comes first the second time.
         for (starts, quiet) in [([0, 300], (190, 270)), ([400, 0], (190, 370))] {
@@ -362,10 +362,10 @@ mod tests {
             let (sound, warnings) = soundtrack(s.doc().expect("doc"), page, 500, CodecId::Opus).expect("a soundtrack");
             assert!(warnings.is_empty(), "{starts:?}: both tracks play: {warnings:?}");
             // Heard through a WebM of one white frame.
-            let mut webm = figcraft_format::video::WebmWriter::with_sound(2, 2, 2, sound, DEFAULT_QUALITY).expect("a writer");
+            let mut webm = bellcraft_format::video::WebmWriter::with_sound(2, 2, 2, sound, DEFAULT_QUALITY).expect("a writer");
             webm.push(&[255; 16]).expect("a frame");
             let bytes = webm.finish().expect("a file");
-            let heard = figcraft_format::audio::decode(&bytes, usize::MAX, &std::sync::atomic::AtomicBool::new(false)).expect("its sound");
+            let heard = bellcraft_format::audio::decode(&bytes, usize::MAX, &std::sync::atomic::AtomicBool::new(false)).expect("its sound");
             let loudest = |from: u32, to: u32| {
                 let at = |ms: u32| (ms * heard.rate / 1000) as usize;
                 heard.frames[at(from)..at(to)].iter().fold(0.0f32, |m, [l, r]| m.max(l.abs()).max(r.abs()))
@@ -381,7 +381,7 @@ mod tests {
     /// track's file is decoded as it plays, so none is left out for the sound the others hold.
     #[test]
     fn overlapping_parts_of_one_file_are_all_heard() {
-        let wav = base64::engine::general_purpose::STANDARD.encode(figcraft_format::audio::test_wav_after(1000, 1000, 8000));
+        let wav = base64::engine::general_purpose::STANDARD.encode(bellcraft_format::audio::test_wav_after(1000, 1000, 8000));
         let mut s = Session::new();
         for (name, start, trim_in, trim_out) in [("First", 0, 1000, 1150), ("Second", 250, 1100, 1250), ("Third", 500, 1200, 1400)] {
             let id = s.execute("motion.audio", &json!({"data": wav, "name": name})).expect("add")["id"].clone();
@@ -390,9 +390,9 @@ mod tests {
         let page = s.ds().expect("doc").page;
         let (sound, warnings) = soundtrack(s.doc().expect("doc"), page, 800, CodecId::Opus).expect("a soundtrack");
         assert!(warnings.is_empty(), "{warnings:?}");
-        let mut webm = figcraft_format::video::WebmWriter::with_sound(2, 2, 2, sound, DEFAULT_QUALITY).expect("a writer");
+        let mut webm = bellcraft_format::video::WebmWriter::with_sound(2, 2, 2, sound, DEFAULT_QUALITY).expect("a writer");
         webm.push(&[255; 16]).expect("a frame");
-        let heard = figcraft_format::audio::decode(&webm.finish().expect("a file"), usize::MAX, &std::sync::atomic::AtomicBool::new(false))
+        let heard = bellcraft_format::audio::decode(&webm.finish().expect("a file"), usize::MAX, &std::sync::atomic::AtomicBool::new(false))
             .expect("its sound");
         let loudest = |from: u32, to: u32| {
             let at = |ms: u32| (ms * heard.rate / 1000) as usize;

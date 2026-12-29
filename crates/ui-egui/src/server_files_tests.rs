@@ -2,7 +2,7 @@
 //! lists every file the server keeps, Remove from server… asks first and then removes the file as
 //! the server's operator, and the key never shows in `ui.inspect`.
 
-use figcraft_engine::figcraft_collab::message::Admin;
+use bellcraft_engine::bellcraft_collab::message::Admin;
 use serde_json::json;
 
 use crate::live_tests::has_text;
@@ -30,7 +30,7 @@ fn editing_the_address_retires_the_previous_servers_removal_buttons() {
 #[test]
 fn removal_keeps_the_listed_dates_and_size_and_enter_cancels() {
     use egui::{Event, Key};
-    use figcraft_engine::live::utc_date;
+    use bellcraft_engine::live::utc_date;
 
     let (mut h, script) = harness(vec![]);
     script.lock().unwrap().files = vec!["k1".into()];

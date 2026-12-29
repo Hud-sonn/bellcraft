@@ -6,22 +6,22 @@
 
 use std::sync::{Arc, OnceLock};
 
-use figcraft_doc::{Document, LibraryLink, PublishedLibrary};
+use bellcraft_doc::{Document, LibraryLink, PublishedLibrary};
 
 /// What starts a built-in library's path.
 const SCHEME: &str = "builtin:";
 
 /// A library shipped in the app: its path, its fixed id (the file's own changes when it is made
-/// again) and the `.figcraft` file holding it.
+/// again) and the `.bellcraft` file holding it.
 struct Shipped {
     path: &'static str,
     id: &'static str,
     file: &'static [u8],
 }
 
-/// The UI kit: made in FigCraft from `assets/libraries/ui-kit.json` (see its README).
+/// The UI kit: made in BellCraft from `assets/libraries/ui-kit.json` (see its README).
 const SHIPPED: [Shipped; 1] =
-    [Shipped { path: "builtin:ui-kit", id: "figcraft-ui-kit", file: include_bytes!("../../../../assets/libraries/ui-kit.figcraft") }];
+    [Shipped { path: "builtin:ui-kit", id: "bellcraft-ui-kit", file: include_bytes!("../../../../assets/libraries/ui-kit.bellcraft") }];
 
 /// A built-in library's link (as enabled in a file) and what reading it gave.
 type Loaded = (LibraryLink, Result<Arc<PublishedLibrary>, String>);
@@ -73,6 +73,6 @@ pub(crate) fn load(path: &str) -> crate::Result<Arc<PublishedLibrary>> {
     match get(path) {
         Some(Ok(lib)) => Ok(lib.clone()),
         Some(Err(e)) => Err(crate::EngineError::Other(format!("the built-in library can't be read ({e})"))),
-        None => Err(crate::EngineError::Other(format!("{path}: this version of FigCraft has no such built-in library"))),
+        None => Err(crate::EngineError::Other(format!("{path}: this version of BellCraft has no such built-in library"))),
     }
 }

@@ -1,8 +1,8 @@
 //! Board shapes: every outline stays in its box with room for text, and files keep reading the
 //! shapes they saved.
 
-use figcraft_geom::Shape;
-use figcraft_geom::kurbo::PathEl;
+use bellcraft_geom::Shape;
+use bellcraft_geom::kurbo::PathEl;
 use serde_json::json;
 
 use crate::{BoardShape, ShapeSet};
@@ -113,8 +113,8 @@ fn searching_finds_shapes_by_name_word_and_set() {
 /// on the drawn outline, not in empty space beside it.
 #[test]
 fn the_further_shapes_are_drawn_through_the_middle_of_each_side() {
-    use figcraft_geom::Point;
-    use figcraft_geom::kurbo::ParamCurveNearest;
+    use bellcraft_geom::Point;
+    use bellcraft_geom::kurbo::ParamCurveNearest;
     for (w, h) in [(160.0, 160.0), (240.0, 120.0), (120.0, 240.0)] {
         for b in BoardShape::MORE {
             let path = b.path(w, h);

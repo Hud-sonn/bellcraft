@@ -3,8 +3,8 @@
 //! mention instead of a new line, and Escape closes the picker and goes on typing.
 
 use egui::{Event, Key, Modifiers};
-use figcraft_doc::{NodeId, TextData};
-use figcraft_engine::Session;
+use bellcraft_doc::{NodeId, TextData};
+use bellcraft_engine::Session;
 use serde_json::json;
 
 use crate::layers_drag_tests::Ui;
@@ -27,7 +27,7 @@ fn typing() -> (Ui, NodeId) {
     s.execute("comment.add", &json!({"x": 0, "y": -300, "text": "Hi", "author": "Ann Lee"})).unwrap();
     s.execute("comment.add", &json!({"x": 0, "y": -600, "text": "Hi", "author": "Andy"})).unwrap();
     let t = NodeId(s.execute("board.sticky", &json!({"x": 0, "y": 0, "text": "Ask "})).unwrap()["text"].as_u64().unwrap());
-    figcraft_engine::textedit::begin(&mut s, t, Some(4), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(4), false).unwrap();
     (Ui::new(s), t)
 }
 
@@ -82,7 +82,7 @@ fn enter_right_after_a_mention_types_a_new_line() {
     let (mut u, t) = typing();
     u.app.session.execute("board.mention", &json!({"name": "Ann Lee"})).unwrap();
     let after = "Ask @Ann Lee".chars().count();
-    figcraft_engine::textedit::set_caret(&mut u.app.session, after, false).unwrap();
+    bellcraft_engine::textedit::set_caret(&mut u.app.session, after, false).unwrap();
     u.frame(vec![]);
     assert!(!u.app.ui.board_mention.active(), "a mention's @ starts no query");
     press(&mut u, Key::Enter);
@@ -97,10 +97,10 @@ fn a_mention_made_elsewhere_on_the_board_while_the_picker_is_open_is_offered() {
     s.execute("file.newBoard", &json!({})).unwrap();
     let other = NodeId(s.execute("board.sticky", &json!({"x": 400, "y": 0, "text": "@Gus"})).unwrap()["text"].as_u64().unwrap());
     let t = NodeId(s.execute("board.sticky", &json!({"x": 0, "y": 0, "text": ""})).unwrap()["text"].as_u64().unwrap());
-    figcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
+    bellcraft_engine::textedit::begin(&mut s, t, Some(0), false).unwrap();
     let mut u = Ui::new(s);
     // Every read of the whole board on the way, the picker's own or `board.people`'s, counts.
-    let reads = figcraft_engine::board::board_reads;
+    let reads = bellcraft_engine::board::board_reads;
     let before = reads();
     u.frame(vec![Event::Text("@g".into())]);
     u.frame(vec![]);
@@ -174,7 +174,7 @@ fn typing_that_takes_away_a_name_leaves_the_keyboard_where_f6_put_it() {
     u.frame(vec![]);
     let elsewhere = u.ctx.memory(|m| m.focused());
     // The text changes while the keyboard is in another region (a command, a peer).
-    figcraft_engine::textedit::insert(&mut u.app.session, "n").unwrap();
+    bellcraft_engine::textedit::insert(&mut u.app.session, "n").unwrap();
     u.frame(vec![]);
     u.frame(vec![]);
     assert_eq!(u.app.ui.board_mention.names(), ["Ann Lee"]);
@@ -200,8 +200,8 @@ fn a_board_closed_in_another_window_is_let_go_by_that_windows_picker() {
         app.session.execute("file.newBoard", &json!({})).unwrap();
         let k = app.session.docs.iter().position(|d| d.uid == board).unwrap();
         app.session.execute("doc.switch", &json!({"index": k})).unwrap();
-        figcraft_engine::textedit::begin(&mut app.session, t, Some(0), false).unwrap();
-        figcraft_engine::textedit::insert(&mut app.session, "@g").unwrap();
+        bellcraft_engine::textedit::begin(&mut app.session, t, Some(0), false).unwrap();
+        bellcraft_engine::textedit::insert(&mut app.session, "@g").unwrap();
         crate::board_mention::update_now(app);
     })
     .unwrap();
@@ -268,8 +268,8 @@ fn a_peer_renamed_while_the_picker_is_open_is_offered_by_the_new_name() {
     h.sync();
     let s = &mut h.app.session;
     let t = NodeId(s.execute("board.sticky", &json!({"x": 0, "y": 0, "text": ""})).unwrap()["text"].as_u64().unwrap());
-    figcraft_engine::textedit::begin(s, t, Some(0), false).unwrap();
-    figcraft_engine::textedit::insert(s, "@ha").unwrap();
+    bellcraft_engine::textedit::begin(s, t, Some(0), false).unwrap();
+    bellcraft_engine::textedit::insert(s, "@ha").unwrap();
     h.frames(2);
     assert_eq!(h.app.ui.board_mention.names(), ["Hana"], "the person in the live session");
     h.app.session.live_mut().unwrap().peers.get_mut(&1).unwrap().name = "Hanako".into();

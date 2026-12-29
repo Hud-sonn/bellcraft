@@ -17,7 +17,7 @@ class PackageSiteTests(unittest.TestCase):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.site = Path(directory.name)
-        self.wasm = self.site / "figcraft-web-test_bg.wasm"
+        self.wasm = self.site / "bellcraft-web-test_bg.wasm"
         self.raw = bytes(range(256)) * 32
         self.wasm.write_bytes(self.raw)
         self.index = self.site / "index.html"

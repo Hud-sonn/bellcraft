@@ -105,7 +105,7 @@ fn a_reconnect_reuses_the_address_resolved_at_attachment() {
     let mut app = Attached::connect(&format!("localhost:{port}")).unwrap();
     // The app drops the attachment's connection, and the name no longer resolves.
     drop(listener.accept().unwrap());
-    app.addr = "figcraft-test.invalid:1".into();
+    app.addr = "bellcraft-test.invalid:1".into();
     let server = std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         let mut out = stream.try_clone().unwrap();

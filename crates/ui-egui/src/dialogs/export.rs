@@ -63,7 +63,7 @@ fn save_fig(app: &mut FigApp, name: &str, format: &'static str) {
 }
 
 /// Save the selected stickies, or the selected table's cells, as a `.csv` file.
-fn save_csv(app: &mut FigApp, name: &str, ids: Vec<figcraft_doc::NodeId>) {
+fn save_csv(app: &mut FigApp, name: &str, ids: Vec<bellcraft_doc::NodeId>) {
     let filename = format!("{name}.csv");
     if app.services.downloads() {
         if let Some(mut r) = app.run("file.export", json!({"format": "csv", "ids": ids}))
@@ -109,7 +109,7 @@ enum ExportChoice {
     Csv,
     /// The page's Motion timeline in a format (`motion.export {format}`): json, or webm, a video;
     /// a video of one top-level frame when it names one.
-    Motion(&'static str, Option<figcraft_doc::NodeId>),
+    Motion(&'static str, Option<bellcraft_doc::NodeId>),
 }
 
 /// The app project layouts the Export dialog offers: `layout`, its row and the files it writes.
@@ -130,11 +130,11 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
         return;
     };
     let (doc, page) = (ds.doc.clone(), ds.page);
-    let board = figcraft_engine::board::is_board(&doc);
-    let animated = !figcraft_doc::anim::motion::animated_nodes(&doc, page).is_empty();
+    let board = bellcraft_engine::board::is_board(&doc);
+    let animated = !bellcraft_doc::anim::motion::animated_nodes(&doc, page).is_empty();
     // The one selected layer, when it is a top-level frame whose animation plays: a video of it alone.
     let animated_frame = match sel[..] {
-        [f] if cfg!(not(target_arch = "wasm32")) && figcraft_engine::cmd::animation::gif_frames(&doc, page).contains(&f) => Some(f),
+        [f] if cfg!(not(target_arch = "wasm32")) && bellcraft_engine::cmd::animation::gif_frames(&doc, page).contains(&f) => Some(f),
         _ => None,
     };
     let ids = if sel.is_empty() { doc.node(page).map(|p| p.children.clone()).unwrap_or_default() } else { sel.clone() };
@@ -284,7 +284,7 @@ pub(super) fn export_dialog(app: &mut FigApp, ctx: &Context) {
         Some(ExportChoice::Jam) => save_fig(app, &doc.name, "jam"),
         Some(ExportChoice::Csv) => {
             let sel = app.session.selection();
-            match figcraft_engine::board_table::csv_rows(&doc, &sel) {
+            match bellcraft_engine::board_table::csv_rows(&doc, &sel) {
                 Ok(_) => save_csv(app, &doc.name, sel),
                 Err(_) => app.toast(tr("Select one table, or stickies, to export as CSV")),
             }

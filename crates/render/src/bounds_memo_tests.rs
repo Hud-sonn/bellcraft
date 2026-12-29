@@ -2,7 +2,7 @@
 //! without keeping any, and the largest background blur follows the document's edits.
 
 use super::*;
-use figcraft_doc::{Effect, EffectKind};
+use bellcraft_doc::{Effect, EffectKind};
 
 #[test]
 fn kept_paint_bounds_are_the_bounds_worked_out_afresh() {
@@ -34,7 +34,7 @@ fn kept_paint_bounds_are_the_bounds_worked_out_afresh() {
 
 #[test]
 fn turned_copies_under_an_uneven_scale_reach_as_far_as_each_copys_effects() {
-    use figcraft_doc::{Repeat, RepeatKind};
+    use bellcraft_doc::{Repeat, RepeatKind};
     let mut d = Document::new("turned");
     let p = d.first_page().unwrap();
     let g = d.create(p, NodeKind::Group, "G", 0.0, 0.0, 10.0, 10.0).unwrap();
@@ -47,9 +47,9 @@ fn turned_copies_under_an_uneven_scale_reach_as_far_as_each_copys_effects() {
     let memo = draw::Bounds::default();
     let all = draw::bounds_within(&d, gn, to_page, 0, None, Some(&memo)).0;
     assert_eq!(all, draw::local_paint_bounds(&d, gn, to_page, 0, None));
-    figcraft_doc::each_repeat(&d, gn, |t| {
+    bellcraft_doc::each_repeat(&d, gn, |t| {
         let own = draw::local_paint_bounds(&d, rn, to_page * t * rn.transform, 1, None);
-        let copy = figcraft_geom::transform_rect_bbox(t * rn.transform, own);
+        let copy = bellcraft_geom::transform_rect_bbox(t * rn.transform, own);
         assert_eq!(all.union(copy), all, "a copy's blur reaches past the group's bounds: {copy:?} in {all:?}");
     });
 }
@@ -101,7 +101,7 @@ fn the_largest_background_blur_follows_edits() {
 
 #[test]
 fn kept_splat_answers_are_the_answers_worked_out_afresh() {
-    use figcraft_color::{ImageScaleMode, Paint};
+    use bellcraft_color::{ImageScaleMode, Paint};
     // Groups nested past the 64-level walk, with an image-filled rectangle at the bottom of one
     // branch and a plain one at the bottom of the other: answers asked for deep-first and
     // top-first, at depths 0 and 20, are those worked out alone.

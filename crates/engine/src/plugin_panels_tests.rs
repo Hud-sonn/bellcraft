@@ -64,16 +64,16 @@ impl Wat {
             steps.iter().enumerate().map(|(i, s)| format!("(if (i32.eq (local.get $k) (i32.const {})) (then {s}))\n", i + 1)).collect();
         let wat = format!(
             r#"(module
-              (import "figcraft" "call" (func $call (param i32 i32 i32 i32) (result i32)))
-              (import "figcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-              (import "figcraft" "set_output" (func $set_output (param i32 i32)))
-              (import "figcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
-              (import "figcraft" "ui_close" (func $ui_close))
-              (import "figcraft" "setting_get" (func $setting_get (param i32 i32) (result i32)))
-              (import "figcraft" "setting_set" (func $setting_set (param i32 i32 i32 i32) (result i32)))
+              (import "bellcraft" "call" (func $call (param i32 i32 i32 i32) (result i32)))
+              (import "bellcraft" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+              (import "bellcraft" "set_output" (func $set_output (param i32 i32)))
+              (import "bellcraft" "ui_show" (func $ui_show (param i32 i32) (result i32)))
+              (import "bellcraft" "ui_close" (func $ui_close))
+              (import "bellcraft" "setting_get" (func $setting_get (param i32 i32) (result i32)))
+              (import "bellcraft" "setting_set" (func $setting_set (param i32 i32 i32 i32) (result i32)))
               (memory (export "memory") 4)
               {}
-              (func (export "figcraft_run") (param $n i32) (result i32) (local $k i32)
+              (func (export "bellcraft_run") (param $n i32) (result i32) (local $k i32)
                 (drop (call $reply_read (i32.const {INPUT}) (local.get $n)))
                 (i32.store (i32.const 0) (i32.add (i32.load (i32.const 0)) (i32.const 1)))
                 (local.set $k (i32.load (i32.const 0)))
@@ -226,7 +226,7 @@ fn a_first_history_notification_cannot_replace_the_redo_step() {
 
 #[test]
 fn live_confirmations_and_peer_notifications_settle() {
-    let mut room = crate::collab_live_tests::Room::new(figcraft_doc::Document::new("Shared"), 2, 35);
+    let mut room = crate::collab_live_tests::Room::new(bellcraft_doc::Document::new("Shared"), 2, 35);
     let shared = room.s(1).active;
     ex(room.s(1), "file.new", json!({}));
     for peer in 0..2 {
@@ -343,7 +343,7 @@ fn a_rejected_widget_redraw_consumes_the_notification() {
     install(&mut s, m, &wasm);
     let widget = ex(&mut s, "widget.insert", json!({"plugin": "dial", "x": 0, "y": 0}))["id"].clone();
     let (_server, id, welcome) = serve_as(s.doc().unwrap(), Access::View);
-    ex(&mut s, "collab.join", json!({"link": "figcraft://join?host=a:1&file=f&token=t"}));
+    ex(&mut s, "collab.join", json!({"link": "bellcraft://join?host=a:1&file=f&token=t"}));
     let mut me = info(Role::Guest, id);
     me.access = Access::View;
     push(&script, vec![Event::Welcome { info: me, peers: vec![] }, welcome]);
@@ -435,8 +435,8 @@ fn a_collaborator_deleting_the_widget_closes_its_panel_without_a_callback() {
     use crate::live::{Event, Role};
     use crate::live_tests::{info, push, serve, session};
     use crate::widgets_tests::W;
-    use figcraft_collab::message::{ClientMsg, ServerMsg};
-    use figcraft_collab::{Client, NoRecompute, Outgoing};
+    use bellcraft_collab::message::{ClientMsg, ServerMsg};
+    use bellcraft_collab::{Client, NoRecompute, Outgoing};
 
     let (mut s, script) = session();
     let mut w = W::default();
@@ -450,7 +450,7 @@ fn a_collaborator_deleting_the_widget_closes_its_panel_without_a_callback() {
     install(&mut s, m, &wasm);
     let widget = ex(&mut s, "widget.insert", json!({"plugin": "dial", "x": 0, "y": 0}))["id"].clone();
     let (mut server, id, welcome) = serve(s.doc().unwrap());
-    ex(&mut s, "collab.join", json!({"link": "figcraft://join?host=a:1&file=f&token=t"}));
+    ex(&mut s, "collab.join", json!({"link": "bellcraft://join?host=a:1&file=f&token=t"}));
     push(&script, vec![Event::Welcome { info: info(Role::Guest, id), peers: vec![] }, welcome]);
     s.live_poll();
     ex(&mut s, "widget.click", json!({"id": widget, "target": "open"}));
@@ -706,7 +706,7 @@ fn chip_from_a_library(s: &mut Session, path: &str) -> Value {
 
 #[test]
 fn a_widget_change_callback_cannot_return_to_an_instance_in_another_tab() {
-    let path = std::env::temp_dir().join(format!("figcraft-panel-return-{}.figcraft", std::process::id())).to_string_lossy().into_owned();
+    let path = std::env::temp_dir().join(format!("bellcraft-panel-return-{}.bellcraft", std::process::id())).to_string_lossy().into_owned();
     let mut s = Session::new();
     let placed = chip_from_a_library(&mut s, &path);
     let source = s.ds().unwrap().uid;
@@ -736,7 +736,7 @@ fn a_widget_change_callback_cannot_return_to_an_instance_in_another_tab() {
 fn a_widget_change_callback_cannot_visit_a_library_and_come_back() {
     use crate::widgets_tests::W;
 
-    let path = std::env::temp_dir().join(format!("figcraft-panel-visit-{}.figcraft", std::process::id())).to_string_lossy().into_owned();
+    let path = std::env::temp_dir().join(format!("bellcraft-panel-visit-{}.bellcraft", std::process::id())).to_string_lossy().into_owned();
     let mut s = Session::new();
     let placed = chip_from_a_library(&mut s, &path);
     // The change callback goes to the chip's main in the library's file, draws there and comes back.
@@ -783,7 +783,7 @@ fn a_widget_change_callback_cannot_visit_a_library_and_come_back() {
 
 #[test]
 fn a_history_notification_cannot_visit_an_open_library() {
-    let path = std::env::temp_dir().join(format!("figcraft-panel-undo-visit-{}.figcraft", std::process::id())).to_string_lossy().into_owned();
+    let path = std::env::temp_dir().join(format!("bellcraft-panel-undo-visit-{}.bellcraft", std::process::id())).to_string_lossy().into_owned();
     let mut s = Session::new();
     let placed = chip_from_a_library(&mut s, &path);
     ex(&mut s, "file.open", json!({"path": path}));
@@ -899,7 +899,7 @@ fn a_batch_refuses_a_live_undo_and_keeps_the_widget_s_panel() {
 
     let (mut s, script) = session();
     let (_server, id, welcome) = serve(s.doc().unwrap());
-    ex(&mut s, "collab.join", json!({"link": "figcraft://join?host=a:1&file=f&token=t"}));
+    ex(&mut s, "collab.join", json!({"link": "bellcraft://join?host=a:1&file=f&token=t"}));
     push(&script, vec![Event::Welcome { info: info(Role::Guest, id), peers: vec![] }, welcome]);
     s.live_poll();
     dial(&mut s, None, r#""control""#, None);

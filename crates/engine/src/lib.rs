@@ -1,4 +1,4 @@
-//! The FigCraft engine.
+//! The BellCraft engine.
 //!
 //! Every user-visible action is a command with a stable id (`node.create`, `align.left`,
 //! `layout.add`, `component.create`…) taking JSON params. The egui UI, the CLI, the control channel
@@ -110,15 +110,15 @@ pub use sharing::team;
 
 pub use batch::{BatchScope, BatchStep};
 pub use cmd::{CommandSpec, all_commands, find_command};
-pub use figcraft_collab;
-pub use figcraft_doc as doc;
-pub use figcraft_svg::{looks_like_svg, svg_input_byte_limit};
+pub use bellcraft_collab;
+pub use bellcraft_doc as doc;
+pub use bellcraft_svg::{looks_like_svg, svg_input_byte_limit};
 pub use tools::{PointerEvent, PointerKind, ToolId};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use figcraft_doc::{Document, Node, NodeId};
+use bellcraft_doc::{Document, Node, NodeId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -188,7 +188,7 @@ pub struct Session {
     /// `file.reopenClosed` (at most `MAX_CLOSED_TABS`).
     pub(crate) closed_tabs: Vec<String>,
     /// Recently used colours.
-    pub recent_colors: Vec<figcraft_color::Color>,
+    pub recent_colors: Vec<bellcraft_color::Color>,
     /// The last undoable command executed through [`Session::execute`], excluding "Repeat".
     pub last_command: Option<(String, Value)>,
     /// Status / toast message for the UI.
@@ -561,6 +561,8 @@ mod image_alt_tests;
 #[cfg(test)]
 mod image_crop_tests;
 #[cfg(test)]
+mod image_cutout_tests;
+#[cfg(test)]
 mod image_data_tests;
 #[cfg(test)]
 mod image_edit_tests;
@@ -780,6 +782,8 @@ mod plugin_panels_tests;
 mod plugin_team_libraries_tests;
 #[cfg(test)]
 pub(crate) mod plugins_tests;
+#[cfg(test)]
+mod figma_tests;
 #[cfg(test)]
 mod progressive_blur_tests;
 #[cfg(test)]

@@ -3,10 +3,10 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use base64::Engine as _;
-use figcraft_doc::NodeId;
-use figcraft_doc::anim::motion::AnimValue;
-use figcraft_format::video::{Clip, Picture, Player};
-use figcraft_geom::Vec2;
+use bellcraft_doc::NodeId;
+use bellcraft_doc::anim::motion::AnimValue;
+use bellcraft_format::video::{Clip, Picture, Player};
+use bellcraft_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
