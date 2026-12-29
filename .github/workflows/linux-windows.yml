@@ -1,0 +1,23 @@
+name: Build Linux and Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    uses: storytold/craft-common-actions/.github/workflows/release.yml@main
+    with:
+      app-name: bellcraft
+      app-title: BellCraft
+      dry-run: true
+      has-web: false
+      has-riscv64: false
+      has-freebsd: false
+      has-arch: false
+      has-server: false
+      craft-fonts-ref: 24784f1552471dad877558495d2f3acfc50430c5
