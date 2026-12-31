@@ -28,6 +28,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D dist
+      - name: Expose standalone Windows executables
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' zip; do
+            name="$(basename "$zip" -portable.zip).exe"
+            unzip -p "$zip" '*/bellcraft.exe' > "dist/$name"
+            test -s "dist/$name"
+            echo "dist/$name"
+          done < <(find dist -type f -name '*-windows-*-portable.zip' -print0)
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,4 +50,4 @@ jobs:
             --draft \
             --target "$TARGET" \
             --title "BellCraft $TAG" \
-            --notes "Linux and Windows builds from workflow run $RUN_ID. These artifacts are unsigned."
+            --notes "Linux and Windows builds from workflow run $RUN_ID. The standalone Windows .exe files are extracted from the portable ZIPs. These artifacts are unsigned."
